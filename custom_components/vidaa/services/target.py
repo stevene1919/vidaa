@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import logging
+from collections.abc import Iterable, Mapping
 from typing import Any
 
 import voluptuous as vol
@@ -110,7 +111,8 @@ def _async_target_entry_ids_from_registries(hass: HomeAssistant, call_data: dict
             entry_ids.add(entity.config_entry_id)
 
     dev_reg = dr.async_get(hass)
-    for device in dev_reg.devices.values():
+    devices: Iterable[Any] = dev_reg.devices.values() if isinstance(dev_reg.devices, Mapping) else dev_reg.devices
+    for device in devices:
         labels = getattr(device, "labels", None) or ()
         if (device.area_id and device.area_id in area_ids) or (label_ids and label_ids.intersection(labels)):
             entry_ids.update(device.config_entries)

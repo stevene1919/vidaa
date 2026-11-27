@@ -1,5 +1,12 @@
 """Constants for the VIDAA Smart TV integration."""
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from homeassistant.helpers.selector import SelectOptionDict
+
 DOMAIN = "vidaa"
 LEGACY_DOMAIN = "hisense_vidaa"
 
@@ -103,12 +110,13 @@ AUTH_PROFILES = {
     "legacy": "Legacy Static (Pre-2022 / Static Credentials)",
 }
 
+selector: Any
 try:
     from homeassistant.helpers import selector
 except ImportError:
     selector = None
 
-AUTH_PROFILE_OPTIONS: list[dict[str, str]] = [
+AUTH_PROFILE_OPTIONS: list[SelectOptionDict] = [
     {"value": "auto", "label": "Auto Detect (Recommended)"},
     {"value": "modern", "label": "VIDAA 2.0 / 2024+ (vidaa_2024)"},
     {"value": "middle", "label": "VIDAA 1.5 / Middle (3000–3285)"},
@@ -128,7 +136,7 @@ AUTH_PROFILE_SELECTOR = (
     else None
 )
 
-BRAND_OPTIONS: list[dict[str, str]] = [
+BRAND_OPTIONS: list[SelectOptionDict] = [
     {"value": "auto", "label": "Auto Detect (Recommended)"},
     {"value": "his", "label": "Hisense"},
     {"value": "tos", "label": "Toshiba"},

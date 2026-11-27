@@ -7,7 +7,7 @@ import contextlib
 import logging
 import ssl
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any, cast
 
 import voluptuous as vol
 from homeassistant import config_entries
@@ -42,6 +42,7 @@ from ..protocol import (
     get_profile_default_cert_paths,
     validate_ssl_certs,
 )
+from ._types import _FlowAttrBase
 from .helpers import (
     UploadedCertProcessingError,
     async_process_uploaded_cert_file,
@@ -49,18 +50,16 @@ from .helpers import (
 )
 from .isolation import cert_path_in_use_by_other_entries
 
-if TYPE_CHECKING:
-    from ..config_flow import VidaaConfigFlow
-
 _LOGGER = logging.getLogger(__name__)
 
 
-class CertsFlowMixin:
+class CertsFlowMixin(_FlowAttrBase):
     """Mixin for SSL certificate selection and validation in config flows."""
 
-    def _cleanup_installed_certs(self: VidaaConfigFlow) -> None:
+    def _cleanup_installed_certs(self) -> None:
         """Removes installed certificates from storage if client auth fails after upload."""
-        entry_id = self._reauth_entry.entry_id if getattr(self, "_reauth_entry", None) else None
+        reauth_entry = getattr(self, "_reauth_entry", None)
+        entry_id = reauth_entry.entry_id if reauth_entry is not None else None
         candidates = getattr(self, "_uploaded_cert_paths", None) or (
             getattr(self, "certfile", None),
             getattr(self, "keyfile", None),
@@ -82,7 +81,7 @@ class CertsFlowMixin:
         self.certfile = None
         self.keyfile = None
 
-    async def _run_executor(self: VidaaConfigFlow, func: Any, *args: Any) -> Any:
+    async def _run_executor(self, func: Any, *args: Any) -> Any:
         """Run a function in the executor, handling both live HA and MagicMock."""
         if (
             hasattr(self, "hass")
@@ -97,7 +96,7 @@ class CertsFlowMixin:
         loop = asyncio.get_running_loop()
         return await loop.run_in_executor(None, func, *args)
 
-    async def _async_resolve_ssl_certs(self: VidaaConfigFlow) -> bool:
+    async def _async_resolve_ssl_certs(self) -> bool:
         """Attempts to resolve certificates from disk or profile off the event loop."""
         config_dir = self.hass.config.config_dir if hasattr(self, "hass") and hasattr(self.hass, "config") else None
         success, cert, key, use_ssl = await self._run_executor(resolve_ssl_certs, self.auth_profile, config_dir)
@@ -113,7 +112,7 @@ class CertsFlowMixin:
             return True
         return False
 
-    def _resolve_ssl_certs(self: VidaaConfigFlow) -> bool:
+    def _resolve_ssl_certs(self) -> bool:
         """Synchronous fallback to resolve certificates from disk or profile."""
         config_dir = self.hass.config.config_dir if hasattr(self, "hass") and hasattr(self.hass, "config") else None
         success, cert, key, use_ssl = resolve_ssl_certs(self.auth_profile, config_dir)
@@ -129,13 +128,12 @@ class CertsFlowMixin:
             return True
         return False
 
-    async def async_step_upload(
-        self: VidaaConfigFlow, user_input: dict[str, Any] | None = None
-    ) -> config_entries.ConfigFlowResult:
+    async def async_step_upload(self, user_input: dict[str, Any] | None = None) -> config_entries.ConfigFlowResult:
         """Handle certificate file upload step."""
         errors: dict[str, str] = {}
-        if getattr(self, "_upload_error", None):
-            errors["base"] = self._upload_error
+        upload_error = getattr(self, "_upload_error", None)
+        if upload_error:
+            errors["base"] = upload_error
             self._upload_error = None
         if user_input is not None:
             if user_input.get(CONF_MANUAL_PATHS):
@@ -193,13 +191,11 @@ class CertsFlowMixin:
 
         return self.async_show_form(
             step_id="upload",
-            data_schema=upload_schema,
+            data_schema=cast(Any, upload_schema),
             errors=errors,
         )
 
-    async def async_step_certs(
-        self: VidaaConfigFlow, user_input: dict[str, Any] | None = None
-    ) -> config_entries.ConfigFlowResult:
+    async def async_step_certs(self, user_input: dict[str, Any] | None = None) -> config_entries.ConfigFlowResult:
         """Handle certificate file configuration step."""
         errors: dict[str, str] = {}
         config_dir = self.hass.config.config_dir if hasattr(self.hass, "config") else "/config"
@@ -269,12 +265,15 @@ class CertsFlowMixin:
 
         return self.async_show_form(
             step_id="certs",
-            data_schema=vol.Schema(
-                {
-                    vol.Optional(CONF_USE_SSL, default=self.use_ssl): bool,
-                    vol.Optional(CONF_CERTFILE, default=self.certfile or default_cert_path): str,
-                    vol.Optional(CONF_KEYFILE, default=self.keyfile or default_key_path): str,
-                }
+            data_schema=cast(
+                Any,
+                vol.Schema(
+                    {
+                        vol.Optional(CONF_USE_SSL, default=self.use_ssl): bool,
+                        vol.Optional(CONF_CERTFILE, default=self.certfile or default_cert_path): str,
+                        vol.Optional(CONF_KEYFILE, default=self.keyfile or default_key_path): str,
+                    }
+                ),
             ),
             description_placeholders={
                 "cert_dir": str(default_cert_dir),

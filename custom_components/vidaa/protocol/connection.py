@@ -8,11 +8,12 @@ import json
 import logging
 import os
 import time
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from aiomqtt import Client, MqttError, ProtocolVersion
 from aiomqtt.exceptions import MqttConnectError
 
+from ._types import _ClientAttrBase
 from .auth import build_mqtt_ssl_context, extract_connect_rc
 from .dispatcher import dispatch_incoming_mqtt_message
 from .mqtt_session import (
@@ -26,9 +27,6 @@ from .mqtt_session import (
     standard_tv_topics,
 )
 
-if TYPE_CHECKING:
-    from ..client import VidaaClient
-
 _LOGGER = logging.getLogger(__name__)
 
 __all__ = [
@@ -40,24 +38,24 @@ __all__ = [
 ]
 
 
-class ConnectionManagerMixin:
+class ConnectionManagerMixin(_ClientAttrBase):
     """Mixin providing aiomqtt connection supervision and async query dispatching."""
 
     # ------------------------------------------------------------------
     # Future helpers (all callers run on the event loop)
     # ------------------------------------------------------------------
-    def _safe_set_future_result(self: VidaaClient, future: asyncio.Future | None, result: Any) -> None:
+    def _safe_set_future_result(self, future: asyncio.Future[Any] | None, result: Any) -> None:
         if future and not future.done():
             future.set_result(result)
 
-    def _safe_set_future_exception(self: VidaaClient, future: asyncio.Future | None, exception: Exception) -> None:
+    def _safe_set_future_exception(self, future: asyncio.Future[Any] | None, exception: Exception) -> None:
         if future and not future.done():
             future.set_exception(exception)
 
     # ------------------------------------------------------------------
     # TLS
     # ------------------------------------------------------------------
-    async def _async_build_ssl_context(self: VidaaClient) -> Any:
+    async def _async_build_ssl_context(self) -> Any:
         """Builds and loads the client TLS context off the event loop (disk I/O)."""
 
         def _load_ssl() -> Any:
@@ -105,7 +103,7 @@ class ConnectionManagerMixin:
     # ------------------------------------------------------------------
     # Connection lifecycle callbacks
     # ------------------------------------------------------------------
-    def _handle_connected(self: VidaaClient, adapter: Any = None, standard: bool = True) -> None:
+    def _handle_connected(self, adapter: Any = None, standard: bool = True) -> None:
         debounce_handle = getattr(self, "_disconnect_debounce_handle", None)
         if debounce_handle is not None:
             debounce_handle.cancel()
@@ -134,7 +132,7 @@ class ConnectionManagerMixin:
             self._spawn(self._token_manager.async_proactive_token_refresh())
         self._query_task = self._spawn(self._async_delayed_initial_query())
 
-    async def _async_delayed_initial_query(self: VidaaClient) -> None:
+    async def _async_delayed_initial_query(self) -> None:
         await asyncio.sleep(0.5)
         await self.async_query_initial_state(min_interval=0.0)
 
@@ -162,7 +160,7 @@ class ConnectionManagerMixin:
             )
             await self.async_query_initial_state(min_interval=0.0)
 
-    def _handle_disconnected(self: VidaaClient, *, debounce: bool = True) -> None:
+    def _handle_disconnected(self, *, debounce: bool = True) -> None:
         was_connected = self.connected
         self.connected = False
         self._connected_time = 0.0
@@ -206,7 +204,7 @@ class ConnectionManagerMixin:
             _log_disconnect()
             self._dispatch_disconnected()
 
-    def _handle_message(self: VidaaClient, topic: str, payload: str) -> None:
+    def _handle_message(self, topic: str, payload: str) -> None:
         if hasattr(self, "_dispatch"):
             self._dispatch("raw_message", topic, payload)
         waiters = self._pending_queries.pop(topic, None)
@@ -215,7 +213,7 @@ class ConnectionManagerMixin:
                 self._safe_set_future_result(fut, payload)
         dispatch_incoming_mqtt_message(self, topic=topic, payload=payload)
 
-    def _spawn(self: VidaaClient, coro: Any) -> asyncio.Task | None:
+    def _spawn(self, coro: Any) -> asyncio.Task | None:
         try:
             loop = asyncio.get_running_loop()
         except RuntimeError:
@@ -231,7 +229,7 @@ class ConnectionManagerMixin:
     # Supervisor
     # ------------------------------------------------------------------
     async def _mqtt_session_loop(
-        self: VidaaClient,
+        self,
         client_id: str,
         username: str,
         password: str,
@@ -314,7 +312,7 @@ class ConnectionManagerMixin:
             if getattr(self, "_mqtt_task", None) is asyncio.current_task():
                 self._mqtt_task = None
 
-    async def _async_stop_session(self: VidaaClient) -> None:
+    async def _async_stop_session(self) -> None:
         """Cancels the running MQTT supervisor task and waits for teardown."""
         debounce_handle = getattr(self, "_disconnect_debounce_handle", None)
         if debounce_handle is not None:
@@ -334,7 +332,7 @@ class ConnectionManagerMixin:
             self.mqtt_client = None
         self.connected = False
 
-    async def async_connect_and_run(self: VidaaClient) -> None:
+    async def async_connect_and_run(self) -> None:
         """Starts the persistent supervised MQTT session using the access token as password.
 
         Raises ``FileNotFoundError``/``ssl.SSLError`` immediately when the client
@@ -356,9 +354,10 @@ class ConnectionManagerMixin:
         async with self._reconnect_lock:
             ssl_ctx = await self._async_build_ssl_context()
             await self._async_stop_session()
-            self._loop = asyncio.get_running_loop()
+            loop = asyncio.get_running_loop()
+            self._loop = loop
             _LOGGER.debug("[%s] Starting background MQTT connection task", self.ip)
-            self._mqtt_task = self._loop.create_task(
+            self._mqtt_task = loop.create_task(
                 self._mqtt_session_loop(
                     self.client_id,
                     self.username,
@@ -372,7 +371,7 @@ class ConnectionManagerMixin:
             self._token_manager.start_token_watch()
 
     async def async_open_pairing_session(
-        self: VidaaClient,
+        self,
         client_id: str,
         username: str,
         password: str,
@@ -403,7 +402,7 @@ class ConnectionManagerMixin:
             await self._async_stop_session()
             raise
 
-    def nudge_reconnect(self: VidaaClient) -> None:
+    def nudge_reconnect(self) -> None:
         """Nudge the background MQTT supervisor to attempt immediate reconnection."""
         event = getattr(self, "_reconnect_event", None)
         if event is not None:
@@ -419,7 +418,7 @@ class ConnectionManagerMixin:
             else:
                 event.set()
 
-    async def async_ensure_connected(self: VidaaClient, min_interval: float = 5.0) -> bool:
+    async def async_ensure_connected(self, min_interval: float = 5.0) -> bool:
         """Ensures the MQTT session is running, rate-limiting reconnect attempts."""
         sync_fn = self.__dict__.get("ensure_connected")
         if sync_fn is not None and callable(sync_fn):
@@ -431,7 +430,8 @@ class ConnectionManagerMixin:
         if self.connected and self.mqtt_client:
             return True
 
-        if getattr(self, "_mqtt_task", None) is not None and not self._mqtt_task.done():
+        mqtt_task = getattr(self, "_mqtt_task", None)
+        if mqtt_task is not None and not mqtt_task.done():
             self.nudge_reconnect()
             return True
 
@@ -454,7 +454,7 @@ class ConnectionManagerMixin:
             _LOGGER.error("[%s] Error during ensure_connected: %s", self.ip, e)
             return False
 
-    def ensure_connected(self: VidaaClient, min_interval: float = 5.0) -> bool:
+    def ensure_connected(self, min_interval: float = 5.0) -> bool:
         """Synchronous wrapper for async_ensure_connected (CLI usage)."""
         loop = self._loop
         if loop is not None and loop.is_running():
@@ -470,7 +470,7 @@ class ConnectionManagerMixin:
     # ------------------------------------------------------------------
     # Publish / subscribe / query
     # ------------------------------------------------------------------
-    async def async_publish(self: VidaaClient, topic: str, payload: Any = None, timeout: float = 10.0) -> bool:
+    async def async_publish(self, topic: str, payload: Any = None, timeout: float = 10.0) -> bool:
         """Publishes a message on the live session (returns False when disconnected)."""
         adapter = self.mqtt_client
         if not adapter or getattr(adapter, "closed", False) is True:
@@ -484,7 +484,7 @@ class ConnectionManagerMixin:
             _LOGGER.debug("[%s] Publish to %s failed: %s", self.ip, topic, err)
             return False
 
-    async def async_subscribe(self: VidaaClient, topics: Any, timeout: float = 10.0) -> bool:
+    async def async_subscribe(self, topics: Any, timeout: float = 10.0) -> bool:
         """Subscribes on the live session (returns False when disconnected)."""
         adapter = self.mqtt_client
         if not adapter or getattr(adapter, "closed", False) is True:
@@ -499,7 +499,7 @@ class ConnectionManagerMixin:
             return False
 
     async def async_query(
-        self: VidaaClient, publish_topic: str, subscribe_topic: str, payload: str | None = None, timeout: float = 10.0
+        self, publish_topic: str, subscribe_topic: str, payload: str | None = None, timeout: float = 10.0
     ) -> Any:
         """Publishes a query and awaits the JSON response on ``subscribe_topic``."""
         if not self.mqtt_client or getattr(self.mqtt_client, "closed", False) is True:
@@ -522,7 +522,7 @@ class ConnectionManagerMixin:
                 if not waiters:
                     self._pending_queries.pop(subscribe_topic, None)
 
-    async def async_disconnect(self: VidaaClient) -> None:
+    async def async_disconnect(self) -> None:
         """Cleanly stops the MQTT session and all background tasks."""
         self._token_manager.stop_token_watch()
         self._token_manager.cancel_rejected_retry()
@@ -535,7 +535,7 @@ class ConnectionManagerMixin:
     # ------------------------------------------------------------------
     # Synchronous compatibility wrappers (standalone CLI only)
     # ------------------------------------------------------------------
-    def connect_and_run(self: VidaaClient) -> None:
+    def connect_and_run(self) -> None:
         """Starts the MQTT session; for standalone CLI tools outside HA."""
         loop = self._loop
         if loop is None or loop.is_closed():
@@ -553,7 +553,7 @@ class ConnectionManagerMixin:
         else:
             loop.run_until_complete(self.async_connect_and_run())
 
-    def disconnect(self: VidaaClient) -> None:
+    def disconnect(self) -> None:
         """Non-blocking disconnect: schedules teardown on the client's loop."""
         loop = self._loop
         if loop is None or loop.is_closed():

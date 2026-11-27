@@ -10,10 +10,10 @@ from homeassistant.components.media_player import (
     MediaPlayerDeviceClass,
     MediaPlayerEntity,
     MediaPlayerEntityFeature,
+    MediaPlayerState,
     MediaType,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import STATE_OFF, STATE_ON, STATE_PAUSED, STATE_PLAYING
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
@@ -88,24 +88,24 @@ class VidaaMediaPlayer(
         self._source = src if isinstance(src, str) else None
         app_id = getattr(client, "current_app_id", None)
         self._app_id = app_id if isinstance(app_id, str) else None
-        self._source_list = []
+        self._source_list: list[str] = []
         src_dict = getattr(client, "source_dict", None)
         self._source_dict = dict(src_dict) if isinstance(src_dict, dict) else {}
         apps = getattr(client, "apps", None)
         self._app_list = list(apps) if isinstance(apps, list) else []
         app_dict = getattr(client, "app_dict", None)
         self._app_dict = dict(app_dict) if isinstance(app_dict, dict) else {}
-        self._channel_infos = {}
+        self._channel_infos: dict[str, Any] = {}
         conn_dev = getattr(client, "connected_device", None)
         self._connected_device = conn_dev if isinstance(conn_dev, str) else None
         ch_name = getattr(client, "current_channel", None)
         self._channel_name = ch_name if isinstance(ch_name, str) else None
         ch_num = getattr(client, "channel_number", None)
         self._channel_num = ch_num if isinstance(ch_num, str) else None
-        self._state = (
-            STATE_ON
+        self._state: MediaPlayerState = (
+            MediaPlayerState.ON
             if (getattr(client, "connected", False) is True and getattr(client, "is_on", False) is True)
-            else STATE_OFF
+            else MediaPlayerState.OFF
         )
         self._paused = False
         self._debounce_handle: asyncio.TimerHandle | None = None
@@ -129,7 +129,7 @@ class VidaaMediaPlayer(
         # Sync state now that callbacks are registered and active.
         # Do not assume "on": the broker is also reachable in standby (fake_sleep).
         if getattr(self._client, "connected", False) is True:
-            self._state = STATE_ON if getattr(self._client, "is_on", False) is True else STATE_OFF
+            self._state = MediaPlayerState.ON if getattr(self._client, "is_on", False) is True else MediaPlayerState.OFF
             if isinstance(getattr(self._client, "volume", None), (int, float)):
                 self._volume = int(self._client.volume)
             if isinstance(getattr(self._client, "muted", None), bool):
@@ -176,19 +176,19 @@ class VidaaMediaPlayer(
             tracker.unregister_listener(self._schedule_ha_update)
 
     @property
-    def unique_id(self) -> str:
+    def unique_id(self) -> str | None:
         """Return a unique ID."""
         return self._attr_unique_id
 
     @property
-    def state(self) -> str:
+    def state(self) -> MediaPlayerState:
         """Return the current playback state."""
         if not self._client.connected or not self._client.is_on:
-            return STATE_OFF
+            return MediaPlayerState.OFF
         enable_controls = self._options.get(CONF_ENABLE_MEDIA_CONTROLS, DEFAULT_ENABLE_MEDIA_CONTROLS)
         if enable_controls:
-            return STATE_PAUSED if getattr(self, "_paused", False) else STATE_PLAYING
-        return STATE_ON
+            return MediaPlayerState.PAUSED if getattr(self, "_paused", False) else MediaPlayerState.PLAYING
+        return MediaPlayerState.ON
 
     @property
     def assumed_state(self) -> bool:
@@ -242,7 +242,7 @@ class VidaaMediaPlayer(
     @property
     def is_on(self) -> bool:
         """Return True if the TV is connected and in an active power state."""
-        if self._state == STATE_OFF or not self.available:
+        if self._state == MediaPlayerState.OFF or not self.available:
             return False
         return bool(
             self._client
@@ -285,7 +285,7 @@ class VidaaMediaPlayer(
     @property
     def icon(self) -> str | None:
         """Return dynamic MDI icon based on active source or application."""
-        return get_media_player_icon(self._state != STATE_OFF and self.is_on, self.source or self._source)
+        return get_media_player_icon(self._state != MediaPlayerState.OFF and self.is_on, self.source or self._source)
 
     @property
     def media_channel(self) -> str | None:
@@ -388,8 +388,11 @@ class VidaaMediaPlayer(
     @property
     def sound_mode_list(self) -> list[str] | None:
         """Return the list of available sound modes if supported by the TV."""
+        sound_settings = getattr(self._client, "sound_settings", None)
+        if not isinstance(sound_settings, (list, dict)):
+            return None
         sm_item = find_menu_item_by_name(
-            getattr(self._client, "sound_settings", None),
+            sound_settings,
             "Sound Mode",
             DEFAULT_MENU_ID_SOUND_MODE,
         )

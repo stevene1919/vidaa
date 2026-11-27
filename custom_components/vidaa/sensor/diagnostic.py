@@ -103,7 +103,7 @@ class VidaaSessionStatusSensor(VidaaBaseSensor):
         masked_cid = f"{raw_cid[:8]}...{raw_cid[-4:]}" if len(raw_cid) > 12 else raw_cid
         entry_data = getattr(self._entry, "data", None)
         data_dict = entry_data if isinstance(entry_data, dict) else {}
-        opts_dict = self._options if isinstance(self._options, dict) else {}
+        opts_dict: dict[str, Any] = self._options if isinstance(self._options, dict) else {}
 
         auth_key = opts_dict.get(
             CONF_AUTH_PROFILE,

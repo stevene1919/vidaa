@@ -146,7 +146,8 @@ class SettingMenuItem:
             return None
 
         name = str(data.get("menu_name") or data.get("name") or f"Menu_{menu_id}").strip()
-        value = data.get("menu_value") if data.get("menu_value") is not None else data.get("value", "")
+        raw_value = data.get("menu_value") if data.get("menu_value") is not None else data.get("value", "")
+        value: str | int | float = raw_value if isinstance(raw_value, (str, int, float)) else str(raw_value or "")
 
         # Parse options if available
         options_raw = data.get("menu_opts") or data.get("options") or data.get("opts") or []

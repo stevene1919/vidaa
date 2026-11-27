@@ -35,6 +35,7 @@ class TokenLifecycleManager:
         self.last_awake_refresh_attempt: float = 0.0
         self.rejected_refresh_failures: int = 0
         self.rejected_retry_task: asyncio.Task | None = None
+        self.auth_refresh_task: asyncio.Task[Any] | None = None
         self.broker_rejection_failures: int = 0
         self.last_refresh_connect_rc: int | None = None
         self._tracked_tasks: set[asyncio.Task] = set()
@@ -302,8 +303,9 @@ class TokenLifecycleManager:
         if self.rejected_retry_task is not None:
             self.rejected_retry_task.cancel()
             self.rejected_retry_task = None
-        if getattr(self, "auth_refresh_task", None) is not None:
-            self.auth_refresh_task.cancel()
+        auth_task = getattr(self, "auth_refresh_task", None)
+        if auth_task is not None:
+            auth_task.cancel()
             self.auth_refresh_task = None
 
     async def async_refresh_token_and_update_creds(self) -> None:

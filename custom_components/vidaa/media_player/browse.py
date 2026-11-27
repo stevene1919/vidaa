@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING
 
 from homeassistant.components.media_player import (
     BrowseMedia,
@@ -14,20 +13,18 @@ from homeassistant.components.media_player import (
 from ..artwork import extract_http_icon_url, should_use_app_artwork
 from ..const import CONF_ENABLE_CEC_NAMES, DEFAULT_ENABLE_CEC_NAMES
 from ..tv.media import build_media_player_source_list
-
-if TYPE_CHECKING:
-    from . import VidaaMediaPlayer
+from ._types import _MediaPlayerAttrBase
 
 _LOGGER = logging.getLogger(__name__)
 
 __all__ = ["MediaPlayerBrowseMixin"]
 
 
-class MediaPlayerBrowseMixin:
+class MediaPlayerBrowseMixin(_MediaPlayerAttrBase):
     """Browse media mixin for VidaaMediaPlayer."""
 
     async def async_browse_media(
-        self: VidaaMediaPlayer,
+        self,
         media_content_type: MediaType | str | None = None,
         media_content_id: str | None = None,
     ) -> BrowseMedia:
@@ -46,7 +43,7 @@ class MediaPlayerBrowseMixin:
 
         return self._build_root_browser()
 
-    def _build_root_browser(self: VidaaMediaPlayer) -> BrowseMedia:
+    def _build_root_browser(self) -> BrowseMedia:
         """Construct the root container browsing tree."""
         children: list[BrowseMedia] = []
 
@@ -97,7 +94,7 @@ class MediaPlayerBrowseMixin:
             children_media_class=MediaClass.DIRECTORY,
         )
 
-    def _build_apps_browser(self: VidaaMediaPlayer) -> BrowseMedia:
+    def _build_apps_browser(self) -> BrowseMedia:
         """Build items list of installed applications."""
         items: list[BrowseMedia] = []
         use_artwork = should_use_app_artwork(self._entry)
@@ -129,7 +126,7 @@ class MediaPlayerBrowseMixin:
             children_media_class=MediaClass.APP,
         )
 
-    def _build_inputs_browser(self: VidaaMediaPlayer) -> BrowseMedia:
+    def _build_inputs_browser(self) -> BrowseMedia:
         """Build items list of physical/CEC input sources (excluding standalone apps)."""
         enable_cec = self._options.get(CONF_ENABLE_CEC_NAMES, DEFAULT_ENABLE_CEC_NAMES)
         inputs_only = build_media_player_source_list(
@@ -164,7 +161,7 @@ class MediaPlayerBrowseMixin:
             children_media_class=MediaClass.CHANNEL,
         )
 
-    def _build_channels_browser(self: VidaaMediaPlayer) -> BrowseMedia:
+    def _build_channels_browser(self) -> BrowseMedia:
         """Build items list of TV tuner channels."""
         items: list[BrowseMedia] = []
         channels = getattr(self, "_channel_infos", {}) or {}

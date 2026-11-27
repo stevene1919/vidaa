@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
-from homeassistant.const import STATE_OFF, STATE_ON
+from homeassistant.components.media_player import MediaPlayerState
 
 from ..const import CONF_PLAYBACK_DEBOUNCE, DEFAULT_PLAYBACK_DEBOUNCE
 from ..tv.media import (
@@ -16,30 +16,28 @@ from ..tv.media import (
     parse_volume_broadcast,
 )
 from ..tv.navigation import resolve_canonical_app
-
-if TYPE_CHECKING:
-    from . import VidaaMediaPlayer
+from ._types import _MediaPlayerAttrBase
 
 _LOGGER = logging.getLogger(__name__)
 
 
-class MediaPlayerStateHandlerMixin:
+class MediaPlayerStateHandlerMixin(_MediaPlayerAttrBase):
     """Telemetry and broadcast handling mixin for VidaaMediaPlayer."""
 
-    def _schedule_ha_update(self: VidaaMediaPlayer) -> None:
+    def _schedule_ha_update(self) -> None:
         """Schedules a Home Assistant state update if the entity is added to hass."""
         if getattr(self, "hass", None):
             self.schedule_update_ha_state()
 
-    def _handle_sound_update(self: VidaaMediaPlayer, data: dict[str, Any]) -> None:
+    def _handle_sound_update(self, data: dict[str, Any]) -> None:
         """Handle sound setting updates from TV."""
         self._schedule_ha_update()
 
-    def _apply_state_payload(self: VidaaMediaPlayer, parsed: dict[str, Any]) -> None:
+    def _apply_state_payload(self, parsed: dict[str, Any]) -> None:
         """Applies parsed state broadcast payload."""
         statetype = parsed["statetype"]
-        was_off = self._state == STATE_OFF
-        self._state = STATE_ON if parsed["is_on"] else STATE_OFF
+        was_off = self._state == MediaPlayerState.OFF
+        self._state = MediaPlayerState.ON if parsed["is_on"] else MediaPlayerState.OFF
 
         if parsed["is_on"] and statetype not in ("fake_sleep_0", "fake_sleep_1"):
             if statetype in ("sourceswitch", "app", "livetv"):
@@ -72,7 +70,7 @@ class MediaPlayerStateHandlerMixin:
 
         self._schedule_ha_update()
 
-    def _handle_state_update(self: VidaaMediaPlayer, data: dict[str, Any]) -> None:
+    def _handle_state_update(self, data: dict[str, Any]) -> None:
         if not isinstance(data, dict):
             return
 
@@ -101,7 +99,7 @@ class MediaPlayerStateHandlerMixin:
         # Power off or waking from sleep transitions apply immediately
         debounce = float(self._options.get(CONF_PLAYBACK_DEBOUNCE, DEFAULT_PLAYBACK_DEBOUNCE))
         loop = getattr(self.hass, "loop", None)
-        if not parsed["is_on"] or self._state == STATE_OFF or debounce <= 0 or not self.hass or not loop:
+        if not parsed["is_on"] or self._state == MediaPlayerState.OFF or debounce <= 0 or not self.hass or not loop:
             self._apply_state_payload(parsed)
             return
 
@@ -111,7 +109,7 @@ class MediaPlayerStateHandlerMixin:
 
         self._debounce_handle = loop.call_later(debounce, _timed_apply)
 
-    def _handle_volume_update(self: VidaaMediaPlayer, data: dict[str, Any]) -> None:
+    def _handle_volume_update(self, data: dict[str, Any]) -> None:
         if not isinstance(data, dict):
             return
         self._volume, self._volume_type, self._muted = parse_volume_broadcast(
@@ -119,7 +117,7 @@ class MediaPlayerStateHandlerMixin:
         )
         self._schedule_ha_update()
 
-    def _handle_sourcelist_update(self: VidaaMediaPlayer, data: list[dict[str, Any]]) -> None:
+    def _handle_sourcelist_update(self, data: list[dict[str, Any]]) -> None:
         if not data:
             return
         self._source_dict = parse_sourcelist_data(data)
@@ -130,30 +128,30 @@ class MediaPlayerStateHandlerMixin:
             if not self._source:
                 self._source = active_source
             if self._client.is_on:
-                self._state = STATE_ON
+                self._state = MediaPlayerState.ON
         self._schedule_ha_update()
 
-    def _handle_applist_update(self: VidaaMediaPlayer, data: list[dict[str, Any]]) -> None:
+    def _handle_applist_update(self, data: list[dict[str, Any]]) -> None:
         if not data:
             return
         self._app_list, self._app_dict = parse_applist_data(data)
         self._schedule_ha_update()
 
-    def _handle_connected(self: VidaaMediaPlayer) -> None:
+    def _handle_connected(self) -> None:
         # Power state is set by the retained state broadcast that follows the connect.
-        self._state = STATE_ON if (self._client and self._client.is_on) else STATE_OFF
+        self._state = MediaPlayerState.ON if (self._client and self._client.is_on) else MediaPlayerState.OFF
         self._schedule_ha_update()
 
-    def _handle_disconnected(self: VidaaMediaPlayer) -> None:
+    def _handle_disconnected(self) -> None:
         if self._client:
             self._client.is_on = False
         self._paused = False
-        self._state = STATE_OFF
+        self._state = MediaPlayerState.OFF
         self._schedule_ha_update()
 
-    def _handle_auth_failed(self: VidaaMediaPlayer, *args: Any) -> None:
+    def _handle_auth_failed(self, *args: Any) -> None:
         if self._client:
             self._client.is_on = False
         self._paused = False
-        self._state = STATE_OFF
+        self._state = MediaPlayerState.OFF
         self._schedule_ha_update()

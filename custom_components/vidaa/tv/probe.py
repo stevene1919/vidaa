@@ -102,7 +102,7 @@ def create_client_from_creds(
     tv_brand = brand or creds.get("brand") or "his"
 
     return VidaaClient(
-        ip=creds.get("ip_address"),
+        ip=str(creds.get("ip_address") or ""),
         mac=creds.get("mac_address"),
         client_id=creds.get("client_id"),
         username=creds.get("username"),
@@ -225,8 +225,8 @@ def generate_markdown_report(
         lines.append(f"- **Wi-Fi MAC (UPnP):** `{dev['mac_wifi']}`")
     if dev.get("mac_ethernet"):
         lines.append(f"- **Ethernet MAC (UPnP):** `{dev['mac_ethernet']}`")
-    if probe_result and getattr(probe_result, "udp_discovery", None):
-        udp = probe_result.udp_discovery
+    udp = getattr(probe_result, "udp_discovery", None) if probe_result else None
+    if udp:
         lines.append(
             f"- **UDP Discovery (Port 36671):** ✅ Responded (`name={udp.get('name')}`, `model={udp.get('model')}`, `mac={udp.get('mac')}`)"
         )

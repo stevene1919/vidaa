@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from homeassistant.exceptions import HomeAssistantError
 
@@ -14,17 +14,15 @@ from ..helpers import (
     check_client_command_readiness,
 )
 from ..tv.media import async_execute_play_media, async_execute_select_source
-
-if TYPE_CHECKING:
-    from . import VidaaMediaPlayer
+from ._types import _MediaPlayerAttrBase
 
 _LOGGER = logging.getLogger(__name__)
 
 
-class MediaPlayerControlsMixin:
+class MediaPlayerControlsMixin(_MediaPlayerAttrBase):
     """Control and command mixin for VidaaMediaPlayer."""
 
-    async def async_turn_on(self: VidaaMediaPlayer) -> None:
+    async def async_turn_on(self) -> None:
         """Turn on or wake the TV."""
         await async_turn_on_entry(
             getattr(self, "hass", None),
@@ -35,7 +33,7 @@ class MediaPlayerControlsMixin:
         )
         self.async_write_ha_state()
 
-    async def async_turn_off(self: VidaaMediaPlayer) -> None:
+    async def async_turn_off(self) -> None:
         """Turn off the TV."""
         if getattr(self._client, "auth_failed", False) is True:
             raise HomeAssistantError(
@@ -62,7 +60,7 @@ class MediaPlayerControlsMixin:
         self._paused = False
         self.async_write_ha_state()
 
-    async def async_set_volume_level(self: VidaaMediaPlayer, volume: float) -> None:
+    async def async_set_volume_level(self, volume: float) -> None:
         """Set volume level (0.0 to 1.0)."""
         check_client_command_readiness(self._client, require_on=True)
         res = await self._client.async_set_volume(int(volume * 100))
@@ -74,7 +72,7 @@ class MediaPlayerControlsMixin:
                 translation_placeholders={"key": "changevolume", "error": "command delivery failed"},
             )
 
-    async def async_volume_up(self: VidaaMediaPlayer) -> None:
+    async def async_volume_up(self) -> None:
         """Step volume up."""
         check_client_command_readiness(self._client, require_on=True)
         if await self._client.async_send_key("KEY_VOLUMEUP") is False:
@@ -85,7 +83,7 @@ class MediaPlayerControlsMixin:
                 translation_placeholders={"key": "KEY_VOLUMEUP", "error": "command delivery failed"},
             )
 
-    async def async_volume_down(self: VidaaMediaPlayer) -> None:
+    async def async_volume_down(self) -> None:
         """Step volume down."""
         check_client_command_readiness(self._client, require_on=True)
         if await self._client.async_send_key("KEY_VOLUMEDOWN") is False:
@@ -96,7 +94,7 @@ class MediaPlayerControlsMixin:
                 translation_placeholders={"key": "KEY_VOLUMEDOWN", "error": "command delivery failed"},
             )
 
-    async def async_mute_volume(self: VidaaMediaPlayer, mute: bool) -> None:
+    async def async_mute_volume(self, mute: bool) -> None:
         """Mute or unmute volume idempotently."""
         # KEY_MUTE is a toggle: only send it when the requested state differs from
         # the state tracked from TV broadcasts, so idempotent automations don't flip
@@ -112,7 +110,7 @@ class MediaPlayerControlsMixin:
                 translation_placeholders={"key": "KEY_MUTE", "error": "command delivery failed"},
             )
 
-    async def async_media_play(self: VidaaMediaPlayer) -> None:
+    async def async_media_play(self) -> None:
         """Send play command."""
         check_client_command_readiness(self._client, require_on=True)
         if await self._client.async_send_key("KEY_PLAY") is False:
@@ -125,7 +123,7 @@ class MediaPlayerControlsMixin:
         self._paused = False
         self.async_write_ha_state()
 
-    async def async_media_pause(self: VidaaMediaPlayer) -> None:
+    async def async_media_pause(self) -> None:
         """Send pause command."""
         check_client_command_readiness(self._client, require_on=True)
         if await self._client.async_send_key("KEY_PAUSE") is False:
@@ -138,7 +136,7 @@ class MediaPlayerControlsMixin:
         self._paused = True
         self.async_write_ha_state()
 
-    async def async_media_stop(self: VidaaMediaPlayer) -> None:
+    async def async_media_stop(self) -> None:
         """Send stop command."""
         check_client_command_readiness(self._client, require_on=True)
         if await self._client.async_send_key("KEY_STOP") is False:
@@ -151,7 +149,7 @@ class MediaPlayerControlsMixin:
         self._paused = False
         self.async_write_ha_state()
 
-    async def async_media_next_track(self: VidaaMediaPlayer) -> None:
+    async def async_media_next_track(self) -> None:
         """Send next track command: Channel Up on Live TV, fast-forward/skip in media apps."""
         check_client_command_readiness(self._client, require_on=True)
         key = "KEY_CHANNELUP" if (hasattr(self, "is_live_tv") and self.is_live_tv()) else "KEY_FORWARDS"
@@ -163,7 +161,7 @@ class MediaPlayerControlsMixin:
                 translation_placeholders={"key": key, "error": "command delivery failed"},
             )
 
-    async def async_media_previous_track(self: VidaaMediaPlayer) -> None:
+    async def async_media_previous_track(self) -> None:
         """Send previous track command: Channel Down on Live TV, rewind/skip in media apps."""
         check_client_command_readiness(self._client, require_on=True)
         key = "KEY_CHANNELDOWN" if (hasattr(self, "is_live_tv") and self.is_live_tv()) else "KEY_BACK"
@@ -175,7 +173,7 @@ class MediaPlayerControlsMixin:
                 translation_placeholders={"key": key, "error": "command delivery failed"},
             )
 
-    async def async_play_media(self: VidaaMediaPlayer, media_type: str, media_id: str, **kwargs: Any) -> None:
+    async def async_play_media(self, media_type: str, media_id: str, **kwargs: Any) -> None:
         """Launch an app, tune to channel, open URL/deep-link, or execute key command."""
         await async_ensure_tv_on(
             self._client,
@@ -192,7 +190,7 @@ class MediaPlayerControlsMixin:
                 translation_placeholders={"app_name": str(media_id), "error": "command delivery failed"},
             )
 
-    async def async_select_source(self: VidaaMediaPlayer, source: str) -> None:
+    async def async_select_source(self, source: str) -> None:
         """Select input source or smart application."""
         await async_ensure_tv_on(
             self._client,
@@ -209,7 +207,7 @@ class MediaPlayerControlsMixin:
                 translation_placeholders={"app_name": str(source), "error": "command delivery failed"},
             )
 
-    async def async_select_sound_mode(self: VidaaMediaPlayer, sound_mode: str) -> None:
+    async def async_select_sound_mode(self, sound_mode: str) -> None:
         """Select sound mode."""
         check_client_command_readiness(self._client, require_on=True)
         res = await self._client.async_set_sound_mode(sound_mode)

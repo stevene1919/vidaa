@@ -85,7 +85,7 @@ class VidaaRemote(VidaaEntity, RemoteEntity):
         self._client.unregister_auth_failed_callback(self._handle_update)
 
     @property
-    def unique_id(self) -> str:
+    def unique_id(self) -> str | None:
         """Return a unique ID."""
         return self._attr_unique_id
 

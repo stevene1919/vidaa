@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import functools
 import logging
-from typing import Any
+from typing import Any, cast
 
 from homeassistant.core import HomeAssistant, SupportsResponse
 
@@ -145,7 +145,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                 DOMAIN,
                 service_name,
                 handler,
-                schema=schema,
+                schema=cast(Any, schema),
                 supports_response=SupportsResponse.OPTIONAL,
             )
 
@@ -170,7 +170,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                 LEGACY_DOMAIN,
                 service_name,
                 _make_legacy_handler(service_name, handler),
-                schema=schema,
+                schema=cast(Any, schema),
                 supports_response=SupportsResponse.OPTIONAL,
             )
 

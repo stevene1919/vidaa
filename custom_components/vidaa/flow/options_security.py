@@ -6,7 +6,7 @@ import asyncio
 import logging
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any, cast
 
 import voluptuous as vol
 from homeassistant import config_entries
@@ -37,14 +37,12 @@ from ..const import (
     DEFAULT_USE_SSL,
 )
 from ..protocol import check_certs_exist, extract_and_install_certs, validate_ssl_certs
+from ._types import _OptionsAttrBase
 from .helpers import (
     UploadedCertProcessingError,
     async_process_uploaded_cert_file,
     unwrap_section_data,
 )
-
-if TYPE_CHECKING:
-    from .options import VidaaOptionsFlowHandler
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -56,12 +54,10 @@ __all__ = [
 ]
 
 
-class OptionsSecurityMixin:
+class OptionsSecurityMixin(_OptionsAttrBase):
     """Mixin providing SSL, authentication profile, and certificate management for options flow."""
 
-    async def async_step_security(
-        self: VidaaOptionsFlowHandler, user_input: dict[str, Any] | None = None
-    ) -> config_entries.ConfigFlowResult:
+    async def async_step_security(self, user_input: dict[str, Any] | None = None) -> config_entries.ConfigFlowResult:
         """SSL / TLS encryption, auth profile, and client certificate paths."""
         errors: dict[str, str] = {}
         options = self.config_entry.options
@@ -148,21 +144,24 @@ class OptionsSecurityMixin:
                         selector.FileSelectorConfig(accept=".apk,.xapk,.p12,.pfx,.pem,.crt")
                     ),
                     vol.Optional("manual_certificates"): section(
-                        vol.Schema(
-                            {
-                                vol.Optional(
-                                    CONF_USE_SSL,
-                                    default=current_use_ssl,
-                                ): bool,
-                                vol.Optional(
-                                    CONF_CERTFILE,
-                                    default=current_cert,
-                                ): str,
-                                vol.Optional(
-                                    CONF_KEYFILE,
-                                    default=current_key,
-                                ): str,
-                            }
+                        cast(
+                            Any,
+                            vol.Schema(
+                                {
+                                    vol.Optional(
+                                        CONF_USE_SSL,
+                                        default=current_use_ssl,
+                                    ): bool,
+                                    vol.Optional(
+                                        CONF_CERTFILE,
+                                        default=current_cert,
+                                    ): str,
+                                    vol.Optional(
+                                        CONF_KEYFILE,
+                                        default=current_key,
+                                    ): str,
+                                }
+                            ),
                         ),
                         {"collapsed": True},
                     ),
@@ -199,12 +198,10 @@ class OptionsSecurityMixin:
 
         return self.async_show_form(
             step_id="security",
-            data_schema=schema,
+            data_schema=cast(Any, schema),
             errors=errors,
         )
 
-    async def async_step_certs(
-        self: VidaaOptionsFlowHandler, user_input: dict[str, Any] | None = None
-    ) -> config_entries.ConfigFlowResult:
+    async def async_step_certs(self, user_input: dict[str, Any] | None = None) -> config_entries.ConfigFlowResult:
         """Backward-compatible alias for security."""
         return await self.async_step_security(user_input)

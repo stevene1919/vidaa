@@ -106,6 +106,9 @@ def validate_ssl_certs(certfile: str | None, keyfile: str | None) -> tuple[bool,
             return False, "invalid_ssl_cert: failed to extract PKCS#12 bundle"
         certfile, keyfile = extracted
 
+    if not certfile or not keyfile:
+        return False, "certs_not_found"
+
     # Try validating via Python SSLContext
     try:
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
@@ -135,6 +138,8 @@ def validate_ssl_certs(certfile: str | None, keyfile: str | None) -> tuple[bool,
         # Test signing with private key and verifying with certificate's public key
         test_payload = b"VIDAA_SSL_VALIDATION_PROBE"
         if isinstance(priv_key, rsa.RSAPrivateKey):
+            if not isinstance(pub_key, rsa.RSAPublicKey):
+                return False, "invalid_ssl_cert: certificate public key does not match RSA private key"
             sig = priv_key.sign(
                 test_payload,
                 padding.PKCS1v15(),
@@ -147,6 +152,8 @@ def validate_ssl_certs(certfile: str | None, keyfile: str | None) -> tuple[bool,
                 hashes.SHA256(),
             )
         elif isinstance(priv_key, ec.EllipticCurvePrivateKey):
+            if not isinstance(pub_key, ec.EllipticCurvePublicKey):
+                return False, "invalid_ssl_cert: certificate public key does not match EC private key"
             sig = priv_key.sign(test_payload, ec.ECDSA(hashes.SHA256()))
             pub_key.verify(sig, test_payload, ec.ECDSA(hashes.SHA256()))
         else:

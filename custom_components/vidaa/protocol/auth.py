@@ -37,6 +37,8 @@ def extract_connect_rc(err: Any) -> int:
     if rc is None:
         rc = getattr(err, "reason_code", None)
     val = getattr(rc, "value", rc)
+    if val is None:
+        return -1
     try:
         return int(val)
     except (TypeError, ValueError):

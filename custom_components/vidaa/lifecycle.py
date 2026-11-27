@@ -65,7 +65,7 @@ async def async_ensure_entry_mac(hass: HomeAssistant, entry: ConfigEntry) -> str
         raw_mac = await hass.async_add_executor_job(get_arp_mac, data[CONF_IP_ADDRESS])
         if raw_mac:
             mac = dr.format_mac(raw_mac)
-            new_unique_id = entry.unique_id or mac
+            new_unique_id: str | None = entry.unique_id or mac
             if (
                 not entry.unique_id
                 and hasattr(hass, "config_entries")

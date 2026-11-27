@@ -86,7 +86,7 @@ class VidaaBacklightNumber(VidaaBaseNumber):
         self._value = 80.0
 
     @property
-    def unique_id(self) -> str:
+    def unique_id(self) -> str | None:
         return self._attr_unique_id
 
     def _update_value_from_client(self) -> None:
@@ -129,7 +129,7 @@ class VidaaBrightnessNumber(VidaaBaseNumber):
         self._value = 50.0
 
     @property
-    def unique_id(self) -> str:
+    def unique_id(self) -> str | None:
         return self._attr_unique_id
 
     def _update_value_from_client(self) -> None:
@@ -172,7 +172,7 @@ class VidaaContrastNumber(VidaaBaseNumber):
         self._value = 50.0
 
     @property
-    def unique_id(self) -> str:
+    def unique_id(self) -> str | None:
         return self._attr_unique_id
 
     def _update_value_from_client(self) -> None:

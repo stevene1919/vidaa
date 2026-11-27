@@ -254,9 +254,10 @@ async def async_discover_device_details(
         discovered_name = fp.get("friendly_name") or fp.get("model_code")
         if discovered_name and discovered_name.strip() and discovered_name.strip() != "Renderer":
             details["title"] = discovered_name.strip()
+        model_name = fp.get("model_name")
         candidate_model = (
             fp.get("model_code")
-            or (fp.get("model_name") if fp.get("model_name") and fp.get("model_name").strip() != "Renderer" else None)
+            or (model_name if isinstance(model_name, str) and model_name.strip() != "Renderer" else None)
             or fp.get("model_number")
             or fp.get("model")
         )

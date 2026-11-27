@@ -54,7 +54,7 @@ class VidaaPictureModeSelect(VidaaEntity, SelectEntity):
         self._current_mode = "Standard"
 
     @property
-    def unique_id(self) -> str:
+    def unique_id(self) -> str | None:
         return self._attr_unique_id
 
     @property
@@ -123,7 +123,7 @@ class VidaaSoundModeSelect(VidaaEntity, SelectEntity):
         self._current_mode = "Standard"
 
     @property
-    def unique_id(self) -> str:
+    def unique_id(self) -> str | None:
         return self._attr_unique_id
 
     @property

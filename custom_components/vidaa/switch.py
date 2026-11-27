@@ -54,7 +54,7 @@ class VidaaAudioOnlySwitch(VidaaEntity, SwitchEntity):
         self._is_on: bool = False
 
     @property
-    def unique_id(self) -> str:
+    def unique_id(self) -> str | None:
         return self._attr_unique_id
 
     @property
@@ -136,7 +136,7 @@ class VidaaDebugLoggingSwitch(VidaaEntity, SwitchEntity):
         self._attr_unique_id = f"{self._entry_id}_debug_logging"
 
     @property
-    def unique_id(self) -> str:
+    def unique_id(self) -> str | None:
         return self._attr_unique_id
 
     async def async_added_to_hass(self) -> None:

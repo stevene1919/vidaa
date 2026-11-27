@@ -65,8 +65,8 @@ def resolve_canonical_app(
                 continue
             cand_name = str(app.get("name") or app.get("appName") or "").strip()
             if cand_name and cand_name.lower() == target_low:
-                cand_id = str(app.get("appId") or app.get("appid") or "").strip() or clean_id
-                return cand_name, cand_id
+                matched_id: str | None = str(app.get("appId") or app.get("appid") or "").strip() or clean_id
+                return cand_name, matched_id
 
     if clean_url:
         url_low = clean_url.lower()
@@ -76,8 +76,8 @@ def resolve_canonical_app(
             cand_url = str(app.get("url") or "").strip()
             if cand_url and cand_url.lower() == url_low:
                 cand_name = str(app.get("name") or app.get("appName") or "").strip()
-                cand_id = str(app.get("appId") or app.get("appid") or "").strip() or clean_id
-                return (cand_name or clean_name), cand_id
+                matched_id = str(app.get("appId") or app.get("appid") or "").strip() or clean_id
+                return (cand_name or clean_name), matched_id
 
     return clean_name, clean_id
 

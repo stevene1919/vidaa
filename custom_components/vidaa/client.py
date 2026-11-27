@@ -75,11 +75,11 @@ class VidaaClient(
         username: str | None = None,
         password: str | None = None,
         access_token: str | None = None,
-        access_token_time: int = 0,
-        access_token_duration: int = 2,
+        access_token_time: int | None = 0,
+        access_token_duration: int | None = 2,
         refresh_token: str | None = None,
-        refresh_token_time: int = 0,
-        refresh_token_duration: int = 30,
+        refresh_token_time: int | None = 0,
+        refresh_token_duration: int | None = 30,
         certfile: str | None = None,
         keyfile: str | None = None,
         ca_cert: str | None = None,
@@ -143,23 +143,30 @@ class VidaaClient(
         self.use_ssl = use_ssl
         self.verify_ssl = verify_ssl
 
-        self.certfile = certfile
-        self.keyfile = keyfile
-        self.ca_cert = ca_cert
+        self.certfile: str | None = certfile
+        self.keyfile: str | None = keyfile
+        self.ca_cert: str | None = ca_cert
 
         # Runtime State
         self._init_runtime_state()
 
         self.mqtt_client: MqttSessionAdapter | None = None
         self._loop: asyncio.AbstractEventLoop | None = None
-        self._mqtt_task: asyncio.Task | None = None
-        self._query_task: asyncio.Task | None = None
+        self._mqtt_task: asyncio.Task[Any] | None = None
+        self._query_task: asyncio.Task[Any] | None = None
         self._disconnect_debounce_handle: asyncio.TimerHandle | None = None
-        self._background_tasks: set[asyncio.Task] = set()
-        self._pending_queries: dict[str, list[asyncio.Future]] = {}
-        self._auth_future: asyncio.Future | None = None
-        self._auth_code_future: asyncio.Future | None = None
-        self._token_future: asyncio.Future | None = None
+        self._background_tasks: set[asyncio.Task[Any]] = set()
+        self._pending_queries: dict[str, list[asyncio.Future[Any]]] = {}
+        self._auth_future: asyncio.Future[Any] | None = None
+        self._auth_code_future: asyncio.Future[Any] | None = None
+        self._token_future: asyncio.Future[Any] | None = None
+        self._pairing_event_future: asyncio.Future[Any] | None = None
+        self._connect_ack_future: asyncio.Future[Any] | None = None
+        self._clock_sync_task: asyncio.Task[int | None] | None = None
+        self._last_clock_sync_attempt: float | None = None
+        self._last_clock_sync_ok: bool = False
+        self._logged_connect_failure: bool = False
+        self._logged_unavailable: bool = False
         self._wake_event = asyncio.Event()
         self._reconnect_event = asyncio.Event()
         self._init_callbacks()
@@ -179,6 +186,10 @@ class VidaaClient(
     @property
     def _query_timer(self) -> Any:
         return self._query_task
+
+    @_query_timer.setter
+    def _query_timer(self, value: Any) -> None:
+        self._query_task = value
 
     def _update_wake_event(self) -> None:
         """Updates the wake event state based on connection and power telemetry."""
@@ -210,10 +221,6 @@ class VidaaClient(
             return bool(getattr(self, "connected", False) and getattr(self, "is_on", False))
         except TimeoutError:
             return bool(getattr(self, "connected", False) and getattr(self, "is_on", False))
-
-    @_query_timer.setter
-    def _query_timer(self, value: Any) -> None:
-        self._query_task = value
 
     def _on_connect(self, client: Any, userdata: Any, flags: Any, rc: int) -> None:
         """Legacy callback compatibility shim for tests and external callers."""

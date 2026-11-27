@@ -7,6 +7,7 @@ from collections import defaultdict
 from collections.abc import Callable
 from typing import Any
 
+from ..protocol._types import _ClientAttrBase
 from .media import parse_applist_data, parse_sourcelist_data
 from .state import (
     apply_device_info_update,
@@ -21,7 +22,7 @@ _LOGGER = logging.getLogger(__name__)
 __all__ = ["CallbackRegistryMixin"]
 
 
-class CallbackRegistryMixin:
+class CallbackRegistryMixin(_ClientAttrBase):
     """Mixin managing event subscription callbacks and dispatching for VidaaClient."""
 
     _callbacks: dict[str, list[Callable]]

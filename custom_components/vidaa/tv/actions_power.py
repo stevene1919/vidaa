@@ -88,10 +88,12 @@ def _resolve_mac_targets(client: VidaaClient, mac_targets: list[str] | None) -> 
     if mac_targets is not None:
         return [m for m in mac_targets if m]
     targets: list[str] = []
-    if getattr(client, "mac", None):
-        targets.append(client.mac)
-    if getattr(client, "secondary_mac", None) and client.secondary_mac not in targets:
-        targets.append(client.secondary_mac)
+    mac = getattr(client, "mac", None)
+    if isinstance(mac, str) and mac:
+        targets.append(mac)
+    sec_mac = getattr(client, "secondary_mac", None)
+    if isinstance(sec_mac, str) and sec_mac and sec_mac not in targets:
+        targets.append(sec_mac)
     return targets
 
 

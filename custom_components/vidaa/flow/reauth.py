@@ -7,7 +7,7 @@ import contextlib
 import logging
 import time
 from functools import partial
-from typing import TYPE_CHECKING, Any
+from typing import Any, cast
 
 import voluptuous as vol
 from homeassistant import config_entries
@@ -35,11 +35,9 @@ from ..const import (
     DOMAIN,
 )
 from ..protocol import wol
+from ._types import _FlowAttrBase
 from .helpers import async_resolve_mac
 from .isolation import find_conflicting_entry
-
-if TYPE_CHECKING:
-    from ..config_flow import VidaaConfigFlow
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -47,12 +45,10 @@ REAUTH_WAKE_TIMEOUT = 20.0
 REAUTH_BROKER_SETTLE = 3.0
 
 
-class ReauthFlowMixin:
+class ReauthFlowMixin(_FlowAttrBase):
     """Mixin for reauthentication and reconfiguration flow steps."""
 
-    async def _async_finish_reauth(
-        self: VidaaConfigFlow, reason: str = "reauth_successful"
-    ) -> config_entries.ConfigFlowResult:
+    async def _async_finish_reauth(self, reason: str = "reauth_successful") -> config_entries.ConfigFlowResult:
         """Update existing config entry with new credentials and reload."""
         if self._reauth_entry:
             auth_data = self._get_client_auth_data()
@@ -92,7 +88,7 @@ class ReauthFlowMixin:
         return self.async_abort(reason=reason)
 
     def _async_mac_is_configured_elsewhere(
-        self: VidaaConfigFlow,
+        self,
     ) -> bool:
         """Check whether the resolved MAC or IP already belongs to another entry.
 
@@ -110,7 +106,7 @@ class ReauthFlowMixin:
         )
         return existing is not None
 
-    async def async_step_reauth(self: VidaaConfigFlow, entry_data: dict[str, Any]) -> config_entries.ConfigFlowResult:
+    async def async_step_reauth(self, entry_data: dict[str, Any]) -> config_entries.ConfigFlowResult:
         """Handle reauthorization initiated by Home Assistant."""
         self._reauth_entry = self._get_reauth_entry()
         self._reauth_reason = "reauth_successful"
@@ -147,7 +143,7 @@ class ReauthFlowMixin:
         except Exception:
             return False
 
-    async def _async_wake_tv_for_pairing(self: VidaaConfigFlow) -> bool:
+    async def _async_wake_tv_for_pairing(self) -> bool:
         """Ensure the TV is awake enough to display a PIN. Returns True when reachable."""
         if not self.ip_address:
             return False
@@ -180,7 +176,7 @@ class ReauthFlowMixin:
         return False
 
     async def async_step_reauth_confirm(
-        self: VidaaConfigFlow, user_input: dict[str, Any] | None = None
+        self, user_input: dict[str, Any] | None = None
     ) -> config_entries.ConfigFlowResult:
         """Dialog to confirm reauth and trigger PIN."""
         errors: dict[str, str] = {}
@@ -202,7 +198,7 @@ class ReauthFlowMixin:
 
             session = async_get_clientsession(self.hass) if self.hass else None
             self.client = VidaaClient(
-                self.ip_address,
+                self.ip_address or "",
                 self.mac_address,
                 auth_profile=self.auth_profile,
                 certfile=self.certfile if self.use_ssl else None,
@@ -234,9 +230,7 @@ class ReauthFlowMixin:
             errors=errors,
         )
 
-    async def async_step_reconfigure(
-        self: VidaaConfigFlow, user_input: dict[str, Any] | None = None
-    ) -> config_entries.ConfigFlowResult:
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> config_entries.ConfigFlowResult:
         """Handle reconfigure initiated from 3-dots menu in HA UI."""
         self._reauth_entry = self._get_reconfigure_entry()
         self._reauth_reason = "reconfigure_successful"
@@ -301,12 +295,15 @@ class ReauthFlowMixin:
 
         return self.async_show_form(
             step_id="reconfigure",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(CONF_IP_ADDRESS, default=default_ip): str,
-                    vol.Optional(CONF_AUTH_PROFILE, default=default_profile): AUTH_PROFILE_SELECTOR,
-                    vol.Optional(CONF_BRAND, default=default_brand): BRAND_SELECTOR,
-                }
+            data_schema=cast(
+                Any,
+                vol.Schema(
+                    {
+                        vol.Required(CONF_IP_ADDRESS, default=default_ip): str,
+                        vol.Optional(CONF_AUTH_PROFILE, default=default_profile): AUTH_PROFILE_SELECTOR,
+                        vol.Optional(CONF_BRAND, default=default_brand): BRAND_SELECTOR,
+                    }
+                ),
             ),
             errors=errors,
         )

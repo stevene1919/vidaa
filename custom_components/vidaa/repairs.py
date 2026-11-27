@@ -5,13 +5,15 @@ from __future__ import annotations
 import asyncio
 import logging
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any, cast
 
 import voluptuous as vol
-from homeassistant import data_entry_flow
 from homeassistant.components.repairs import RepairsFlow
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import selector
+
+if TYPE_CHECKING:
+    from homeassistant.components.repairs import RepairsFlowResult
 
 try:
     from homeassistant.components.file_upload import process_uploaded_file
@@ -46,11 +48,11 @@ class CertificateMissingRepairFlow(RepairsFlow):
         super().__init__()
         self._entry_id = entry_id
 
-    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> data_entry_flow.FlowResult:
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> RepairsFlowResult:
         """Handle the first step of the fix flow."""
         return await self.async_step_confirm(user_input)
 
-    async def async_step_confirm(self, user_input: dict[str, Any] | None = None) -> data_entry_flow.FlowResult:
+    async def async_step_confirm(self, user_input: dict[str, Any] | None = None) -> RepairsFlowResult:
         """Handle the confirmation step."""
         errors: dict[str, str] = {}
         if user_input is not None:
@@ -111,12 +113,15 @@ class CertificateMissingRepairFlow(RepairsFlow):
 
         return self.async_show_form(
             step_id="confirm",
-            data_schema=vol.Schema(
-                {
-                    vol.Optional(CONF_CERT_FILE): selector.FileSelector(
-                        selector.FileSelectorConfig(accept=".apk,.xapk,.p12,.pfx,.pem,.crt")
-                    ),
-                }
+            data_schema=cast(
+                Any,
+                vol.Schema(
+                    {
+                        vol.Optional(CONF_CERT_FILE): selector.FileSelector(
+                            selector.FileSelectorConfig(accept=".apk,.xapk,.p12,.pfx,.pem,.crt")
+                        ),
+                    }
+                ),
             ),
             description_placeholders=_entry_placeholders(self.hass, self._entry_id),
             errors=errors,
@@ -136,11 +141,11 @@ class AuthTokenInvalidatedRepairFlow(RepairsFlow):
         super().__init__()
         self._entry_id = entry_id
 
-    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> data_entry_flow.FlowResult:
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> RepairsFlowResult:
         """Handle the first step."""
         return await self.async_step_confirm(user_input)
 
-    async def async_step_confirm(self, user_input: dict[str, Any] | None = None) -> data_entry_flow.FlowResult:
+    async def async_step_confirm(self, user_input: dict[str, Any] | None = None) -> RepairsFlowResult:
         """Prompt the user to reconfigure the integration."""
         if user_input is not None:
             # [F5-leg2/F6-leg6]: dismissing the card alone hides a still-broken
@@ -153,7 +158,7 @@ class AuthTokenInvalidatedRepairFlow(RepairsFlow):
 
         return self.async_show_form(
             step_id="confirm",
-            data_schema=vol.Schema({}),
+            data_schema=cast(Any, vol.Schema({})),
             description_placeholders=_entry_placeholders(self.hass, self._entry_id),
         )
 

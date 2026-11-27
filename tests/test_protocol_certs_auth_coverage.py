@@ -368,3 +368,47 @@ async def test_protocol_auth_and_migration_coverage(tmp_path) -> None:
     with patch("custom_components.vidaa.migration._async_check_and_manage_legacy_repair", MagicMock(return_value="C")):
         _check_and_manage_legacy_repair(sync_hass)
     sync_hass.async_create_background_task.assert_called_once()
+
+
+def test_validate_ssl_certs_mismatched_key_algorithms(tmp_path) -> None:
+    """validate_ssl_certs rejects mismatched RSA/EC key and certificate algorithms cleanly."""
+    import datetime
+
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec, rsa
+    from cryptography.x509.oid import NameOID
+
+    from custom_components.vidaa.protocol.certs import validate_ssl_certs
+
+    ec_key = ec.generate_private_key(ec.SECP256R1())
+    rsa_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+
+    subject = issuer = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "vidaa-test")])
+    now = datetime.datetime.now(datetime.UTC)
+    ec_cert = (
+        x509.CertificateBuilder()
+        .subject_name(subject)
+        .issuer_name(issuer)
+        .public_key(ec_key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now - datetime.timedelta(days=1))
+        .not_valid_after(now + datetime.timedelta(days=1))
+        .sign(ec_key, hashes.SHA256())
+    )
+
+    cert_file = tmp_path / "ec.crt"
+    key_file = tmp_path / "rsa.key"
+    cert_file.write_bytes(ec_cert.public_bytes(serialization.Encoding.PEM))
+    key_file.write_bytes(
+        rsa_key.private_bytes(
+            serialization.Encoding.PEM,
+            serialization.PrivateFormat.PKCS8,
+            serialization.NoEncryption(),
+        )
+    )
+
+    valid, reason = validate_ssl_certs(str(cert_file), str(key_file))
+    assert valid is False
+    assert reason is not None
+    assert "does not match RSA private key" in reason

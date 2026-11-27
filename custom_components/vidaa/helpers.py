@@ -142,7 +142,7 @@ async def async_turn_on_entry(
 
     runtime_data = getattr(entry, "runtime_data", None) if entry is not None else None
     turn_on_action = getattr(runtime_data, "turn_on", None) if runtime_data is not None else None
-    if isinstance(turn_on_action, PluggableAction) and bool(turn_on_action):
+    if hass is not None and isinstance(turn_on_action, PluggableAction) and bool(turn_on_action):
         await turn_on_action.async_run(hass, context)
         return
 
@@ -179,9 +179,11 @@ def async_get_device_id_from_entity_id(hass: HomeAssistant, entity_id: str) -> s
     ent_reg = er.async_get(hass)
     entity_entry = ent_reg.async_get(entity_id) if hasattr(ent_reg, "async_get") else None
 
+    device_id = getattr(entity_entry, "device_id", None) if entity_entry is not None else None
     if (
         entity_entry is None
-        or getattr(entity_entry, "device_id", None) is None
+        or not isinstance(device_id, str)
+        or not device_id
         or getattr(entity_entry, "platform", None) != DOMAIN
     ):
         raise HomeAssistantError(
@@ -190,4 +192,4 @@ def async_get_device_id_from_entity_id(hass: HomeAssistant, entity_id: str) -> s
             translation_placeholders={"entity_id": entity_id},
         )
 
-    return entity_entry.device_id
+    return device_id

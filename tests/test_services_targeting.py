@@ -255,3 +255,27 @@ def test_multi_tv_ambiguous_target_guard() -> None:
     with pytest.raises(ServiceValidationError) as exc_unknown:
         _resolve_service_targets(hass, call_unknown_ip)
     assert exc_unknown.value.translation_key == "no_target_device"
+
+
+def test_target_entry_ids_supports_collection_device_registry() -> None:
+    """_async_target_entry_ids_from_registries handles HA 2026.11 Collection devices without .values()."""
+    from types import SimpleNamespace
+    from unittest.mock import patch
+
+    from custom_components.vidaa.services.target import _async_target_entry_ids_from_registries
+
+    hass = MagicMock(spec=HomeAssistant)
+    ent_reg = SimpleNamespace(entities={})
+    dev_reg = SimpleNamespace(
+        devices=[
+            SimpleNamespace(area_id="living_room", labels={"tv"}, config_entries={"entry_col_1"}),
+        ]
+    )
+
+    with (
+        patch("homeassistant.helpers.entity_registry.async_get", return_value=ent_reg),
+        patch("homeassistant.helpers.device_registry.async_get", return_value=dev_reg),
+    ):
+        resolved = _async_target_entry_ids_from_registries(hass, {"area_id": "living_room"})
+
+    assert resolved == {"entry_col_1"}

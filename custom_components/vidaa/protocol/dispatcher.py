@@ -9,7 +9,7 @@ import re
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from ..client import VidaaClient
+    from ._types import _ClientAttrBase
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -70,7 +70,7 @@ def mask_sensitive_payload(payload: str, topic: str | None = None) -> str:
     return _SENSITIVE_JSON_PATTERN.sub(r'\1"***"', payload)
 
 
-def dispatch_incoming_mqtt_message(client: VidaaClient, topic: str, payload: str) -> None:
+def dispatch_incoming_mqtt_message(client: _ClientAttrBase, topic: str, payload: str) -> None:
     """Dispatches decoded MQTT messages to appropriate client futures, state updaters, and callbacks."""
     ip = getattr(client, "ip", "Unknown")
     _LOGGER.debug("[%s] Message received: %s on topic %s", ip, mask_sensitive_payload(payload, topic), topic)

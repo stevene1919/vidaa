@@ -306,12 +306,12 @@ def query_mdns_fingerprint(ip: str, timeout: float = 2.0, zc: Zeroconf | None = 
     }
 
     try:
-        from zeroconf import ServiceBrowser
+        from zeroconf import ServiceBrowser, ServiceListener
 
         discovered: dict[str, Any] = {}
         target_ip = ip
 
-        class MDNSListener:
+        class MDNSListener(ServiceListener):
             def add_service(self, zc_inst: Zeroconf, type_: str, name: str) -> None:
                 with contextlib.suppress(Exception):
                     s_info = zc_inst.get_service_info(type_, name)

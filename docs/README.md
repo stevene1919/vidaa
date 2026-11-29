@@ -42,37 +42,3 @@ This directory contains in-depth documentation covering installation, networking
 1. [**`parameters.md#4-home-assistant-debugging--diagnostics-guide`**](parameters.md#4-home-assistant-debugging--diagnostics-guide) — Enable real-time debug logging via `switch.<tv>_debug_logging` or `logger`, download sanitized HA diagnostics, and trigger repairs.
 2. [**`cli_tools.md`**](cli_tools.md) — Use `test_client.py ping`, `upnp`, and `test-ssl` to diagnose connection, network, clock drift, or authentication issues directly from terminal.
 3. [**`protocol_architecture.md`**](protocol_architecture.md) — Understand how the multi-tier auth cascade, UPnP LAN control, token persistence, and MQTT topic routing operate under the hood.
-
----
-
-## 🏆 Integration Quality Scale
-
-### 📺 Supported Devices & Brands
-The integration officially supports **Hisense Smart TVs** running **VIDAA OS** (U4, U5, U6, U7, U8, and 2024+ builds), as well as all licensed **OEM partner smart TVs and projectors** operating on the VIDAA OS platform:
-- **Televisions**: Hisense, Toshiba, Loewe (and We. by Loewe), TPV Technology (Philips & AOC), Sharp, JVC, Schneider, Akai, Beko, Telefunken, Bush, Vizio, Philco, Noblex, Sansei, RCA, Sinotec, Vestel, Brandt, Metz, Leica (Cine 1 Laser TV), Pioneer, Panasonic, and Seiki.
-- **Smart Projectors**: TOPTRO portable smart projectors running VIDAA OS (e.g. FreeStyle series).
-- **Zero-Configuration Auto-Detection**: Brand profiles default to **Auto Detect (Recommended)**, probing UPnP port `38400` / `18400` to automatically extract and resolve OEM branding from device descriptors, or matching certificate file hints without manual user configuration.
-
-### ⚡ Data Update Model (Local Push)
-This integration operates as a **pure local-push integration** (`should_poll = False`). It establishes a persistent local TLS connection over MQTT (port `36669`) directly to the television's internal broker. All state changes (power, volume, mute, source input, active app, TV channel, picture/sound modes) are received as real-time push events without network polling.
-
-### 🎮 Supported Platforms & Entities
-- **Media Player** (`media_player.<tv_name>`): Power, volume, mute, input source, app launcher, playback state, channel tuning, and sound mode.
-- **Remote** (`remote.<tv_name>`): Send remote keys, directional navigation, volume, numbers, media playback.
-- **Sensors & Binary Sensors** (`sensor.<tv_name>_*`, `binary_sensor.<tv_name>_*`): Clock drift, session status, connectivity, power.
-- **Buttons, Switches, Selects, Numbers**: On-demand clock sync, force reconnect, start re-authentication, probe capabilities, picture/sound settings adjustment, debug logging toggle.
-
-### 💡 Real-World Use Cases & Automations
-- **Home Theater Cinema Mode**: Automatically dim ambient lights when video playback starts (`state: playing`) on streaming apps (Netflix, Prime Video).
-- **Auto HDMI Switcher**: Automatically switch receiver or audio output when switching to game consoles (HDMI 1/2) vs TV broadcast.
-- **Sleep Timer & Night Mode**: Trigger bedtime automations to lower TV volume after 10 PM or switch picture mode to Night/Warm color profile.
-
-### ⚠️ Known Limitations
-- **Wi-Fi WoL Packet Dropping**: Waking TVs over Wi-Fi when in deep cold standby may require configuring Wake-on-LAN packet burst sequences in options.
-- **Local Network Requirement**: Home Assistant and TV must reside on reachable local subnets (port 36669 TCP and port 38400 UDP).
-- **Optimistic Playback & Audio-Only State**: When `enable_media_controls` is enabled or `switch.<tv>_audio_only` is used, Play/Pause and Audio-Only states are tracked optimistically from Home Assistant commands because VIDAA's MQTT broker does not broadcast those physical remote presses. State resets automatically on standby/disconnect (and on app/input changes for `paused`).
-
-### 🛠️ Troubleshooting Guide
-- **Pairing PIN Failures**: Disconnect any running mobile app (RemoteNow/VIDAA app) before pairing.
-- **Certificate Errors**: Place client certificate files in `/config/ssl/` or `/config/certs/` as detailed in [`certificates.md`](certificates.md).
-- **Re-Authentication Prompt / Frequent Token Loss**: Verify that external streaming dongles (Chromecast, Fire TV, Roku) are powered by their dedicated wall AC adapter rather than the TV's USB port (which triggers brownouts and wipes RAM on standby), and ensure **Auto Standby with No Signal** is disabled in TV settings. Use Home Assistant Repairs or the re-configuration flow to refresh PIN auth if tokens are invalidated.

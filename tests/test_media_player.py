@@ -410,3 +410,10 @@ def test_media_player_paused_clears_on_source_app_and_launcher_transitions(mock_
         mp._handle_state_update(payload)
         assert mp._paused is False
         assert mp.state == STATE_PLAYING
+
+    # Re-broadcasting the same app/input (e.g. metadata refresh) preserves paused state
+    mp._handle_state_update({"statetype": "app", "name": "Netflix", "appId": "1"})
+    mp._paused = True
+    mp._handle_state_update({"statetype": "app", "name": "Netflix", "appId": "1"})
+    assert mp._paused is True
+    assert mp.state == STATE_PAUSED

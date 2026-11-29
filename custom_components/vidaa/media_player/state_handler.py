@@ -41,9 +41,11 @@ class MediaPlayerStateHandlerMixin(_MediaPlayerAttrBase):
 
         if parsed["is_on"] and statetype not in ("fake_sleep_0", "fake_sleep_1"):
             if statetype in ("sourceswitch", "app", "livetv"):
-                self._paused = False
+                new_app_id = parsed.get("app_id") if statetype == "app" else None
+                if parsed["source"] != self._source or new_app_id != self._app_id:
+                    self._paused = False
                 self._source = parsed["source"]
-                self._app_id = parsed.get("app_id") if statetype == "app" else None
+                self._app_id = new_app_id
                 self._connected_device = parsed["connected_device"]
                 self._channel_name = parsed["channel_name"]
                 self._channel_num = parsed["channel_num"]

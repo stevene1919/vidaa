@@ -91,7 +91,7 @@ To customize integration behavior for an existing TV, navigate to **Settings →
 |:----------------------------- |:------------------------- |:------- |:---------------------------------------------------------------------------------------------------------- |
 | **`enable_picture_controls`** | `boolean`                 | `false` | Exposes `select.<tv>_picture_mode` and calibration number entities (Backlight, Brightness, Contrast). Disabled by default; requires model-specific MQTT menu support. |
 | **`enable_sound_controls`**   | `boolean`                 | `false` | Exposes `select.<tv>_sound_mode` for switching audio modes (Standard, Theater, Music, Speech, Late Night). Disabled by default; model dependent. |
-| **`enable_audio_only`**       | `boolean`                 | `true`  | Exposes `switch.<tv>_audio_only` to turn off the TV display backlight while keeping audio playing.         |
+| **`enable_audio_only`**       | `boolean`                 | `false` | Exposes `switch.<tv>_audio_only` to turn off the TV display backlight while keeping audio playing.         |
 | **`key_delay`**               | `float` (slider, seconds) | `0.2`   | Delay in seconds between consecutive key commands when sending sequences or repeated keystrokes.           |
 | **`key_repeat`**              | `integer` (box)           | `1`     | Default number of times each keypress command is repeated.                                                 |
 

@@ -389,3 +389,24 @@ def test_media_player_is_on_state_consistency(mock_client, mock_entry):
     mp._state = STATE_ON
     assert mp.is_on is True
     assert mp.icon == "mdi:television"
+
+
+def test_media_player_paused_clears_on_source_app_and_launcher_transitions(mock_client, mock_entry):
+    """Switching apps, inputs, or returning to launcher clears optimistic paused state."""
+    mock_entry.options = {"enable_media_controls": True}
+    mock_client.connected = True
+    mock_client.is_on = True
+    mp = VidaaMediaPlayer(client=mock_client, entry=mock_entry)
+    mp.hass = None
+
+    for payload in (
+        {"statetype": "app", "name": "Netflix", "appId": "1"},
+        {"statetype": "sourceswitch", "sourcename": "HDMI1"},
+        {"statetype": "livetv"},
+        {"statetype": "launcher"},
+    ):
+        mp._paused = True
+        assert mp.state == STATE_PAUSED
+        mp._handle_state_update(payload)
+        assert mp._paused is False
+        assert mp.state == STATE_PLAYING

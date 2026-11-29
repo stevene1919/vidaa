@@ -70,6 +70,7 @@ This integration operates as a **pure local-push integration** (`should_poll = F
 ### ⚠️ Known Limitations
 - **Wi-Fi WoL Packet Dropping**: Waking TVs over Wi-Fi when in deep cold standby may require configuring Wake-on-LAN packet burst sequences in options.
 - **Local Network Requirement**: Home Assistant and TV must reside on reachable local subnets (port 36669 TCP and port 38400 UDP).
+- **Optimistic Playback & Audio-Only State**: When `enable_media_controls` is enabled or `switch.<tv>_audio_only` is used, Play/Pause and Audio-Only states are tracked optimistically from Home Assistant commands because VIDAA's MQTT broker does not broadcast those physical remote presses. State resets automatically on standby/disconnect (and on app/input changes for `paused`).
 
 ### 🛠️ Troubleshooting Guide
 - **Pairing PIN Failures**: Disconnect any running mobile app (RemoteNow/VIDAA app) before pairing.

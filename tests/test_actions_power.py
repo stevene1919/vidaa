@@ -12,9 +12,6 @@ from custom_components.vidaa.tv.actions_power import (
     async_query_initial_state,
     async_turn_off_tv,
     async_turn_on_tv,
-    query_initial_state,
-    turn_off_tv,
-    turn_on_tv,
 )
 
 
@@ -40,25 +37,6 @@ class DummyPowerClient(TvPowerActionsMixin):
         self._last_standby_time = 0.0
 
 
-def test_query_initial_state():
-    client = DummyPowerClient()
-
-    # Disconnected -> early return
-    client.connected = False
-    query_initial_state(client)
-    client.mqtt_client.publish.assert_not_called()
-
-    # Connected -> publishes 6 topics
-    client.connected = True
-    query_initial_state(client)
-    assert client.mqtt_client.publish.call_count == 6
-
-    # Duplicate call within min_interval suppressed
-    client.mqtt_client.publish.reset_mock()
-    query_initial_state(client, min_interval=10.0)
-    client.mqtt_client.publish.assert_not_called()
-
-
 @pytest.mark.anyio
 async def test_async_query_initial_state():
     client = DummyPowerClient()
@@ -77,55 +55,6 @@ async def test_async_query_initial_state():
     client.async_publish.reset_mock()
     await async_query_initial_state(client, min_interval=10.0)
     assert client.async_publish.await_count == 0
-
-
-def test_turn_on_tv_sync():
-    client = DummyPowerClient()
-
-    # 1. Connected and already on -> skips KEY_POWER
-    client.connected = True
-    client.is_on = True
-    turn_on_tv(client, settle_delay=0)
-    client.send_key.assert_not_called()
-
-    # 2. Connected, standby, recent wake (< 3s) -> skips KEY_POWER
-    client.is_on = False
-    client._last_wake_time = time.time()
-    turn_on_tv(client, settle_delay=0)
-    client.send_key.assert_not_called()
-    assert client.is_on is True
-
-    # 3. Connected, standby, recent toggle cooldown (< 2s) -> skips KEY_POWER
-    client.is_on = False
-    client._last_wake_time = 0.0
-    client._last_power_toggle_time = time.time()
-    turn_on_tv(client, settle_delay=0)
-    client.send_key.assert_not_called()
-    assert client.is_on is True
-
-    # 4. Connected, standby, no recent wake/toggle -> sends KEY_POWER
-    client.is_on = False
-    client._last_power_toggle_time = 0.0
-    turn_on_tv(client, settle_delay=0)
-    client.send_key.assert_called_once_with("KEY_POWER")
-    assert client.is_on is True
-
-    # 5. Disconnected -> reconnects
-    client.connected = False
-    client.is_on = False
-    client.send_key.reset_mock()
-    client.ensure_connected = MagicMock(return_value=True)
-
-    def _side_effect():
-        client.connected = True
-
-    # After first loop step, make connected True with confirmed standby
-    now = time.time()
-    client._connected_time = now
-    client._last_standby_time = now + 1
-    with patch("time.sleep", side_effect=lambda s: _side_effect()):
-        turn_on_tv(client, settle_delay=0)
-    client.send_key.assert_called_with("KEY_POWER")
 
 
 @pytest.mark.anyio
@@ -191,22 +120,6 @@ async def test_async_turn_on_tv():
     client.async_send_key.assert_awaited_with("KEY_POWER")
 
 
-def test_turn_off_tv_sync():
-    client = DummyPowerClient()
-
-    # Connected and on -> sends KEY_POWER and sets is_on=False
-    client.connected = True
-    client.is_on = True
-    turn_off_tv(client)
-    client.send_key.assert_called_once_with("KEY_POWER")
-    assert client.is_on is False
-
-    # Already off -> no send_key
-    client.send_key.reset_mock()
-    turn_off_tv(client)
-    client.send_key.assert_not_called()
-
-
 @pytest.mark.anyio
 async def test_async_turn_off_tv():
     client = DummyPowerClient()
@@ -231,33 +144,9 @@ async def test_async_turn_off_tv():
 @pytest.mark.anyio
 async def test_tv_power_actions_mixin():
     client = DummyPowerClient()
-    client.query_initial_state()
     await client.async_query_initial_state()
-    client.turn_on(settle_delay=0)
     assert await client.async_turn_on(settle_delay=0) is True
-    client.turn_off()
     assert await client.async_turn_off() is True
-
-
-def test_turn_on_tv_skips_wol_when_empty_targets_or_already_on():
-    """Explicit mac_targets=[] or an already-awake TV must not emit Wake-on-LAN broadcasts."""
-    client = DummyPowerClient()
-
-    # 1. Standby with explicit empty mac_targets=[] -> sends KEY_POWER without WoL
-    client.connected = True
-    client.is_on = False
-    turn_on_tv(client, mac_targets=[], settle_delay=0)
-    client.send_wake_on_lan.assert_not_called()
-    client.send_key.assert_called_once_with("KEY_POWER")
-
-    # 2. Already connected and awake with mac_targets=None -> skips both WoL and KEY_POWER
-    client.send_wake_on_lan.reset_mock()
-    client.send_key.reset_mock()
-    client.connected = True
-    client.is_on = True
-    turn_on_tv(client, mac_targets=None, settle_delay=0)
-    client.send_wake_on_lan.assert_not_called()
-    client.send_key.assert_not_called()
 
 
 @pytest.mark.anyio

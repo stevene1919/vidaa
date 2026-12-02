@@ -59,16 +59,16 @@ async def test_remote_send_command(mock_client, mock_entry):
     )
     # Standard command
     await rem.async_send_command(["home", "ok"], delay_secs=0.01)
-    assert mock_client.send_command.call_count == 2
+    assert mock_client.async_send_command.await_count == 2
 
     # Hold secs for OK long press
     await rem.async_send_command(["ok"], hold_secs=0.5)
-    mock_client.send_key.assert_called_with("KEY_OK_LONG_PRESS")
+    mock_client.async_send_key.assert_awaited_with("KEY_OK_LONG_PRESS")
 
     # Hold secs for arbitrary key burst
-    mock_client.send_command.reset_mock()
+    mock_client.async_send_command.reset_mock()
     await rem.async_send_command(["up"], hold_secs=0.3)
-    assert mock_client.send_command.call_count == 3
+    assert mock_client.async_send_command.await_count == 3
 
 
 @pytest.mark.anyio
@@ -94,9 +94,9 @@ async def test_remote_idempotent_power_control(mock_client, mock_entry):
     assert rem.is_on is True
 
     # Calling async_turn_on when already connected & ON must NOT send KEY_POWER
-    mock_client.send_key.reset_mock()
+    mock_client.async_send_key.reset_mock()
     await rem.async_turn_on()
-    mock_client.send_key.assert_not_called()
+    mock_client.async_send_key.assert_not_awaited()
     assert rem.is_on is True
 
     # Simulate TV entering fake sleep (screen off)
@@ -105,7 +105,7 @@ async def test_remote_idempotent_power_control(mock_client, mock_entry):
 
     # Calling async_turn_on while in fake_sleep_0 MUST send KEY_POWER to wake screen
     await rem.async_turn_on()
-    mock_client.send_key.assert_called_once_with("KEY_POWER")
+    mock_client.async_send_key.assert_awaited_once_with("KEY_POWER")
     assert rem.is_on is True
 
 
@@ -118,23 +118,23 @@ async def test_remote_send_command_num_repeats_option(mock_client, mock_entry):
     # HA's remote.send_command schema always sends num_repeats (default 1): with the
     # service default the key_repeat option must be honoured.
     await rem.async_send_command(["up"], num_repeats=1, delay_secs=0)
-    assert mock_client.send_command.call_count == 5
+    assert mock_client.async_send_command.await_count == 5
 
     # An explicit caller-supplied value still wins.
-    mock_client.send_command.reset_mock()
+    mock_client.async_send_command.reset_mock()
     await rem.async_send_command(["up"], num_repeats=3, delay_secs=0)
-    assert mock_client.send_command.call_count == 3
+    assert mock_client.async_send_command.await_count == 3
 
     # Float values from options (e.g. from HA NumberSelector serialization) or kwargs do not crash range().
     mock_entry.options = {"enable_remote": True, "key_repeat": 2.0}
     rem_float = VidaaRemote(client=mock_client, entry=mock_entry)
-    mock_client.send_command.reset_mock()
+    mock_client.async_send_command.reset_mock()
     await rem_float.async_send_command(["up"], num_repeats=1, delay_secs=0)
-    assert mock_client.send_command.call_count == 2
+    assert mock_client.async_send_command.await_count == 2
 
-    mock_client.send_command.reset_mock()
+    mock_client.async_send_command.reset_mock()
     await rem_float.async_send_command(["up"], num_repeats=4.0, delay_secs=0)
-    assert mock_client.send_command.call_count == 4
+    assert mock_client.async_send_command.await_count == 4
 
 
 def test_remote_off_ish_statetypes_stay_off(mock_client, mock_entry):
@@ -381,7 +381,7 @@ async def test_remote_send_command_edge_options_and_hold(mock_client, mock_entry
 
     # 1. Invalid option types gracefully fall back without exception
     await rem.async_send_command(["up"], num_repeats="bad_num", delay_secs="bad_delay", hold_secs="bad_hold")
-    assert mock_client.send_command.call_count == 1
+    assert mock_client.async_send_command.await_count == 1
 
     # 2. Hold secs on mute sends KEY_MUTE_LONG_PRESS
     mock_client.async_send_key.reset_mock()

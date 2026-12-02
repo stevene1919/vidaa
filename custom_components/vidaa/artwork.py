@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import Any
 
 import aiohttp
@@ -182,7 +182,7 @@ class ArtworkReachabilityTracker:
 def should_use_app_artwork(entry: Any) -> bool:
     """Return True if remote app artwork should be exposed for this config entry."""
     options = getattr(entry, "options", None)
-    if isinstance(options, dict) and options.get(CONF_ENABLE_APP_ICONS, DEFAULT_ENABLE_APP_ICONS) is False:
+    if isinstance(options, Mapping) and options.get(CONF_ENABLE_APP_ICONS, DEFAULT_ENABLE_APP_ICONS) is False:
         return False
     rt_data = getattr(entry, "runtime_data", None)
     tracker = getattr(rt_data, "artwork_tracker", None)

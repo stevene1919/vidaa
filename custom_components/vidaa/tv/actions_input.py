@@ -6,6 +6,7 @@ import json
 import logging
 from typing import TYPE_CHECKING, Any
 
+from ..protocol._types import _ClientAttrBase
 from .navigation import (
     get_next_cycled_source,
     match_app,
@@ -14,18 +15,12 @@ from .navigation import (
 )
 
 if TYPE_CHECKING:
-    from ..client import VidaaClient
+    pass
 
 _LOGGER = logging.getLogger(__name__)
 
 
-def send_key(client: VidaaClient, key: str) -> None:
-    """Publishes a raw keypress event to the TV."""
-    if client.connected and client.mqtt_client:
-        client.mqtt_client.publish(f"{client.topics.remote}actions/sendkey", key)
-
-
-async def async_send_key(client: VidaaClient, key: str) -> bool:
+async def async_send_key(client: _ClientAttrBase, key: str) -> bool:
     """Publishes a raw keypress event to the TV asynchronously."""
     if client.connected and client.mqtt_client:
         return await client.async_publish(f"{client.topics.remote}actions/sendkey", key)
@@ -71,25 +66,7 @@ def _parse_command_intent(command: str) -> tuple[str, Any]:
     return ("key", resolve_command_key(command))
 
 
-def send_command(client: VidaaClient, command: str) -> bool:
-    """Sends a key command to the TV, automatically resolving known key aliases."""
-    kind, arg = _parse_command_intent(command)
-    if kind == "noop":
-        return False
-    if kind == "text":
-        client.send_text_input(arg[0], action=arg[1])
-        return True
-    if kind == "app":
-        return client._launch_app_by_name(arg)
-    if kind == "source":
-        return client._change_source_by_name_or_id(arg)
-    if kind == "cycle_source":
-        return client.cycle_source()
-    client.send_key(arg)
-    return True
-
-
-async def async_send_command(client: VidaaClient, command: str) -> bool:
+async def async_send_command(client: _ClientAttrBase, command: str) -> bool:
     """Sends a key command to the TV asynchronously, resolving known key aliases."""
     kind, arg = _parse_command_intent(command)
     if kind == "noop":
@@ -105,19 +82,7 @@ async def async_send_command(client: VidaaClient, command: str) -> bool:
     return bool(await client.async_send_key(arg))
 
 
-def cycle_source(client: VidaaClient) -> bool:
-    """Cycles to the next available input source."""
-    next_source = get_next_cycled_source(client.sources, client.current_source)
-    if not next_source:
-        client.send_key("KEY_MENU")
-        return True
-
-    next_source_id, next_source_name = next_source
-    client.change_source(next_source_id, next_source_name)
-    return True
-
-
-async def async_cycle_source(client: VidaaClient) -> bool:
+async def async_cycle_source(client: _ClientAttrBase) -> bool:
     """Cycles to the next available input source asynchronously."""
     next_source = get_next_cycled_source(client.sources, client.current_source)
     if not next_source:
@@ -127,28 +92,7 @@ async def async_cycle_source(client: VidaaClient) -> bool:
     return bool(await client.async_change_source(next_source_id, next_source_name))
 
 
-def launch_app_by_name(client: VidaaClient, name_or_id: str) -> bool:
-    """Launches an app by name or app ID from cached applist."""
-    matched = match_app(client.apps, name_or_id)
-    if matched:
-        client.launch_app(matched["appId"], matched["name"], matched["url"])
-        return True
-
-    target_clean = name_or_id.strip().lower()
-    if target_clean in ("netflix", "app_netflix"):
-        client.send_key("KEY_NETFLIX")
-        return True
-    if target_clean in ("youtube", "app_youtube"):
-        client.send_key("KEY_YOUTUBE")
-        return True
-    if target_clean in ("prime", "prime video", "app_prime"):
-        client.send_key("KEY_PRIME")
-        return True
-
-    return False
-
-
-async def async_launch_app_by_name(client: VidaaClient, name_or_id: str) -> bool:
+async def async_launch_app_by_name(client: _ClientAttrBase, name_or_id: str) -> bool:
     """Launches an app by name or app ID from cached applist asynchronously."""
     matched = match_app(client.apps, name_or_id)
     if matched:
@@ -165,64 +109,13 @@ async def async_launch_app_by_name(client: VidaaClient, name_or_id: str) -> bool
     return False
 
 
-def change_source_by_name_or_id(client: VidaaClient, target: str) -> bool:
-    """Switches to source by name (e.g. HDMI1, TV) or numeric sourceid."""
-    resolved_source_id, resolved_source_name = resolve_source(client.sources, target)
-    client.change_source(resolved_source_id or target.strip(), resolved_source_name)
-    return True
-
-
-async def async_change_source_by_name_or_id(client: VidaaClient, target: str) -> bool:
+async def async_change_source_by_name_or_id(client: _ClientAttrBase, target: str) -> bool:
     """Switches to source by name or numeric sourceid asynchronously."""
     resolved_source_id, resolved_source_name = resolve_source(client.sources, target)
     return bool(await client.async_change_source(resolved_source_id or target.strip(), resolved_source_name))
 
 
-def change_source(client: VidaaClient, source_id: str, source_name: str | None = None) -> None:
-    """Switches the active input source on the TV."""
-    if not client.connected or not client.mqtt_client:
-        return
-
-    clean_source_id = str(source_id).strip()
-    clean_source_name = source_name.strip() if source_name else None
-
-    if not clean_source_name:
-        resolved_id, resolved_name = resolve_source(getattr(client, "sources", []), clean_source_id)
-        if resolved_name:
-            clean_source_name = resolved_name
-        if resolved_id:
-            clean_source_id = resolved_id
-
-    payload_dict: dict[str, Any] = {}
-    if clean_source_id:
-        payload_dict["sourceid"] = clean_source_id
-    if clean_source_name:
-        payload_dict["sourcename"] = clean_source_name
-    if not payload_dict:
-        payload_dict = {"sourceid": source_id}
-
-    payload = json.dumps(payload_dict)
-    client.mqtt_client.publish(f"{client.topics.ui}actions/changesource", payload)
-
-    # Dual publish for newer VIDAA firmware expecting source name
-    if clean_source_name and clean_source_id != clean_source_name and str(clean_source_id).isdigit():
-        _LOGGER.debug(
-            "[%s] changesource: also attempting name-as-id publish (sourceid=%s) for firmware expecting the display name",
-            getattr(client, "ip", "unknown"),
-            clean_source_name,
-        )
-        payload_modern = json.dumps({"sourceid": clean_source_name, "sourcename": clean_source_name})
-        client.mqtt_client.publish(f"{client.topics.ui}actions/changesource", payload_modern)
-
-    if (
-        str(clean_source_id).upper() == "TV"
-        or (clean_source_name and str(clean_source_name).upper() == "TV")
-        or str(source_id).lower() == "tv"
-    ):
-        client.send_key("KEY_LIVETV")
-
-
-async def async_change_source(client: VidaaClient, source_id: str, source_name: str | None = None) -> bool:
+async def async_change_source(client: _ClientAttrBase, source_id: str, source_name: str | None = None) -> bool:
     """Switches the active input source on the TV asynchronously."""
     if not client.connected or not client.mqtt_client:
         return False
@@ -274,23 +167,7 @@ async def async_change_source(client: VidaaClient, source_id: str, source_name: 
     return res
 
 
-def launch_app(client: VidaaClient, app_id: str, app_name: str, url: str) -> None:
-    """Launches an installed Smart TV application."""
-    if client.connected and client.mqtt_client:
-        payload = json.dumps(
-            {
-                "appId": app_id,
-                "name": app_name,
-                "url": url,
-                "urlType": 37,
-                "appName": app_name,
-                "appUrl": url,
-            }
-        )
-        client.mqtt_client.publish(f"{client.topics.ui}actions/launchapp", payload)
-
-
-async def async_launch_app(client: VidaaClient, app_id: str, app_name: str, url: str) -> bool:
+async def async_launch_app(client: _ClientAttrBase, app_id: str, app_name: str, url: str) -> bool:
     """Launches an installed Smart TV application asynchronously."""
     if client.connected and client.mqtt_client:
         if getattr(client, "hotel_mode", False):
@@ -313,15 +190,7 @@ async def async_launch_app(client: VidaaClient, app_id: str, app_name: str, url:
     return False
 
 
-def send_text_input(client: VidaaClient, text: str, action: str = "insert") -> None:
-    """Sends virtual keyboard string input to active on-screen input/search field."""
-    if client.connected and client.mqtt_client:
-        payload = json.dumps({"text": text, "action": action})
-        client.mqtt_client.publish(f"{client.topics.platform}actions/txtinputdata", payload)
-        client.mqtt_client.publish(f"{client.topics.platform}actions/bwsinputdata", payload)
-
-
-async def async_send_text_input(client: VidaaClient, text: str, action: str = "insert") -> bool:
+async def async_send_text_input(client: _ClientAttrBase, text: str, action: str = "insert") -> bool:
     """Sends virtual keyboard string input asynchronously."""
     if client.connected and client.mqtt_client:
         payload = json.dumps({"text": text, "action": action})
@@ -331,69 +200,37 @@ async def async_send_text_input(client: VidaaClient, text: str, action: str = "i
     return False
 
 
-class TvInputActionsMixin:
+class TvInputActionsMixin(_ClientAttrBase):
     """Mixin providing remote key dispatch, input source cycling, and app launching."""
-
-    def send_key(self, key: str) -> None:
-        """Publishes a raw keypress event to the TV."""
-        send_key(self, key=key)  # type: ignore[arg-type]
 
     async def async_send_key(self, key: str) -> bool:
         """Publishes a raw keypress event to the TV asynchronously."""
-        return await async_send_key(self, key=key)  # type: ignore[arg-type]
-
-    def send_command(self, command: str) -> bool:
-        """Sends a key command to the TV, automatically resolving known key aliases."""
-        return send_command(self, command=command)  # type: ignore[arg-type]
+        return await async_send_key(self, key=key)
 
     async def async_send_command(self, command: str) -> bool:
         """Sends a key command to the TV asynchronously, resolving known key aliases."""
-        return await async_send_command(self, command=command)  # type: ignore[arg-type]
-
-    def cycle_source(self) -> bool:
-        """Cycles to the next available input source."""
-        return cycle_source(self)  # type: ignore[arg-type]
+        return await async_send_command(self, command=command)
 
     async def async_cycle_source(self) -> bool:
         """Cycles to the next available input source asynchronously."""
-        return await async_cycle_source(self)  # type: ignore[arg-type]
-
-    def _launch_app_by_name(self, name_or_id: str) -> bool:
-        """Launches an app by name or app ID from cached applist."""
-        return launch_app_by_name(self, name_or_id=name_or_id)  # type: ignore[arg-type]
+        return await async_cycle_source(self)
 
     async def async_launch_app_by_name(self, name_or_id: str) -> bool:
         """Launches an app by name or app ID from cached applist asynchronously."""
-        return await async_launch_app_by_name(self, name_or_id=name_or_id)  # type: ignore[arg-type]
-
-    def _change_source_by_name_or_id(self, target: str) -> bool:
-        """Switches to source by name (e.g. HDMI1, TV) or numeric sourceid."""
-        return change_source_by_name_or_id(self, target=target)  # type: ignore[arg-type]
+        return await async_launch_app_by_name(self, name_or_id=name_or_id)
 
     async def async_change_source_by_name_or_id(self, target: str) -> bool:
         """Switches to source by name or numeric sourceid asynchronously."""
-        return await async_change_source_by_name_or_id(self, target=target)  # type: ignore[arg-type]
-
-    def change_source(self, source_id: str, source_name: str | None = None) -> None:
-        """Switches the active input source on the TV."""
-        change_source(self, source_id=source_id, source_name=source_name)  # type: ignore[arg-type]
+        return await async_change_source_by_name_or_id(self, target=target)
 
     async def async_change_source(self, source_id: str, source_name: str | None = None) -> bool:
         """Switches the active input source on the TV asynchronously."""
-        return await async_change_source(self, source_id=source_id, source_name=source_name)  # type: ignore[arg-type]
-
-    def launch_app(self, app_id: str, app_name: str, url: str) -> None:
-        """Launches an installed Smart TV application."""
-        launch_app(self, app_id=app_id, app_name=app_name, url=url)  # type: ignore[arg-type]
+        return await async_change_source(self, source_id=source_id, source_name=source_name)
 
     async def async_launch_app(self, app_id: str, app_name: str, url: str) -> bool:
         """Launches an installed Smart TV application asynchronously."""
-        return await async_launch_app(self, app_id=app_id, app_name=app_name, url=url)  # type: ignore[arg-type]
-
-    def send_text_input(self, text: str, action: str = "insert") -> None:
-        """Sends virtual keyboard string input to active on-screen input/search field."""
-        send_text_input(self, text=text, action=action)  # type: ignore[arg-type]
+        return await async_launch_app(self, app_id=app_id, app_name=app_name, url=url)
 
     async def async_send_text_input(self, text: str, action: str = "insert") -> bool:
         """Sends virtual keyboard string input asynchronously."""
-        return await async_send_text_input(self, text=text, action=action)  # type: ignore[arg-type]
+        return await async_send_text_input(self, text=text, action=action)

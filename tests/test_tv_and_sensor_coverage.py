@@ -16,9 +16,7 @@ from custom_components.vidaa.sensor import (
 from custom_components.vidaa.tv.callbacks import CallbackRegistryMixin
 from custom_components.vidaa.tv.navigation import (
     _is_hardware_source,
-    cycle_tv_source,
     get_next_cycled_source,
-    launch_app_by_name,
     match_app,
     resolve_canonical_app,
     resolve_source,
@@ -65,12 +63,8 @@ def test_tv_navigation_and_state_coverage() -> None:
     ) == ("hdmi1", "HDMI 1")
 
     client = VidaaClient("192.168.1.100", "e8:51:77:aa:bb:cc")
-    client.launch_app = MagicMock()
     client.apps = []
-    assert launch_app_by_name(client, "Plex") is True
-    client.launch_app.assert_called_once_with("", "Plex", "Plex")
     client.sources = []
-    assert cycle_tv_source(client) is False
 
     # tv/state.py
     apply_state_update(client, "not-a-dict")

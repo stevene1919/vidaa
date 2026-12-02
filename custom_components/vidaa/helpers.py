@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Mapping
 from typing import Any
 
 from homeassistant.core import HomeAssistant, callback
@@ -100,12 +101,12 @@ def resolve_wol_mac_targets(
 ) -> list[str]:
     """Return deduplicated Wake-on-LAN MAC targets for an entry, or [] when disabled."""
     options = getattr(entry, "options", None) if entry is not None else None
-    options_dict = options if isinstance(options, dict) else {}
+    options_dict = options if isinstance(options, Mapping) else {}
     if not options_dict.get(CONF_ENABLE_WOL, DEFAULT_ENABLE_WOL):
         return []
 
     data = getattr(entry, "data", None) if entry is not None else None
-    data_dict = data if isinstance(data, dict) else {}
+    data_dict = data if isinstance(data, Mapping) else {}
 
     client_mac = getattr(client, "mac", None) if client is not None else None
     client_sec_mac = getattr(client, "secondary_mac", None) if client is not None else None

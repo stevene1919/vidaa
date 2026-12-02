@@ -20,10 +20,10 @@ from custom_components.vidaa.protocol.topics import (
     build_topic_paths,
 )
 from custom_components.vidaa.protocol.wol import send_wake_on_lan
-from custom_components.vidaa.tv.navigation import (
-    change_source_by_name_or_id,
-    cycle_tv_source,
-    launch_app_by_name,
+from custom_components.vidaa.tv.actions_input import (
+    async_change_source_by_name_or_id,
+    async_cycle_source,
+    async_launch_app_by_name,
 )
 from custom_components.vidaa.tv.probe import (
     probe_tv_features_and_report,
@@ -153,23 +153,26 @@ async def test_perform_token_refresh_subscriptions() -> None:
     assert "/remoteapp/mobile/test_client_id/platform_service/data/gettoken" in topics
 
 
-def test_navigation_feature_helpers() -> None:
+@pytest.mark.anyio
+async def test_navigation_feature_helpers() -> None:
     mock_client = MagicMock()
     mock_client.apps = [{"appId": "netflix", "name": "Netflix", "url": "https://netflix.com"}]
     mock_client.sources = [{"sourceid": "1", "sourcename": "HDMI 1"}, {"sourceid": "2", "sourcename": "HDMI 2"}]
     mock_client.current_source = "HDMI 1"
+    mock_client.async_launch_app = AsyncMock(return_value=True)
+    mock_client.async_change_source = AsyncMock(return_value=True)
 
     # Match and launch app
-    assert launch_app_by_name(mock_client, "Netflix") is True
-    mock_client.launch_app.assert_called_with("netflix", "Netflix", "https://netflix.com")
+    assert await async_launch_app_by_name(mock_client, "Netflix") is True
+    mock_client.async_launch_app.assert_awaited_with("netflix", "Netflix", "https://netflix.com")
 
     # Match and change source
-    assert change_source_by_name_or_id(mock_client, "HDMI 2") is True
-    mock_client.change_source.assert_called_with("2", "HDMI 2")
+    assert await async_change_source_by_name_or_id(mock_client, "HDMI 2") is True
+    mock_client.async_change_source.assert_awaited_with("2", "HDMI 2")
 
     # Cycle source
-    assert cycle_tv_source(mock_client) is True
-    mock_client.change_source.assert_called_with("2", "HDMI 2")
+    assert await async_cycle_source(mock_client) is True
+    mock_client.async_change_source.assert_awaited_with("2", "HDMI 2")
 
 
 def test_settings_item_and_probe_report() -> None:
@@ -308,7 +311,7 @@ def test_on_connect_subscribes_client_own_mobile_push_tree() -> None:
     client = VidaaClient(ip="192.168.1.100", client_id="cid", username="his$1", access_token="tok")
     mqtt_mock = MagicMock()
     client.mqtt_client = mqtt_mock
-    with patch.object(client, "query_initial_state"):
+    with patch.object(client, "async_query_initial_state", AsyncMock()):
         client._on_connect(mqtt_mock, None, None, 0)
 
     subscribed: list[str] = []
@@ -320,45 +323,37 @@ def test_on_connect_subscribes_client_own_mobile_push_tree() -> None:
     client.disconnect()
 
 
-def test_query_initial_state_requests_capability() -> None:
-    """F7-leg3: query_initial_state must publish ui_service/actions/capability (empty payload)."""
+@pytest.mark.anyio
+async def test_query_initial_state_requests_capability() -> None:
+    """F7-leg3: async_query_initial_state must publish ui_service/actions/capability (empty payload)."""
     client = VidaaClient(ip="192.168.1.100", client_id="cid")
-    mqtt_mock = MagicMock()
-    client.mqtt_client = mqtt_mock
+    client.mqtt_client = MagicMock()
     client.connected = True
+    client.async_publish = AsyncMock(return_value=True)
 
-    client.query_initial_state()
+    await client.async_query_initial_state()
 
     capability_topic = f"{client.topics.ui}actions/capability"
-    published = {c.args[0]: c.args[1] for c in mqtt_mock.publish.call_args_list}
+    published = {c.args[0]: c.args[1] for c in client.async_publish.await_args_list}
     assert capability_topic in published
     assert published[capability_topic] == ""
 
 
 @pytest.mark.anyio
 async def test_set_volume_and_async_set_volume() -> None:
-    """Test set_volume and async_set_volume publish changevolume action."""
-    from unittest.mock import AsyncMock
-
-    from custom_components.vidaa.tv.actions_media import async_set_volume, set_volume
+    """Test async_set_volume publishes changevolume action."""
+    from custom_components.vidaa.tv.actions_media import async_set_volume
 
     client = VidaaClient(ip="192.168.1.100", client_id="cid")
     client.connected = True
-    mqtt_mock = MagicMock()
-    client.mqtt_client = mqtt_mock
-    client.async_publish = AsyncMock()
-
-    set_volume(client, 25)
-    mqtt_mock.publish.assert_called_once_with(f"{client.topics.platform}actions/changevolume", "25")
+    client.mqtt_client = MagicMock()
+    client.async_publish = AsyncMock(return_value=True)
 
     await async_set_volume(client, 30)
-    client.async_publish.assert_called_once_with(f"{client.topics.platform}actions/changevolume", "30")
+    client.async_publish.assert_awaited_once_with(f"{client.topics.platform}actions/changevolume", "30")
 
-    # Test mixin methods on client
-    client.set_volume(35)
-    assert mqtt_mock.publish.call_count == 2
     await client.async_set_volume(40)
-    assert client.async_publish.call_count == 2
+    assert client.async_publish.await_count == 2
 
 
 @pytest.mark.anyio

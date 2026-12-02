@@ -227,7 +227,7 @@ class VidaaActiveAppSensor(VidaaMqttTrackingSensor):
                     self._last_known_app = "Live TV"
                 self._schedule_state_update()
 
-    def _handle_state_update(self, state: dict[str, Any]) -> None:
+    def _handle_state_update(self, state: Any) -> None:
         if not isinstance(state, dict):
             return
         statetype = state.get("statetype")

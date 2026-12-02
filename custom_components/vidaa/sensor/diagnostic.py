@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
@@ -102,8 +103,8 @@ class VidaaSessionStatusSensor(VidaaBaseSensor):
         raw_cid = self._client.client_id or ""
         masked_cid = f"{raw_cid[:8]}...{raw_cid[-4:]}" if len(raw_cid) > 12 else raw_cid
         entry_data = getattr(self._entry, "data", None)
-        data_dict = entry_data if isinstance(entry_data, dict) else {}
-        opts_dict: dict[str, Any] = self._options if isinstance(self._options, dict) else {}
+        data_dict: Mapping[str, Any] = entry_data if isinstance(entry_data, Mapping) else {}
+        opts_dict: Mapping[str, Any] = self._options if isinstance(self._options, Mapping) else {}
 
         auth_key = opts_dict.get(
             CONF_AUTH_PROFILE,

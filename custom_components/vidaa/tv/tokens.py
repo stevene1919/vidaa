@@ -7,6 +7,7 @@ import inspect
 import logging
 import sys
 import time
+from collections.abc import Coroutine
 from typing import Any
 
 from ..protocol._types import _ClientAttrBase
@@ -37,7 +38,7 @@ def _get_tv_timestamp_fn() -> Any:
     return get_tv_timestamp
 
 
-def _run_sync(coro: Any) -> Any:
+def _run_sync[T](coro: Coroutine[Any, Any, T]) -> T:
     """Runs a coroutine to completion from synchronous (CLI) code."""
     try:
         asyncio.get_running_loop()
@@ -155,8 +156,9 @@ class TvTokenLifecycleMixin(_ClientAttrBase):
         if sync_fn is not None and callable(sync_fn):
             res = sync_fn(timeout=timeout)
             if inspect.iscoroutine(res):
-                return await res
-            return res
+                val = await res
+                return int(val) if val is not None else None
+            return int(res) if res is not None else None
 
         now = time.monotonic()
         if not force:
@@ -225,7 +227,7 @@ class TvTokenLifecycleMixin(_ClientAttrBase):
         if sync_fn is not None and callable(sync_fn):
             res = sync_fn(force=force, margin_seconds=margin_seconds, clock_offset=clock_offset)
             if asyncio.iscoroutine(res):
-                return await res
+                return bool(await res)
             return bool(res)
 
         if not self.refresh_token:
@@ -267,7 +269,7 @@ class TvTokenLifecycleMixin(_ClientAttrBase):
         if sync_fn is not None and callable(sync_fn):
             res = sync_fn()
             if asyncio.iscoroutine(res):
-                return await res
+                return bool(await res)
             return bool(res)
 
         await self.async_sync_clock(timeout=2.0)

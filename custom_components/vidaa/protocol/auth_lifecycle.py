@@ -77,9 +77,9 @@ class TokenLifecycleManager:
 
     async def _token_watch_loop(self) -> None:
         """Runs periodic checks for token expiry while awake."""
-        while not self.token_watch_closed:
+        while not getattr(self, "token_watch_closed", False):
             await asyncio.sleep(self.TOKEN_WATCH_INTERVAL)
-            if self.token_watch_closed:
+            if getattr(self, "token_watch_closed", False):
                 break
             try:
                 await self.async_maybe_refresh_while_awake()

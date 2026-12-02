@@ -424,7 +424,7 @@ class ConnectionManagerMixin(_ClientAttrBase):
         if sync_fn is not None and callable(sync_fn):
             res = sync_fn(min_interval=min_interval)
             if asyncio.iscoroutine(res):
-                return await res
+                return bool(await res)
             return bool(res)
 
         if self.connected and self.mqtt_client:
@@ -476,7 +476,7 @@ class ConnectionManagerMixin(_ClientAttrBase):
         if not adapter or getattr(adapter, "closed", False) is True:
             return False
         try:
-            res = adapter.async_publish(topic, payload)
+            res: Any = adapter.async_publish(topic, payload)
             if asyncio.iscoroutine(res) or isinstance(res, asyncio.Future):
                 await asyncio.wait_for(res, timeout=timeout)
             return True
@@ -490,7 +490,7 @@ class ConnectionManagerMixin(_ClientAttrBase):
         if not adapter or getattr(adapter, "closed", False) is True:
             return False
         try:
-            res = adapter.async_subscribe(topics)
+            res: Any = adapter.async_subscribe(topics)
             if asyncio.iscoroutine(res) or isinstance(res, asyncio.Future):
                 await asyncio.wait_for(res, timeout=timeout)
             return True

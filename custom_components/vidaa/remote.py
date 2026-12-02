@@ -119,7 +119,7 @@ class VidaaRemote(VidaaEntity, RemoteEntity):
         if not self.is_on:
             return None
         current_app = getattr(self._client, "current_app", None)
-        if current_app:
+        if isinstance(current_app, str) and current_app:
             return current_app
         enable_cec = self._options.get(CONF_ENABLE_CEC_NAMES, DEFAULT_ENABLE_CEC_NAMES)
         raw_source = getattr(self._client, "current_source", None)

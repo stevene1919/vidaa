@@ -10,7 +10,6 @@ import pytest
 from custom_components.vidaa.tv.actions_settings import TvSettingsActionsMixin
 from custom_components.vidaa.tv.settings import (
     DEFAULT_MENU_ID_BRIGHTNESS,
-    DEFAULT_MENU_ID_PICTURE_MODE,
     DEFAULT_MENU_ID_SOUND_MODE,
     SettingMenuItem,
     async_get_picture_settings,
@@ -23,16 +22,7 @@ from custom_components.vidaa.tv.settings import (
     async_set_sound_mode,
     async_set_sound_setting,
     find_menu_item_by_name,
-    get_picture_settings,
-    get_sound_settings,
     parse_settings_payload,
-    set_backlight,
-    set_brightness,
-    set_contrast,
-    set_picture_mode,
-    set_picture_setting,
-    set_sound_mode,
-    set_sound_setting,
 )
 
 
@@ -140,48 +130,6 @@ def test_find_menu_item_by_name():
     assert find_menu_item_by_name(menu_dict, "Unknown", default_id=999) is None
 
 
-def test_picture_settings_actions_sync():
-    client = DummySettingsClient()
-
-    # get_picture_settings
-    get_picture_settings(client)
-    client.mqtt_client.publish.assert_called_with(
-        f"{client.topics.platform}actions/picturesetting",
-        json.dumps({"action": "get_menu_info"}),
-    )
-
-    # set_picture_setting
-    item = SettingMenuItem(menu_id=DEFAULT_MENU_ID_PICTURE_MODE, name="Picture Mode", value="Standard")
-    client.picture_settings[DEFAULT_MENU_ID_PICTURE_MODE] = item
-    set_picture_setting(client, DEFAULT_MENU_ID_PICTURE_MODE, "Dynamic")
-    assert item.value == "Dynamic"
-
-    # set_picture_mode
-    set_picture_mode(client, "Cinema")
-    assert client.picture_mode == "Cinema"
-
-    # set_backlight (clamped)
-    set_backlight(client, 150)
-    assert client.backlight == 100
-    set_backlight(client, -10)
-    assert client.backlight == 0
-
-    # set_brightness (clamped)
-    set_brightness(client, 75)
-    assert client.brightness == 75
-
-    # set_contrast (clamped)
-    set_contrast(client, 65)
-    assert client.contrast == 65
-
-    # Disconnected check
-    client.connected = False
-    client.mqtt_client.reset_mock()
-    get_picture_settings(client)
-    set_picture_setting(client, 1, "test")
-    client.mqtt_client.publish.assert_not_called()
-
-
 @pytest.mark.anyio
 async def test_picture_settings_actions_async():
     client = DummySettingsClient()
@@ -225,34 +173,6 @@ async def test_picture_settings_actions_async():
     assert await async_set_contrast(client, 50) is False
 
 
-def test_sound_settings_actions_sync():
-    client = DummySettingsClient()
-
-    # get_sound_settings
-    get_sound_settings(client)
-    client.mqtt_client.publish.assert_called_with(
-        f"{client.topics.platform}actions/soundsetting",
-        json.dumps({"action": "get_menu_info"}),
-    )
-
-    # set_sound_setting
-    item = SettingMenuItem(menu_id=DEFAULT_MENU_ID_SOUND_MODE, name="Sound Mode", value="Standard")
-    client.sound_settings[DEFAULT_MENU_ID_SOUND_MODE] = item
-    set_sound_setting(client, DEFAULT_MENU_ID_SOUND_MODE, "Theatre")
-    assert item.value == "Theatre"
-
-    # set_sound_mode
-    set_sound_mode(client, "Music")
-    assert client.sound_mode == "Music"
-
-    # Disconnected
-    client.connected = False
-    client.mqtt_client.reset_mock()
-    get_sound_settings(client)
-    set_sound_setting(client, 1, "test")
-    client.mqtt_client.publish.assert_not_called()
-
-
 @pytest.mark.anyio
 async def test_sound_settings_actions_async():
     client = DummySettingsClient()
@@ -285,22 +205,13 @@ async def test_sound_settings_actions_async():
 async def test_tv_settings_actions_mixin_delegation():
     client = DummySettingsClient()
 
-    client.get_picture_settings()
     await client.async_get_picture_settings()
-    client.set_picture_setting(1, "val")
     assert await client.async_set_picture_setting(1, "val") is True
-    client.set_picture_mode("Cinema")
     assert await client.async_set_picture_mode("Cinema") is True
-    client.set_backlight(80)
     assert await client.async_set_backlight(80) is True
-    client.set_brightness(50)
     assert await client.async_set_brightness(50) is True
-    client.set_contrast(50)
     assert await client.async_set_contrast(50) is True
 
-    client.get_sound_settings()
     await client.async_get_sound_settings()
-    client.set_sound_setting(1, "val")
     assert await client.async_set_sound_setting(1, "val") is True
-    client.set_sound_mode("Theatre")
     assert await client.async_set_sound_mode("Theatre") is True

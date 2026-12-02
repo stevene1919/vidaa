@@ -6,7 +6,7 @@ import asyncio
 import inspect
 import logging
 import time
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from .const import BRAND_MAP, DEFAULT_WOL_TIMEOUT
 from .protocol import generate_initial_credentials, resolve_ca_certificate, resolve_certificates
@@ -287,8 +287,8 @@ class VidaaClient(
         if sync_fn is not None and callable(sync_fn):
             res = sync_fn(timeout=timeout)
             if inspect.isawaitable(res):
-                return await res
-            return res or {}
+                return cast(dict[str, Any], await res)
+            return dict(res) if isinstance(res, dict) else {}
         return await self.upnp.async_get_device_fingerprint(timeout=timeout)
 
     def get_device_fingerprint(self, timeout: float = 2.0) -> dict[str, Any]:

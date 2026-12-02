@@ -15,10 +15,11 @@ from homeassistant import config_entries
 try:
     from homeassistant.components.file_upload import process_uploaded_file
 except ImportError:
+    from collections.abc import Iterator
     from contextlib import contextmanager
 
     @contextmanager
-    def process_uploaded_file(hass, file_id):
+    def process_uploaded_file(hass: Any, file_id: str) -> Iterator[Path]:
         yield Path(file_id)
 
 
@@ -88,7 +89,7 @@ class CertsFlowMixin(_FlowAttrBase):
             and hasattr(self.hass, "async_add_executor_job")
             and callable(self.hass.async_add_executor_job)
         ):
-            res = self.hass.async_add_executor_job(func, *args)
+            res: Any = self.hass.async_add_executor_job(func, *args)
             if asyncio.iscoroutine(res) or isinstance(res, asyncio.Future):
                 return await res
             if type(self.hass.async_add_executor_job).__name__ == "MagicMock":

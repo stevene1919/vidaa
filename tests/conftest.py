@@ -101,9 +101,7 @@ def mock_entry(mock_client):
 
 @pytest.fixture
 def mock_client():
-    from unittest.mock import AsyncMock
-
-    from custom_components.vidaa.tv.actions import turn_off_tv, turn_on_tv
+    from custom_components.vidaa.tv.actions import async_turn_off_tv, async_turn_on_tv
 
     client = MagicMock()
     client.ip = "192.168.1.100"
@@ -135,45 +133,37 @@ def mock_client():
     client.async_disconnect = AsyncMock()
     client.async_check_and_refresh_token = AsyncMock(return_value=False)
     client.async_query_initial_state = AsyncMock()
-    client.async_turn_on = AsyncMock()
-    client.async_turn_off = AsyncMock()
+
+    async def _mock_turn_on(*args, **kwargs):
+        kwargs.setdefault("settle_delay", 0)
+        return await async_turn_on_tv(client, *args, **kwargs)
+
+    async def _mock_turn_off():
+        return await async_turn_off_tv(client)
+
+    client.async_turn_on = AsyncMock(side_effect=_mock_turn_on)
+    client.async_turn_off = AsyncMock(side_effect=_mock_turn_off)
     client.async_wait_until_awake = AsyncMock(return_value=True)
-    client.async_set_volume = AsyncMock()
-    client.async_send_key = AsyncMock()
+    client.async_set_volume = AsyncMock(return_value=True)
+    client.async_send_key = AsyncMock(return_value=True)
     client.async_send_command = AsyncMock(return_value=True)
-    client.async_set_sound_mode = AsyncMock()
-    client.async_set_picture_mode = AsyncMock()
-    client.async_set_backlight = AsyncMock()
-    client.async_set_brightness = AsyncMock()
-    client.async_set_contrast = AsyncMock()
-    client.async_set_picture_setting = AsyncMock()
-    client.async_set_sound_setting = AsyncMock()
-    client.async_send_text_input = AsyncMock()
-    client.async_launch_app = AsyncMock()
+    client.async_set_sound_mode = AsyncMock(return_value=True)
+    client.async_set_picture_mode = AsyncMock(return_value=True)
+    client.async_set_backlight = AsyncMock(return_value=True)
+    client.async_set_brightness = AsyncMock(return_value=True)
+    client.async_set_contrast = AsyncMock(return_value=True)
+    client.async_set_picture_setting = AsyncMock(return_value=True)
+    client.async_set_sound_setting = AsyncMock(return_value=True)
+    client.async_send_text_input = AsyncMock(return_value=True)
+    client.async_launch_app = AsyncMock(return_value=True)
+    client.async_change_source = AsyncMock(return_value=True)
+    client.async_cycle_source = AsyncMock(return_value=True)
     client.async_get_picture_settings = AsyncMock()
     client.async_get_sound_settings = AsyncMock()
     client.async_get_device_fingerprint = AsyncMock(return_value={})
-    client.async_turn_on.side_effect = lambda *a, **k: client.turn_on(*a, **k)
-    client.async_turn_off.side_effect = lambda *a, **k: client.turn_off(*a, **k)
-    client.async_set_volume.side_effect = lambda *a, **k: client.set_volume(*a, **k)
-    client.async_send_key.side_effect = lambda *a, **k: client.send_key(*a, **k)
-    client.async_send_command.side_effect = lambda *a, **k: client.send_command(*a, **k) or True
-    client.async_set_sound_mode.side_effect = lambda *a, **k: client.set_sound_mode(*a, **k)
-    client.async_set_picture_mode.side_effect = lambda *a, **k: client.set_picture_mode(*a, **k)
-    client.async_set_backlight.side_effect = lambda *a, **k: client.set_backlight(*a, **k)
-    client.async_set_brightness.side_effect = lambda *a, **k: client.set_brightness(*a, **k)
-    client.async_set_contrast.side_effect = lambda *a, **k: client.set_contrast(*a, **k)
-    client.async_set_picture_setting.side_effect = lambda *a, **k: client.set_picture_setting(*a, **k)
-    client.async_set_sound_setting.side_effect = lambda *a, **k: client.set_sound_setting(*a, **k)
-    client.async_send_text_input.side_effect = lambda *a, **k: client.send_text_input(*a, **k)
-    client.async_launch_app.side_effect = lambda *a, **k: client.launch_app(*a, **k)
-    client.async_change_source = AsyncMock(side_effect=lambda *a, **k: client.change_source(*a, **k))
-    client.async_cycle_source = AsyncMock(side_effect=lambda *a, **k: client.cycle_source(*a, **k))
     client.async_disconnect.side_effect = lambda *a, **k: client.disconnect(*a, **k)
     client.async_connect_and_run.side_effect = lambda *a, **k: client.connect_and_run(*a, **k)
     client.async_sync_clock.side_effect = lambda *a, **k: client.sync_clock(*a, **k) or 0
     client.async_get_device_fingerprint.side_effect = lambda *a, **k: client.get_device_fingerprint(*a, **k) or {}
     client.async_check_and_refresh_token.side_effect = lambda *a, **k: client.check_and_refresh_token(*a, **k) or False
-    client.turn_on.side_effect = lambda mac_targets=None: turn_on_tv(client, mac_targets)
-    client.turn_off.side_effect = lambda: turn_off_tv(client)
     return client

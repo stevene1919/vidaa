@@ -396,7 +396,7 @@ async def async_submit_pin_code(client: VidaaClient, pin_code: str) -> dict[str,
             client.access_token_duration,
             client.refresh_token_duration,
         )
-        return token_data
+        return dict(token_data)
     except TimeoutError:
         raise Exception("Timeout waiting for token issuance from TV")
     finally:

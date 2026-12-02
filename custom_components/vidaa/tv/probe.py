@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
+import inspect
 import json
 import logging
 import os
@@ -73,7 +75,8 @@ def load_credentials_file(file_path: str = "credentials.json") -> dict[str, Any]
         if os.path.isfile(path):
             try:
                 with open(path, encoding="utf-8") as f:
-                    return json.load(f)
+                    data = json.load(f)
+                    return dict(data) if isinstance(data, dict) else {}
             except Exception as e:
                 _LOGGER.warning("Could not read credentials file %s: %s", path, e)
     return {}
@@ -169,12 +172,21 @@ def probe_tv_features(
     if not client.connected:
         return result
 
-    client.query_initial_state()
+    def _run_client_coro(coro: Any) -> Any:
+        if not inspect.iscoroutine(coro):
+            return coro
+        loop = getattr(client, "_loop", None)
+        if loop is not None and loop.is_running():
+            return asyncio.run_coroutine_threadsafe(coro, loop).result(timeout=10)
+        return asyncio.run(coro)
+
+    if hasattr(client, "async_query_initial_state"):
+        _run_client_coro(client.async_query_initial_state())
     time.sleep(0.5)
-    if hasattr(client, "get_picture_settings"):
-        client.get_picture_settings()
-    if hasattr(client, "get_sound_settings"):
-        client.get_sound_settings()
+    if hasattr(client, "async_get_picture_settings"):
+        _run_client_coro(client.async_get_picture_settings())
+    if hasattr(client, "async_get_sound_settings"):
+        _run_client_coro(client.async_get_sound_settings())
     time.sleep(wait_time)
 
     result.picture_settings = getattr(client, "picture_settings", [])

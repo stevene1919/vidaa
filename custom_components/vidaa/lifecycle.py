@@ -57,7 +57,7 @@ async def async_ensure_entry_mac(hass: HomeAssistant, entry: ConfigEntry) -> str
     """Return the entry MAC address, resolving via ARP and persisting if missing."""
     data = entry.data
     mac = data.get(CONF_MAC_ADDRESS)
-    if mac:
+    if isinstance(mac, str) and mac:
         return mac
     with contextlib.suppress(Exception):
         from .tv.fingerprint import get_arp_mac

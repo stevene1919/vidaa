@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant import config_entries
 from homeassistant.data_entry_flow import AbortFlow
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from ..const import CONF_IP_ADDRESS
 from ..protocol import DiscoveredTvInfo, parse_ssdp_discovery, parse_zeroconf_discovery
@@ -94,6 +95,7 @@ class DiscoveryFlowMixin(_FlowAttrBase):
                         auth_profile="legacy",
                         brand=self.brand,
                         use_ssl=True,
+                        session=async_get_clientsession(self.hass) if self.hass else None,
                     )
                     probe = await probe_client.async_probe_auth_methods(1.5)
                     if probe.get("legacy_static", {}).get("supported"):

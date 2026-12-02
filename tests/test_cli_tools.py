@@ -50,8 +50,8 @@ def test_cli_tools_syntax_and_import() -> None:
 
 
 def test_do_send_text_mocked(monkeypatch) -> None:
-    """Test do_send_text connects and dispatches send_text_input."""
-    from unittest.mock import MagicMock
+    """Test do_send_text connects and dispatches async_send_text_input."""
+    from unittest.mock import AsyncMock, MagicMock
 
     scripts_dir = str(REPO_ROOT / "scripts")
     if scripts_dir not in sys.path:
@@ -60,10 +60,13 @@ def test_do_send_text_mocked(monkeypatch) -> None:
 
     mock_client = MagicMock()
     mock_client.connected = True
+    mock_client.async_connect_and_run = AsyncMock()
+    mock_client.async_send_text_input = AsyncMock(return_value=True)
+    mock_client.async_disconnect = AsyncMock()
     monkeypatch.setattr(test_client, "create_client_from_creds", lambda *a, **k: mock_client)
 
     test_client.do_send_text({"ip_address": "192.168.1.50"}, "Blade Runner", action="insert")
 
-    mock_client.connect_and_run.assert_called_once()
-    mock_client.send_text_input.assert_called_once_with("Blade Runner", action="insert")
-    mock_client.disconnect.assert_called_once()
+    mock_client.async_connect_and_run.assert_awaited_once()
+    mock_client.async_send_text_input.assert_awaited_once_with("Blade Runner", action="insert")
+    mock_client.async_disconnect.assert_awaited_once()

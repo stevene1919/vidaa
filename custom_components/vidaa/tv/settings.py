@@ -6,10 +6,9 @@ import json
 import logging
 import re
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
-if TYPE_CHECKING:
-    from ..client import VidaaClient
+from ..protocol._types import _ClientAttrBase
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -71,16 +70,7 @@ __all__ = [
     "async_set_sound_mode",
     "async_set_sound_setting",
     "find_menu_item_by_name",
-    "get_picture_settings",
-    "get_sound_settings",
     "parse_settings_payload",
-    "set_backlight",
-    "set_brightness",
-    "set_contrast",
-    "set_picture_mode",
-    "set_picture_setting",
-    "set_sound_mode",
-    "set_sound_setting",
 ]
 
 
@@ -127,7 +117,7 @@ class SettingMenuItem:
         return "value"
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> SettingMenuItem | None:
+    def from_dict(cls, data: Any) -> SettingMenuItem | None:
         """Parses a menu item from raw TV JSON payload."""
         if not isinstance(data, dict):
             return None
@@ -233,98 +223,7 @@ def find_menu_item_by_name(
     return None
 
 
-def get_picture_settings(client: VidaaClient) -> None:
-    """Requests current picture settings menu information from the TV."""
-    if client.connected and client.mqtt_client:
-        client.mqtt_client.publish(
-            f"{client.topics.platform}actions/picturesetting",
-            json.dumps({"action": "get_menu_info"}),
-        )
-
-
-def set_picture_setting(client: VidaaClient, menu_id: int, menu_value: str | int | float) -> None:
-    """Changes a specific picture setting value."""
-    if client.connected and client.mqtt_client:
-        payload = json.dumps(
-            {
-                "action": "notify_value_changed",
-                "menu_id": int(menu_id),
-                "menu_value": str(menu_value),
-            }
-        )
-        client.mqtt_client.publish(f"{client.topics.platform}actions/picturesetting", payload)
-        if int(menu_id) in client.picture_settings:
-            client.picture_settings[int(menu_id)].value = menu_value
-
-
-def set_picture_mode(client: VidaaClient, mode: str) -> None:
-    """Sets the TV picture mode preset."""
-    pm_item = find_menu_item_by_name(client.picture_settings, "Picture Mode", DEFAULT_MENU_ID_PICTURE_MODE)
-    menu_id = pm_item.menu_id if pm_item else DEFAULT_MENU_ID_PICTURE_MODE
-    client.set_picture_setting(menu_id, mode)
-    client.picture_mode = mode
-
-
-def set_backlight(client: VidaaClient, level: int) -> None:
-    """Sets the TV backlight level (0–100)."""
-    bl_item = find_menu_item_by_name(client.picture_settings, "Backlight", DEFAULT_MENU_ID_BACKLIGHT)
-    menu_id = bl_item.menu_id if bl_item else DEFAULT_MENU_ID_BACKLIGHT
-    clamped = max(0, min(100, int(level)))
-    client.set_picture_setting(menu_id, clamped)
-    client.backlight = clamped
-
-
-def set_brightness(client: VidaaClient, level: int) -> None:
-    """Sets the TV brightness level (0–100)."""
-    br_item = find_menu_item_by_name(client.picture_settings, "Brightness", DEFAULT_MENU_ID_BRIGHTNESS)
-    menu_id = br_item.menu_id if br_item else DEFAULT_MENU_ID_BRIGHTNESS
-    clamped = max(0, min(100, int(level)))
-    client.set_picture_setting(menu_id, clamped)
-    client.brightness = clamped
-
-
-def set_contrast(client: VidaaClient, level: int) -> None:
-    """Sets the TV contrast level (0–100)."""
-    ct_item = find_menu_item_by_name(client.picture_settings, "Contrast", DEFAULT_MENU_ID_CONTRAST)
-    menu_id = ct_item.menu_id if ct_item else DEFAULT_MENU_ID_CONTRAST
-    clamped = max(0, min(100, int(level)))
-    client.set_picture_setting(menu_id, clamped)
-    client.contrast = clamped
-
-
-def get_sound_settings(client: VidaaClient) -> None:
-    """Requests current sound settings menu information from the TV."""
-    if client.connected and client.mqtt_client:
-        client.mqtt_client.publish(
-            f"{client.topics.platform}actions/soundsetting",
-            json.dumps({"action": "get_menu_info"}),
-        )
-
-
-def set_sound_setting(client: VidaaClient, menu_id: int, menu_value: str | int | float) -> None:
-    """Changes a specific sound setting value."""
-    if client.connected and client.mqtt_client:
-        payload = json.dumps(
-            {
-                "action": "notify_value_changed",
-                "menu_id": int(menu_id),
-                "menu_value": str(menu_value),
-            }
-        )
-        client.mqtt_client.publish(f"{client.topics.platform}actions/soundsetting", payload)
-        if int(menu_id) in client.sound_settings:
-            client.sound_settings[int(menu_id)].value = menu_value
-
-
-def set_sound_mode(client: VidaaClient, mode: str) -> None:
-    """Sets the TV sound mode preset."""
-    sm_item = find_menu_item_by_name(client.sound_settings, "Sound Mode", DEFAULT_MENU_ID_SOUND_MODE)
-    menu_id = sm_item.menu_id if sm_item else DEFAULT_MENU_ID_SOUND_MODE
-    client.set_sound_setting(menu_id, mode)
-    client.sound_mode = mode
-
-
-async def async_get_picture_settings(client: VidaaClient) -> None:
+async def async_get_picture_settings(client: _ClientAttrBase) -> None:
     """Requests current picture settings menu information from the TV asynchronously."""
     if client.connected and client.mqtt_client:
         await client.async_publish(
@@ -333,7 +232,7 @@ async def async_get_picture_settings(client: VidaaClient) -> None:
         )
 
 
-async def async_set_picture_setting(client: VidaaClient, menu_id: int, menu_value: str | int | float) -> bool:
+async def async_set_picture_setting(client: _ClientAttrBase, menu_id: int, menu_value: str | int | float) -> bool:
     """Changes a specific picture setting value asynchronously."""
     if client.connected and client.mqtt_client:
         payload = json.dumps(
@@ -350,7 +249,7 @@ async def async_set_picture_setting(client: VidaaClient, menu_id: int, menu_valu
     return False
 
 
-async def async_set_picture_mode(client: VidaaClient, mode: str) -> bool:
+async def async_set_picture_mode(client: _ClientAttrBase, mode: str) -> bool:
     """Sets the TV picture mode preset asynchronously."""
     pm_item = find_menu_item_by_name(client.picture_settings, "Picture Mode", DEFAULT_MENU_ID_PICTURE_MODE)
     menu_id = pm_item.menu_id if pm_item else DEFAULT_MENU_ID_PICTURE_MODE
@@ -360,7 +259,7 @@ async def async_set_picture_mode(client: VidaaClient, mode: str) -> bool:
     return res
 
 
-async def async_set_backlight(client: VidaaClient, level: int) -> bool:
+async def async_set_backlight(client: _ClientAttrBase, level: int) -> bool:
     """Sets the TV backlight level (0–100) asynchronously."""
     bl_item = find_menu_item_by_name(client.picture_settings, "Backlight", DEFAULT_MENU_ID_BACKLIGHT)
     menu_id = bl_item.menu_id if bl_item else DEFAULT_MENU_ID_BACKLIGHT
@@ -371,7 +270,7 @@ async def async_set_backlight(client: VidaaClient, level: int) -> bool:
     return res
 
 
-async def async_set_brightness(client: VidaaClient, level: int) -> bool:
+async def async_set_brightness(client: _ClientAttrBase, level: int) -> bool:
     """Sets the TV brightness level (0–100) asynchronously."""
     br_item = find_menu_item_by_name(client.picture_settings, "Brightness", DEFAULT_MENU_ID_BRIGHTNESS)
     menu_id = br_item.menu_id if br_item else DEFAULT_MENU_ID_BRIGHTNESS
@@ -382,7 +281,7 @@ async def async_set_brightness(client: VidaaClient, level: int) -> bool:
     return res
 
 
-async def async_set_contrast(client: VidaaClient, level: int) -> bool:
+async def async_set_contrast(client: _ClientAttrBase, level: int) -> bool:
     """Sets the TV contrast level (0–100) asynchronously."""
     ct_item = find_menu_item_by_name(client.picture_settings, "Contrast", DEFAULT_MENU_ID_CONTRAST)
     menu_id = ct_item.menu_id if ct_item else DEFAULT_MENU_ID_CONTRAST
@@ -393,7 +292,7 @@ async def async_set_contrast(client: VidaaClient, level: int) -> bool:
     return res
 
 
-async def async_get_sound_settings(client: VidaaClient) -> None:
+async def async_get_sound_settings(client: _ClientAttrBase) -> None:
     """Requests current sound settings menu information from the TV asynchronously."""
     if client.connected and client.mqtt_client:
         await client.async_publish(
@@ -402,7 +301,7 @@ async def async_get_sound_settings(client: VidaaClient) -> None:
         )
 
 
-async def async_set_sound_setting(client: VidaaClient, menu_id: int, menu_value: str | int | float) -> bool:
+async def async_set_sound_setting(client: _ClientAttrBase, menu_id: int, menu_value: str | int | float) -> bool:
     """Changes a specific sound setting value asynchronously."""
     if client.connected and client.mqtt_client:
         payload = json.dumps(
@@ -419,7 +318,7 @@ async def async_set_sound_setting(client: VidaaClient, menu_id: int, menu_value:
     return False
 
 
-async def async_set_sound_mode(client: VidaaClient, mode: str) -> bool:
+async def async_set_sound_mode(client: _ClientAttrBase, mode: str) -> bool:
     """Sets the TV sound mode preset asynchronously."""
     sm_item = find_menu_item_by_name(client.sound_settings, "Sound Mode", DEFAULT_MENU_ID_SOUND_MODE)
     menu_id = sm_item.menu_id if sm_item else DEFAULT_MENU_ID_SOUND_MODE

@@ -14,10 +14,12 @@ from homeassistant import config_entries
 try:
     from homeassistant.components.file_upload import process_uploaded_file
 except ImportError:
+    from collections.abc import Iterator
     from contextlib import contextmanager
+    from typing import Any
 
     @contextmanager
-    def process_uploaded_file(hass, file_id):
+    def process_uploaded_file(hass: Any, file_id: str) -> Iterator[Path]:
         yield Path(file_id)
 
 

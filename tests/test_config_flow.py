@@ -444,7 +444,7 @@ async def test_manual_ip_upnp_brand_autodetect(monkeypatch):
     flow.auth_profile = "auto"
     flow.use_ssl = True
 
-    # Mock query_upnp_descriptor returning Loewe TV descriptor
+    # Mock VidaaUpnpClient.async_get_device_fingerprint returning Loewe TV descriptor
     mock_upnp = {
         "brand": "loe",
         "manufacturer": "Loewe",
@@ -452,8 +452,8 @@ async def test_manual_ip_upnp_brand_autodetect(monkeypatch):
         "friendly_name": "Loewe TV",
     }
     monkeypatch.setattr(
-        "custom_components.vidaa.tv.fingerprint.query_upnp_descriptor",
-        lambda ip, timeout: mock_upnp,
+        "custom_components.vidaa.protocol.upnp.VidaaUpnpClient.async_get_device_fingerprint",
+        AsyncMock(return_value=mock_upnp),
     )
 
     created_clients = []

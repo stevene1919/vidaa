@@ -18,10 +18,11 @@ if TYPE_CHECKING:
 try:
     from homeassistant.components.file_upload import process_uploaded_file
 except ImportError:
+    from collections.abc import Iterator
     from contextlib import contextmanager
 
     @contextmanager
-    def process_uploaded_file(hass, file_id):
+    def process_uploaded_file(hass: Any, file_id: str) -> Iterator[Path]:
         yield Path(file_id)
 
 
@@ -68,7 +69,7 @@ class CertificateMissingRepairFlow(RepairsFlow):
                         new_opts[CONF_CERTFILE] = extracted[0]
                         new_opts[CONF_KEYFILE] = extracted[1]
                         self.hass.config_entries.async_update_entry(entry, options=new_opts)
-                        reload_res = self.hass.config_entries.async_reload(entry.entry_id)
+                        reload_res: Any = self.hass.config_entries.async_reload(entry.entry_id)
                         if asyncio.iscoroutine(reload_res) or isinstance(reload_res, asyncio.Future):
                             await reload_res
                     return self.async_create_entry(data={})
@@ -103,9 +104,9 @@ class CertificateMissingRepairFlow(RepairsFlow):
 
                     if await self.hass.async_add_executor_job(_verify_resolved_certs):
                         if entry is not None:
-                            reload_res = self.hass.config_entries.async_reload(entry.entry_id)
-                            if asyncio.iscoroutine(reload_res) or isinstance(reload_res, asyncio.Future):
-                                await reload_res
+                            reload_res2: Any = self.hass.config_entries.async_reload(entry.entry_id)
+                            if asyncio.iscoroutine(reload_res2) or isinstance(reload_res2, asyncio.Future):
+                                await reload_res2
                         return self.async_create_entry(data={})
                 except Exception as err:
                     _LOGGER.debug("Certificate verification failed during repair: %s", err)

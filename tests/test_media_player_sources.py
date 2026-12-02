@@ -35,16 +35,18 @@ async def test_media_player_play_media(mock_client, mock_entry):
 
     # App launch by name
     await mp.async_play_media("app", "Netflix")
-    mock_client.launch_app.assert_called_with("1", "Netflix", "netflix://")
+    mock_client.async_launch_app.assert_awaited_with("1", "Netflix", "netflix://")
 
     # Deep link URL
     await mp.async_play_media("url", "https://youtube.com/watch?v=123")
-    mock_client.launch_app.assert_called_with("", "https://youtube.com/watch?v=123", "https://youtube.com/watch?v=123")
+    mock_client.async_launch_app.assert_awaited_with(
+        "", "https://youtube.com/watch?v=123", "https://youtube.com/watch?v=123"
+    )
 
     # Channel tuning with dot
-    mock_client.send_key.reset_mock()
+    mock_client.async_send_key.reset_mock()
     await mp.async_play_media("channel", "7.1")
-    assert mock_client.send_key.call_count == 3
+    assert mock_client.async_send_key.await_count == 3
 
 
 @pytest.mark.anyio
@@ -80,11 +82,11 @@ async def test_media_player_cec_source_naming(mock_client, mock_entry):
 
     # Test select_source stripping HDMI-CEC device label
     await mp.async_select_source("HDMI2 (PlayStation 5)")
-    mock_client.change_source.assert_called_with("HDMI2", "HDMI2")
+    mock_client.async_change_source.assert_awaited_with("HDMI2", "HDMI2")
 
     # Test select_source matching by CEC device name directly
     await mp.async_select_source("Chromecast")
-    mock_client.change_source.assert_called_with("HDMI1", "HDMI1")
+    mock_client.async_change_source.assert_awaited_with("HDMI1", "HDMI1")
 
 
 @pytest.mark.anyio
@@ -150,23 +152,24 @@ async def test_media_player_select_source_and_play_media_when_off(mock_client, m
     assert mp.state == "off"
 
     # Test select_source when off: should turn on then change source
-    mock_client.send_key.reset_mock()
-    mock_client.change_source.reset_mock()
+    mock_client.async_send_key.reset_mock()
+    mock_client.async_change_source.reset_mock()
     await mp.async_select_source("HDMI2")
 
-    mock_client.send_key.assert_called_once_with("KEY_POWER")
-    mock_client.change_source.assert_called_once_with("HDMI2", "HDMI2")
+    mock_client.async_send_key.assert_awaited_once_with("KEY_POWER")
+    mock_client.async_change_source.assert_awaited_once_with("HDMI2", "HDMI2")
 
     # Put TV in off state again
     mp._handle_state_update({"statetype": "fake_sleep_0"})
     assert mp.state == "off"
 
     # Test play_media when off: should turn on then launch app
-    mock_client.send_key.reset_mock()
+    mock_client.async_send_key.reset_mock()
+    mock_client._last_power_toggle_time = 0.0
     mock_client.async_launch_app = AsyncMock()
     await mp.async_play_media("app", "Netflix")
 
-    mock_client.send_key.assert_called_once_with("KEY_POWER")
+    mock_client.async_send_key.assert_awaited_once_with("KEY_POWER")
     mock_client.async_launch_app.assert_awaited_once_with("1", "Netflix", "url1")
 
 
@@ -221,7 +224,7 @@ async def test_media_player_play_media_accepts_alternate_app_keys(mock_client, m
     mp._app_dict = {"Stan": {"app_id": "123", "name": "Stan", "appUrl": "stan://"}}
 
     await mp.async_play_media("app", "Stan")
-    mock_client.launch_app.assert_called_with("123", "Stan", "stan://")
+    mock_client.async_launch_app.assert_awaited_with("123", "Stan", "stan://")
 
 
 def test_media_player_dynamic_source_icons(mock_client, mock_entry):

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-import time
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -17,8 +16,6 @@ __all__ = [
     "build_media_player_current_source",
     "build_media_player_source_list",
     "clean_source_label",
-    "execute_play_media",
-    "execute_select_source",
     "is_live_tv_source",
     "is_physical_input_source",
     "parse_applist_data",
@@ -212,60 +209,6 @@ def build_media_player_source_list(
     return full_list
 
 
-def execute_play_media(
-    client: VidaaClient,
-    app_dict: dict[str, dict[str, Any]],
-    media_type: str,
-    media_id: str,
-) -> None:
-    """Executes media playback command: launches app, tunes channel number, or sends key."""
-    type_lower = media_type.lower()
-    if type_lower in ("app", "application", "url", "deep_link", "video", "music") or "://" in media_id:
-        # Check app dictionary for direct match or scheme match
-        app = app_dict.get(media_id)
-        if app:
-            client.launch_app(
-                str(app.get("appId") or app.get("app_id") or ""),
-                str(app.get("name") or ""),
-                str(app.get("url") or app.get("appUrl") or ""),
-            )
-            return
-        for app_name, app_info in app_dict.items():
-            if app_name.lower() == media_id.lower() or (str(app_info.get("url") or "").lower() == media_id.lower()):
-                client.launch_app(
-                    str(app_info.get("appId") or app_info.get("app_id") or ""),
-                    str(app_info.get("name") or app_name),
-                    str(app_info.get("url") or app_info.get("appUrl") or ""),
-                )
-                return
-
-        # Direct URL / deep-link launch
-        if "://" in media_id or type_lower in ("url", "deep_link"):
-            client.launch_app("", media_id, media_id)
-            return
-
-    if type_lower in ("channel", "tvshow"):
-        clean_id = str(media_id).strip()
-        channels = getattr(client, "channels", []) or []
-        for ch in channels:
-            if isinstance(ch, dict):
-                ch_name = str(ch.get("channel_name") or ch.get("name") or "").strip().lower()
-                if ch_name and ch_name == clean_id.lower() and (ch_num := (ch.get("channel_num") or ch.get("num"))):
-                    clean_id = str(ch_num)
-                    break
-
-        for char in clean_id:
-            if char.isdigit():
-                client.send_key(f"KEY_{char}")
-                time.sleep(0.1)
-            elif char in (".", "-"):
-                client.send_key("KEY_CHANNELDOT")
-                time.sleep(0.1)
-        return
-
-    client.send_command(media_id)
-
-
 async def async_execute_play_media(
     client: VidaaClient,
     app_dict: dict[str, dict[str, Any]],
@@ -328,53 +271,6 @@ async def async_execute_play_media(
         return all_ok
 
     return bool(await client.async_send_command(media_id))
-
-
-def execute_select_source(
-    client: VidaaClient,
-    source_dict: dict[str, dict[str, Any]],
-    app_dict: dict[str, dict[str, Any]],
-    source: str,
-) -> None:
-    """Resolves and selects a source input or smart TV application."""
-    if not source:
-        return
-    cleaned_source = clean_source_label(source)
-    source_lower = source.strip().lower()
-    cleaned_lower = cleaned_source.strip().lower()
-
-    # 1. Check app dictionary (exact and case-insensitive)
-    app = app_dict.get(source) or app_dict.get(cleaned_source)
-    if not app:
-        for app_name, app_data in app_dict.items():
-            if isinstance(app_data, dict) and app_name.lower() in (source_lower, cleaned_lower):
-                app = app_data
-                break
-    if app:
-        client.launch_app(str(app.get("appId", "")), str(app.get("name", "")), str(app.get("url", "")))
-        return
-
-    # 2. Input source match (exact and case-insensitive)
-    matched_source = source_dict.get(source) or source_dict.get(cleaned_source)
-    if not matched_source:
-        for source_name, source_data in source_dict.items():
-            if isinstance(source_data, dict):
-                if source_name.lower() in (source_lower, cleaned_lower):
-                    matched_source = source_data
-                    break
-                cec_label = (
-                    str(source_data.get("displayname2") or source_data.get("source_detail") or "").strip().lower()
-                )
-                if cec_label and cec_label in (source_lower, cleaned_lower):
-                    matched_source = source_data
-                    break
-    if matched_source:
-        resolved_source_id = str(matched_source.get("sourceid") or matched_source.get("sourcename") or "")
-        resolved_source_name = str(matched_source.get("sourcename") or cleaned_source)
-        client.change_source(resolved_source_id, resolved_source_name)
-        return
-
-    client.change_source(cleaned_source)
 
 
 async def async_execute_select_source(
@@ -512,7 +408,7 @@ def parse_volume_broadcast(
     return volume, volume_type, muted
 
 
-def parse_sourcelist_data(data: list[dict[str, Any]] | None) -> dict[str, dict[str, Any]]:
+def parse_sourcelist_data(data: list[Any] | None) -> dict[str, dict[str, Any]]:
     """Builds a lookup dictionary of sources keyed by sourcename."""
     result: dict[str, dict[str, Any]] = {}
     if not data:
@@ -528,8 +424,8 @@ def parse_sourcelist_data(data: list[dict[str, Any]] | None) -> dict[str, dict[s
 
 
 def parse_applist_data(
-    data: list[dict[str, Any]] | None,
-) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]]]:
+    data: list[Any] | None,
+) -> tuple[list[Any], dict[str, dict[str, Any]]]:
     """Builds a list and dictionary of installed apps keyed by name."""
     if not data:
         return [], {}

@@ -74,7 +74,7 @@ class MediaPlayerStateHandlerMixin(_MediaPlayerAttrBase):
 
         self._schedule_ha_update()
 
-    def _handle_state_update(self, data: dict[str, Any]) -> None:
+    def _handle_state_update(self, data: Any) -> None:
         if not isinstance(data, dict):
             return
 
@@ -113,7 +113,7 @@ class MediaPlayerStateHandlerMixin(_MediaPlayerAttrBase):
 
         self._debounce_handle = loop.call_later(debounce, _timed_apply)
 
-    def _handle_volume_update(self, data: dict[str, Any]) -> None:
+    def _handle_volume_update(self, data: Any) -> None:
         if not isinstance(data, dict):
             return
         self._volume, self._volume_type, self._muted = parse_volume_broadcast(

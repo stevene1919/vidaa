@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import sys
+from collections.abc import Mapping
 from typing import Any, cast
 
 import voluptuous as vol
@@ -37,7 +38,7 @@ def _get_client_class() -> type[VidaaClient]:
         "custom_components.hisense_vidaa.config_flow"
     )
     if cf and hasattr(cf, "VidaaClient"):
-        return cf.VidaaClient
+        return cast(type[VidaaClient], cf.VidaaClient)
     return VidaaClient
 
 
@@ -85,11 +86,13 @@ class AuthFlowMixin(_FlowAttrBase):
             if not self.ip_address and self._reauth_entry:
                 opts = (
                     dict(self._reauth_entry.options)
-                    if isinstance(getattr(self._reauth_entry, "options", None), dict)
+                    if isinstance(getattr(self._reauth_entry, "options", None), Mapping)
                     else {}
                 )
                 data = (
-                    dict(self._reauth_entry.data) if isinstance(getattr(self._reauth_entry, "data", None), dict) else {}
+                    dict(self._reauth_entry.data)
+                    if isinstance(getattr(self._reauth_entry, "data", None), Mapping)
+                    else {}
                 )
                 self.ip_address = data.get(CONF_IP_ADDRESS)
                 self.mac_address = data.get(CONF_MAC_ADDRESS)

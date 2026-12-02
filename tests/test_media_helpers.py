@@ -13,8 +13,6 @@ from custom_components.vidaa.tv.media import (
     build_media_player_current_source,
     build_media_player_source_list,
     clean_source_label,
-    execute_play_media,
-    execute_select_source,
     is_live_tv_source,
     is_physical_input_source,
     parse_applist_data,
@@ -153,45 +151,6 @@ def test_build_media_player_source_list():
     assert filtered == ["HDMI 1", "Netflix"]
 
 
-def test_execute_play_media():
-    client = MagicMock()
-    app_dict = {
-        "Netflix": {"appId": "1", "name": "Netflix", "url": "netflix://"},
-        "YouTube": {"appId": "2", "name": "YouTube", "url": "youtube://"},
-    }
-
-    # App match direct
-    execute_play_media(client, app_dict, "app", "Netflix")
-    client.launch_app.assert_called_with("1", "Netflix", "netflix://")
-
-    # App match case-insensitive / url match
-    client.launch_app.reset_mock()
-    execute_play_media(client, app_dict, "app", "youtube")
-    client.launch_app.assert_called_with("2", "YouTube", "youtube://")
-
-    # Direct URL
-    client.launch_app.reset_mock()
-    execute_play_media(client, app_dict, "url", "https://example.com/stream.m3u8")
-    client.launch_app.assert_called_with("", "https://example.com/stream.m3u8", "https://example.com/stream.m3u8")
-
-    # Channel match by channel_name
-    client.channels = [{"channel_name": "ABC", "channel_num": "20"}]
-    execute_play_media(client, app_dict, "channel", "ABC")
-    assert client.send_key.call_count == 2
-    assert client.send_key.call_args_list[0][0][0] == "KEY_2"
-    assert client.send_key.call_args_list[1][0][0] == "KEY_0"
-
-    # Channel with dot
-    client.send_key.reset_mock()
-    execute_play_media(client, app_dict, "channel", "9.1")
-    assert client.send_key.call_count == 3
-    assert client.send_key.call_args_list[1][0][0] == "KEY_CHANNELDOT"
-
-    # Fallback send_command
-    execute_play_media(client, app_dict, "key", "KEY_HOME")
-    client.send_command.assert_called_with("KEY_HOME")
-
-
 @pytest.mark.anyio
 async def test_async_execute_play_media():
     client = MagicMock()
@@ -225,38 +184,6 @@ async def test_async_execute_play_media():
 
     # Other command
     assert await async_execute_play_media(client, app_dict, "key", "KEY_BACK") is True
-
-
-def test_execute_select_source():
-    client = MagicMock()
-    source_dict = {
-        "HDMI 1": {"sourcename": "HDMI 1", "sourceid": "1", "displayname2": "Apple TV"},
-        "HDMI 2": {"sourcename": "HDMI 2", "sourceid": "2"},
-    }
-    app_dict = {
-        "Netflix": {"appId": "1", "name": "Netflix", "url": "netflix://"},
-    }
-
-    # Empty source
-    execute_select_source(client, source_dict, app_dict, "")
-    client.launch_app.assert_not_called()
-    client.change_source.assert_not_called()
-
-    # App match
-    execute_select_source(client, source_dict, app_dict, "Netflix")
-    client.launch_app.assert_called_with("1", "Netflix", "netflix://")
-
-    # Source match direct
-    execute_select_source(client, source_dict, app_dict, "HDMI 2")
-    client.change_source.assert_called_with("2", "HDMI 2")
-
-    # CEC match
-    execute_select_source(client, source_dict, app_dict, "Apple TV")
-    client.change_source.assert_called_with("1", "HDMI 1")
-
-    # Unknown source fallback
-    execute_select_source(client, source_dict, app_dict, "Component")
-    client.change_source.assert_called_with("Component")
 
 
 @pytest.mark.anyio

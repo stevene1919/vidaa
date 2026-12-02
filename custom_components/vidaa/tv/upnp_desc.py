@@ -31,7 +31,7 @@ def parse_upnp_friendly_name(xml_content: str) -> str | None:
         root = ET.fromstring(xml_content)
         fn = root.find(".//d:friendlyName", UPNP_DEVICE_NS)
         if fn is not None and fn.text:
-            return fn.text.strip()
+            return str(fn.text).strip()
     except Exception as exc:
         _LOGGER.debug("Failed to parse friendlyName from UPnP XML: %s", exc)
     return None
@@ -138,7 +138,7 @@ def parse_soap_mute_response(resp_xml: str) -> bool:
         root = ET.fromstring(resp_xml)
         mute = root.find(".//CurrentMute")
         if mute is not None and mute.text:
-            return mute.text.strip() == "1"
+            return str(mute.text).strip() == "1"
     except Exception as exc:
         _LOGGER.debug("Failed to parse SOAP mute: %s", exc)
     return False

@@ -52,7 +52,7 @@ def _get_client_class() -> type[VidaaClient]:
         "custom_components.hisense_vidaa.config_flow"
     )
     if cf and hasattr(cf, "VidaaClient"):
-        return cf.VidaaClient
+        return cast(type[VidaaClient], cf.VidaaClient)
     return VidaaClient
 
 
@@ -137,9 +137,13 @@ class UserFlowMixin(_FlowAttrBase):
             and self.hass
         ):
             with contextlib.suppress(Exception):
-                from ..tv.fingerprint import query_upnp_descriptor
+                from ..protocol.upnp import VidaaUpnpClient
 
-                upnp_desc = await self.hass.async_add_executor_job(query_upnp_descriptor, self.ip_address, 1.5)
+                upnp = VidaaUpnpClient(
+                    self.ip_address,
+                    session=async_get_clientsession(self.hass),
+                )
+                upnp_desc = await upnp.async_get_device_fingerprint(timeout=1.5)
                 detected = upnp_desc.get("brand") or upnp_desc.get("manufacturer")
                 if detected:
                     detected_brand = normalize_brand_code(detected)

@@ -49,7 +49,7 @@ async def test_media_player_sound_mode_and_waking_state(mock_client, mock_entry)
 
     # Select sound mode
     await mp.async_select_sound_mode("Music")
-    mock_client.set_sound_mode.assert_called_with("Music")
+    mock_client.async_set_sound_mode.assert_awaited_with("Music")
 
     # Waking state transition: fake_sleep_1
     mp._handle_state_update({"statetype": "fake_sleep_0"})
@@ -85,27 +85,25 @@ async def test_media_player_idempotent_power_control(mock_client, mock_entry):
     assert mp.state == "on"
 
     # Calling turn_on when already connected & on must NOT send KEY_POWER
-    mock_client.send_key.reset_mock()
+    mock_client.async_send_key.reset_mock()
     await mp.async_turn_on()
-    mock_client.send_key.assert_not_called()
+    mock_client.async_send_key.assert_not_awaited()
     assert mp.state == "on"
 
     # In fake sleep, turn_on should wake display
     mp._handle_state_update({"statetype": "fake_sleep_0"})
     assert mp.state == "off"
     await mp.async_turn_on()
-    mock_client.send_key.assert_called_once_with("KEY_POWER")
+    mock_client.async_send_key.assert_awaited_once_with("KEY_POWER")
     assert mp.state == "on"
 
     # Turn off when already off must NOT send KEY_POWER (prevent waking TV via toggle)
     mp._handle_state_update({"statetype": "fake_sleep_0"})
     assert mp.state == "off"
-    mock_client.send_key.reset_mock()
     mock_client.async_send_key.reset_mock()
     mock_client.is_on = False
     await mp.async_turn_off()
-    mock_client.send_key.assert_not_called()
-    mock_client.async_send_key.assert_not_called()
+    mock_client.async_send_key.assert_not_awaited()
 
 
 @pytest.mark.anyio
@@ -144,21 +142,21 @@ async def test_media_player_mute_is_idempotent(mock_client, mock_entry):
     # Already unmuted → requesting unmute must not toggle the TV.
     mp._muted = False
     await mp.async_mute_volume(False)
-    mock_client.send_key.assert_not_called()
+    mock_client.async_send_key.assert_not_awaited()
 
     # Requesting mute differs → send KEY_MUTE.
     await mp.async_mute_volume(True)
-    mock_client.send_key.assert_called_once_with("KEY_MUTE")
+    mock_client.async_send_key.assert_awaited_once_with("KEY_MUTE")
 
     # Already muted → requesting mute again must not toggle the TV.
     mp._muted = True
-    mock_client.send_key.reset_mock()
+    mock_client.async_send_key.reset_mock()
     await mp.async_mute_volume(True)
-    mock_client.send_key.assert_not_called()
+    mock_client.async_send_key.assert_not_awaited()
 
     # Requesting unmute differs → send KEY_MUTE.
     await mp.async_mute_volume(False)
-    mock_client.send_key.assert_called_once_with("KEY_MUTE")
+    mock_client.async_send_key.assert_awaited_once_with("KEY_MUTE")
 
 
 @pytest.mark.anyio

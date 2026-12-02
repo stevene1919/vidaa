@@ -36,14 +36,14 @@ async def test_switch_entities(mock_client, mock_entry):
     # Turn on audio only (idempotent screen off)
     await sw_audio.async_turn_on()
     assert sw_audio.is_on is True
-    mock_client.send_key.assert_any_call("KEY_INFO")
-    mock_client.send_key.assert_any_call("KEY_AUDIO")
+    mock_client.async_send_key.assert_any_await("KEY_INFO")
+    mock_client.async_send_key.assert_any_await("KEY_AUDIO")
 
     # Turn off audio only (wake screen)
-    mock_client.send_key.reset_mock()
+    mock_client.async_send_key.reset_mock()
     await sw_audio.async_turn_off()
     assert sw_audio.is_on is False
-    mock_client.send_key.assert_called_once_with("KEY_INFO")
+    mock_client.async_send_key.assert_awaited_once_with("KEY_INFO")
 
     # DebugLogging switch
     sw_debug = VidaaDebugLoggingSwitch(mock_client, mock_entry)

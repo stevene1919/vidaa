@@ -698,21 +698,24 @@ def do_send_key(
     ip = creds.get("ip_address")
     print(f"\n[KEY] Sending key '{key_name}' to TV at {ip}...")
 
-    client = create_client_from_creds(creds, certfile, keyfile, ca_cert=ca_cert, verify_ssl=verify_ssl, brand=brand)
-    client.connect_and_run()
-    for _ in range(30):
+    async def _run() -> None:
+        client = create_client_from_creds(creds, certfile, keyfile, ca_cert=ca_cert, verify_ssl=verify_ssl, brand=brand)
+        await client.async_connect_and_run()
+        for _ in range(30):
+            if client.connected:
+                break
+            await asyncio.sleep(0.1)
+
         if client.connected:
-            break
-        time.sleep(0.1)
+            await client.async_send_key(key_name)
+            print(f"✅ Sent '{key_name}' successfully.")
+            await asyncio.sleep(0.5)
+        else:
+            print("❌ Could not connect to TV to send key.")
 
-    if client.connected:
-        client.send_key(key_name)
-        print(f"✅ Sent '{key_name}' successfully.")
-        time.sleep(0.5)
-    else:
-        print("❌ Could not connect to TV to send key.")
+        await client.async_disconnect()
 
-    client.disconnect()
+    asyncio.run(_run())
 
 
 def do_send_text(
@@ -728,21 +731,24 @@ def do_send_text(
     ip = creds.get("ip_address")
     print(f"\n[TEXT] Sending text '{text}' (action: {action}) to TV at {ip}...")
 
-    client = create_client_from_creds(creds, certfile, keyfile, ca_cert=ca_cert, verify_ssl=verify_ssl, brand=brand)
-    client.connect_and_run()
-    for _ in range(30):
+    async def _run() -> None:
+        client = create_client_from_creds(creds, certfile, keyfile, ca_cert=ca_cert, verify_ssl=verify_ssl, brand=brand)
+        await client.async_connect_and_run()
+        for _ in range(30):
+            if client.connected:
+                break
+            await asyncio.sleep(0.1)
+
         if client.connected:
-            break
-        time.sleep(0.1)
+            await client.async_send_text_input(text, action=action)
+            print(f"✅ Sent text '{text}' successfully.")
+            await asyncio.sleep(0.5)
+        else:
+            print("❌ Could not connect to TV to send text.")
 
-    if client.connected:
-        client.send_text_input(text, action=action)
-        print(f"✅ Sent text '{text}' successfully.")
-        time.sleep(0.5)
-    else:
-        print("❌ Could not connect to TV to send text.")
+        await client.async_disconnect()
 
-    client.disconnect()
+    asyncio.run(_run())
 
 
 def do_launch_app(
@@ -759,21 +765,24 @@ def do_launch_app(
     ip = creds.get("ip_address")
     print(f"\n[APP] Launching application '{app_name or app_id}' on TV at {ip}...")
 
-    client = create_client_from_creds(creds, certfile, keyfile, ca_cert=ca_cert, verify_ssl=verify_ssl, brand=brand)
-    client.connect_and_run()
-    for _ in range(30):
+    async def _run() -> None:
+        client = create_client_from_creds(creds, certfile, keyfile, ca_cert=ca_cert, verify_ssl=verify_ssl, brand=brand)
+        await client.async_connect_and_run()
+        for _ in range(30):
+            if client.connected:
+                break
+            await asyncio.sleep(0.1)
+
         if client.connected:
-            break
-        time.sleep(0.1)
+            await client.async_launch_app(app_id=app_id or "", app_name=app_name or "", url=app_url or "")
+            print(f"✅ Sent launch command for '{app_name or app_id}' (url: {app_url or 'default'}).")
+            await asyncio.sleep(0.5)
+        else:
+            print("❌ Could not connect to TV to launch app.")
 
-    if client.connected:
-        client.launch_app(app_id=app_id or "", app_name=app_name or "", url=app_url or "")
-        print(f"✅ Sent launch command for '{app_name or app_id}' (url: {app_url or 'default'}).")
-        time.sleep(0.5)
-    else:
-        print("❌ Could not connect to TV to launch app.")
+        await client.async_disconnect()
 
-    client.disconnect()
+    asyncio.run(_run())
 
 
 def do_change_source(
@@ -788,21 +797,24 @@ def do_change_source(
     ip = creds.get("ip_address")
     print(f"\n[SOURCE] Switching to input '{source_target}' on TV at {ip}...")
 
-    client = create_client_from_creds(creds, certfile, keyfile, ca_cert=ca_cert, verify_ssl=verify_ssl, brand=brand)
-    client.connect_and_run()
-    for _ in range(30):
+    async def _run() -> None:
+        client = create_client_from_creds(creds, certfile, keyfile, ca_cert=ca_cert, verify_ssl=verify_ssl, brand=brand)
+        await client.async_connect_and_run()
+        for _ in range(30):
+            if client.connected:
+                break
+            await asyncio.sleep(0.1)
+
         if client.connected:
-            break
-        time.sleep(0.1)
+            await client.async_change_source(source_target)
+            print(f"✅ Source change to '{source_target}' dispatched successfully.")
+            await asyncio.sleep(0.5)
+        else:
+            print("❌ Could not connect to TV to switch input source.")
 
-    if client.connected:
-        client.change_source(source_target)
-        print(f"✅ Source change to '{source_target}' dispatched successfully.")
-        time.sleep(0.5)
-    else:
-        print("❌ Could not connect to TV to switch input source.")
+        await client.async_disconnect()
 
-    client.disconnect()
+    asyncio.run(_run())
 
 
 def do_state(

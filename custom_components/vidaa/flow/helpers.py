@@ -7,7 +7,7 @@ import contextlib
 import logging
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import voluptuous as vol
 from homeassistant.core import HomeAssistant
@@ -16,10 +16,11 @@ from homeassistant.helpers.device_registry import format_mac
 try:
     from homeassistant.components.file_upload import process_uploaded_file
 except ImportError:
+    from collections.abc import Iterator
     from contextlib import contextmanager
 
     @contextmanager
-    def process_uploaded_file(hass, file_id):
+    def process_uploaded_file(hass: Any, file_id: str) -> Iterator[Path]:
         yield Path(file_id)
 
 
@@ -120,9 +121,9 @@ async def async_process_uploaded_cert_file(
 
     try:
         if hasattr(hass, "async_add_executor_job") and callable(hass.async_add_executor_job):
-            res = hass.async_add_executor_job(_extract)
+            res: Any = hass.async_add_executor_job(_extract)
             if asyncio.iscoroutine(res) or isinstance(res, asyncio.Future):
-                return await res
+                return cast(tuple[str, str, str | None], await res)
             # If hass is a MagicMock whose async_add_executor_job returns a MagicMock
             # that is not awaitable and not a tuple, fall back to executing _extract()
             if isinstance(res, tuple):

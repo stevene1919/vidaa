@@ -68,7 +68,7 @@ async def test_picture_and_sound_mode_selects(mock_client, mock_entry):
     assert "Standard" in pic_sel.options
 
     await pic_sel.async_select_option("Cinema Day")
-    mock_client.set_picture_mode.assert_called_with("Cinema Day")
+    mock_client.async_set_picture_mode.assert_awaited_with("Cinema Day")
 
     snd_sel = VidaaSoundModeSelect(
         client=mock_client,
@@ -80,7 +80,7 @@ async def test_picture_and_sound_mode_selects(mock_client, mock_entry):
     assert "Standard" in snd_sel.options
 
     await snd_sel.async_select_option("Theater")
-    mock_client.set_sound_mode.assert_called_with("Theater")
+    mock_client.async_set_sound_mode.assert_awaited_with("Theater")
 
 
 @pytest.mark.anyio

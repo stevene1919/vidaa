@@ -49,7 +49,7 @@ async def test_picture_calibration_numbers(mock_client, mock_entry):
     assert bl.native_min_value == 0
     assert bl.native_max_value == 100
     await bl.async_set_native_value(85)
-    mock_client.set_backlight.assert_called_with(85)
+    mock_client.async_set_backlight.assert_awaited_with(85)
 
     br = VidaaBrightnessNumber(
         client=mock_client,
@@ -59,7 +59,7 @@ async def test_picture_calibration_numbers(mock_client, mock_entry):
     br.entity_id = "number.brightness"
     assert br.unique_id == "test_entry_id_brightness"
     await br.async_set_native_value(52)
-    mock_client.set_brightness.assert_called_with(52)
+    mock_client.async_set_brightness.assert_awaited_with(52)
 
     ct = VidaaContrastNumber(
         client=mock_client,
@@ -69,7 +69,7 @@ async def test_picture_calibration_numbers(mock_client, mock_entry):
     ct.entity_id = "number.contrast"
     assert ct.unique_id == "test_entry_id_contrast"
     await ct.async_set_native_value(90)
-    mock_client.set_contrast.assert_called_with(90)
+    mock_client.async_set_contrast.assert_awaited_with(90)
 
 
 @pytest.mark.anyio

@@ -240,7 +240,7 @@ def get_arp_mac(ip: str) -> str | None:
         from getmac import get_mac_address
 
         mac = get_mac_address(ip=ip)
-        if mac:
+        if isinstance(mac, str) and mac:
             return mac.lower()
 
     with contextlib.suppress(Exception):

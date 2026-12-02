@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from typing import Any
 
 from ..const import (
@@ -83,13 +83,13 @@ def entry_mac_addresses(entry: Any) -> set[str]:
         macs.add(uid)
 
     data = getattr(entry, "data", None)
-    if isinstance(data, dict):
+    if isinstance(data, Mapping):
         for key in (CONF_MAC_ADDRESS, CONF_SECONDARY_MAC_ADDRESS):
             if mac := normalize_mac_str(data.get(key)):
                 macs.add(mac)
 
     options = getattr(entry, "options", None)
-    if isinstance(options, dict) and (mac := normalize_mac_str(options.get(CONF_SECONDARY_MAC_ADDRESS))):
+    if isinstance(options, Mapping) and (mac := normalize_mac_str(options.get(CONF_SECONDARY_MAC_ADDRESS))):
         macs.add(mac)
 
     rt_data = getattr(entry, "runtime_data", None)
@@ -125,6 +125,6 @@ def find_conflicting_entry(
             return entry, "mac"
         if target_ip:
             data = getattr(entry, "data", None)
-            if isinstance(data, dict) and data.get(CONF_IP_ADDRESS) == target_ip:
+            if isinstance(data, Mapping) and data.get(CONF_IP_ADDRESS) == target_ip:
                 return entry, "ip"
     return None, None

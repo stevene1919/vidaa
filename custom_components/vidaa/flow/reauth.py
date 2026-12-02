@@ -6,6 +6,7 @@ import asyncio
 import contextlib
 import logging
 import time
+from collections.abc import Mapping
 from functools import partial
 from typing import Any, cast
 
@@ -60,7 +61,7 @@ class ReauthFlowMixin(_FlowAttrBase):
             # auth profile, or SSL settings do not diverge from the newly paired credentials.
             orig_options = (
                 dict(self._reauth_entry.options)
-                if isinstance(getattr(self._reauth_entry, "options", None), dict)
+                if isinstance(getattr(self._reauth_entry, "options", None), Mapping)
                 else {}
             )
             new_options = dict(orig_options)
@@ -112,7 +113,7 @@ class ReauthFlowMixin(_FlowAttrBase):
         self._reauth_reason = "reauth_successful"
         current_options = (
             dict(self._reauth_entry.options)
-            if self._reauth_entry and isinstance(getattr(self._reauth_entry, "options", None), dict)
+            if self._reauth_entry and isinstance(getattr(self._reauth_entry, "options", None), Mapping)
             else {}
         )
         self.ip_address = entry_data[CONF_IP_ADDRESS]
@@ -236,8 +237,8 @@ class ReauthFlowMixin(_FlowAttrBase):
         self._reauth_reason = "reconfigure_successful"
         errors: dict[str, str] = {}
         entry = self._reauth_entry
-        current_data = dict(entry.data) if entry and isinstance(getattr(entry, "data", None), dict) else {}
-        current_options = dict(entry.options) if entry and isinstance(getattr(entry, "options", None), dict) else {}
+        current_data = dict(entry.data) if entry and isinstance(getattr(entry, "data", None), Mapping) else {}
+        current_options = dict(entry.options) if entry and isinstance(getattr(entry, "options", None), Mapping) else {}
         self.brand = current_options.get(CONF_BRAND, current_data.get(CONF_BRAND, DEFAULT_BRAND_OPTION))
         self.use_ssl = current_options.get(CONF_USE_SSL, current_data.get(CONF_USE_SSL, DEFAULT_USE_SSL))
         self.certfile = current_options.get(CONF_CERTFILE, current_data.get(CONF_CERTFILE))

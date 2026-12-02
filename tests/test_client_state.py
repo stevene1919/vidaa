@@ -171,12 +171,13 @@ def test_connected_and_disconnected_callbacks():
     assert events == ["connected", "disconnected"]
 
 
-def test_source_cycling_and_command_helpers():
-    """Test cycle_source and send_command with input, source, and app prefixes."""
+@pytest.mark.anyio
+async def test_source_cycling_and_command_helpers():
+    """Test async_cycle_source and async_send_command with input, source, and app prefixes."""
     client = VidaaClient(ip="192.168.1.100", client_id="test_client")
-    client.change_source = MagicMock()
-    client.send_key = MagicMock()
-    client.launch_app = MagicMock()
+    client.async_change_source = AsyncMock(return_value=True)
+    client.async_send_key = AsyncMock(return_value=True)
+    client.async_launch_app = AsyncMock(return_value=True)
 
     client.sources = [
         {"sourceid": "0", "sourcename": "TV"},
@@ -189,47 +190,47 @@ def test_source_cycling_and_command_helpers():
     client.current_source = "TV"
 
     # 1. Input cycling from TV -> HDMI1
-    assert client.send_command("input") is True
-    client.change_source.assert_called_with("3", "HDMI1")
+    assert await client.async_send_command("input") is True
+    client.async_change_source.assert_awaited_with("3", "HDMI1")
 
     # 2. Cycling from HDMI1 -> HDMI2 with KEY_INPUT
     client.current_source = "HDMI1"
-    assert client.send_command("KEY_INPUT") is True
-    client.change_source.assert_called_with("4", "HDMI2")
+    assert await client.async_send_command("KEY_INPUT") is True
+    client.async_change_source.assert_awaited_with("4", "HDMI2")
 
     # 3. Cycling from HDMI2 -> TV (wraparound)
     client.current_source = "HDMI2"
-    assert client.send_command("source") is True
-    client.change_source.assert_called_with("0", "TV")
+    assert await client.async_send_command("source") is True
+    client.async_change_source.assert_awaited_with("0", "TV")
 
     # 4. Direct source targeting
-    assert client.send_command("source:HDMI2") is True
-    client.change_source.assert_called_with("4", "HDMI2")
+    assert await client.async_send_command("source:HDMI2") is True
+    client.async_change_source.assert_awaited_with("4", "HDMI2")
 
     # 5. App targeting via app: prefix (case-insensitive and normalized)
-    assert client.send_command("app:stan") is True
-    client.launch_app.assert_called_with("123", "Stan", "stan://")
+    assert await client.async_send_command("app:stan") is True
+    client.async_launch_app.assert_awaited_with("123", "Stan", "stan://")
 
     # 6. Built-in app shortcuts
-    assert client.send_command("app:netflix") is True
-    client.send_key.assert_called_with("KEY_NETFLIX")
+    assert await client.async_send_command("app:netflix") is True
+    client.async_send_key.assert_awaited_with("KEY_NETFLIX")
 
     # 7. Virtual keyboard / text input prefix commands
-    client.send_text_input = MagicMock()
-    assert client.send_command("text:The Matrix") is True
-    client.send_text_input.assert_called_with("The Matrix", action="insert")
+    client.async_send_text_input = AsyncMock(return_value=True)
+    assert await client.async_send_command("text:The Matrix") is True
+    client.async_send_text_input.assert_awaited_with("The Matrix", action="insert")
 
-    assert client.send_command("type:Blade Runner") is True
-    client.send_text_input.assert_called_with("Blade Runner", action="insert")
+    assert await client.async_send_command("type:Blade Runner") is True
+    client.async_send_text_input.assert_awaited_with("Blade Runner", action="insert")
 
-    assert client.send_command("text:replace:New Query") is True
-    client.send_text_input.assert_called_with("New Query", action="replace")
+    assert await client.async_send_command("text:replace:New Query") is True
+    client.async_send_text_input.assert_awaited_with("New Query", action="replace")
 
-    assert client.send_command("text:clear") is True
-    client.send_text_input.assert_called_with("", action="clear")
+    assert await client.async_send_command("text:clear") is True
+    client.async_send_text_input.assert_awaited_with("", action="clear")
 
-    assert client.send_command("clear_text") is True
-    client.send_text_input.assert_called_with("", action="clear")
+    assert await client.async_send_command("clear_text") is True
+    client.async_send_text_input.assert_awaited_with("", action="clear")
 
 
 def test_volume_and_mute_state_parsing():
@@ -257,11 +258,12 @@ def test_volume_and_mute_state_parsing():
     assert client.muted is False
 
 
-def test_livetv_state_parsing_and_cycling():
+@pytest.mark.anyio
+async def test_livetv_state_parsing_and_cycling():
     """Test Live TV broadcast parsing without sourcename and cycling over hardware sources."""
     client = VidaaClient(ip="192.168.1.100", client_id="test_client")
     client.update_topic_paths()
-    client.change_source = MagicMock()
+    client.async_change_source = AsyncMock(return_value=True)
 
     client.sources = [
         {"sourceid": "TV", "sourcename": "TV", "displayname": "TV"},
@@ -282,13 +284,13 @@ def test_livetv_state_parsing_and_cycling():
     assert client.current_channel == "Mythbusters"
 
     # Cycling from TV should skip virtual app ID 284 (VIDAA tv) and advance to HDMI1
-    assert client.send_command("input") is True
-    client.change_source.assert_called_with("HDMI1", "HDMI1")
+    assert await client.async_send_command("input") is True
+    client.async_change_source.assert_awaited_with("HDMI1", "HDMI1")
 
     # Cycling from AV should wrap around to TV
     client.current_source = "AV"
-    assert client.send_command("input") is True
-    client.change_source.assert_called_with("TV", "TV")
+    assert await client.async_send_command("input") is True
+    client.async_change_source.assert_awaited_with("TV", "TV")
 
 
 def test_apply_state_update_fake_sleep_vocabulary():

@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import logging
 import os
+from collections.abc import Mapping
 from typing import Any
 
 try:
@@ -57,7 +58,7 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             elif hasattr(ent_reg, "entities"):
                 if hasattr(ent_reg.entities, "get_entries_for_config_entry_id"):
                     entities = list(ent_reg.entities.get_entries_for_config_entry_id(entry.entry_id))
-                elif isinstance(ent_reg.entities, dict):
+                elif isinstance(ent_reg.entities, Mapping):
                     entities = [
                         e for e in ent_reg.entities.values() if getattr(e, "config_entry_id", None) == entry.entry_id
                     ]

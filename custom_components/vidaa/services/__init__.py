@@ -152,7 +152,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         # Register non-breaking alias under legacy domain (hisense_vidaa.<service>)
         if not hass.services.has_service(LEGACY_DOMAIN, service_name):
 
-            def _make_legacy_handler(name: str, target_fn: Any):
+            def _make_legacy_handler(name: str, target_fn: Any) -> Any:
                 async def _legacy_service_handler(call: Any) -> Any:
                     _LOGGER.warning(
                         "Action '%s.%s' is deprecated and will be removed in a future release. "

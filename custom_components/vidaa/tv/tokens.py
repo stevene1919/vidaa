@@ -107,7 +107,7 @@ class TvTokenLifecycleMixin(_ClientAttrBase):
         self._token_manager.last_refresh_connect_rc = value
 
     @property
-    def _token_watch(self) -> asyncio.Task | None:
+    def _token_watch(self) -> asyncio.Task[Any] | None:
         return self._token_manager.token_watch_task
 
     @property

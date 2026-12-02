@@ -30,7 +30,6 @@ from .const import CONF_AUTH_PROFILE, CONF_CERT_FILE, CONF_CERTFILE, CONF_IP_ADD
 from .flow.helpers import (
     UploadedCertProcessingError,
     async_process_uploaded_cert_file,
-    process_uploaded_file,  # noqa: F401
 )
 from .protocol import (
     check_certs_exist,

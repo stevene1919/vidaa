@@ -29,18 +29,18 @@ class TokenLifecycleManager:
         self.refresh_lock = asyncio.Lock()
         self.refreshing_token: bool = False
         self.last_refresh_attempt: float = 0.0
-        self.token_watch_task: asyncio.Task | None = None
+        self.token_watch_task: asyncio.Task[Any] | None = None
         self.token_watch_closed: bool = False
         self.awake_refresh_failures: int = 0
         self.last_awake_refresh_attempt: float = 0.0
         self.rejected_refresh_failures: int = 0
-        self.rejected_retry_task: asyncio.Task | None = None
+        self.rejected_retry_task: asyncio.Task[Any] | None = None
         self.auth_refresh_task: asyncio.Task[Any] | None = None
         self.broker_rejection_failures: int = 0
         self.last_refresh_connect_rc: int | None = None
-        self._tracked_tasks: set[asyncio.Task] = set()
+        self._tracked_tasks: set[asyncio.Task[Any]] = set()
 
-    def _spawn_task(self, coro: Any) -> asyncio.Task | None:
+    def _spawn_task(self, coro: Any) -> asyncio.Task[Any] | None:
         """Helper to spawn and track an internal background asyncio task."""
         if hasattr(self.client, "_spawn"):
             task = self.client._spawn(coro)

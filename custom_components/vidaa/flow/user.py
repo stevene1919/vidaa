@@ -143,7 +143,10 @@ class UserFlowMixin(_FlowAttrBase):
                     self.ip_address,
                     session=async_get_clientsession(self.hass),
                 )
-                upnp_desc = await upnp.async_get_device_fingerprint(timeout=1.5)
+                try:
+                    upnp_desc = await upnp.async_get_device_fingerprint(timeout=1.5)
+                finally:
+                    await upnp.close()
                 detected = upnp_desc.get("brand") or upnp_desc.get("manufacturer")
                 if detected:
                     detected_brand = normalize_brand_code(detected)

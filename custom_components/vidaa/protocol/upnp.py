@@ -17,6 +17,8 @@ except ImportError:
 
 import aiohttp
 
+from ..tv.upnp_desc import parse_upnp_description_properties
+
 _LOGGER = logging.getLogger(__name__)
 
 DEFAULT_UPNP_PORT = 38400
@@ -181,27 +183,25 @@ class VidaaUpnpClient:
                             if desc_el is not None and desc_el.text:
                                 raw_desc = desc_el.text.strip()
                                 info["model_description"] = raw_desc
-                                for line in raw_desc.splitlines():
-                                    if "=" in line:
-                                        k, _, v = line.partition("=")
-                                        k_strip = k.strip()
-                                        v_strip = v.strip()
-                                        if k_strip == "brand":
-                                            info["brand"] = v_strip
-                                        elif k_strip == "model":
-                                            info["model"] = v_strip
-                                        elif k_strip == "platform":
-                                            info["platform"] = v_strip
-                                        elif k_strip == "vidaa_support":
-                                            info["vidaa_support"] = v_strip
-                                        elif k_strip == "voice":
-                                            info["voice"] = v_strip
-                                        elif k_strip == "transport_protocol":
-                                            info["transport_protocol"] = v_strip
-                                        elif k_strip in ("macWifi", "mac", "network_device"):
-                                            info["mac_wifi"] = v_strip
-                                        elif k_strip == "macEthernet":
-                                            info["mac_ethernet"] = v_strip
+                                props = parse_upnp_description_properties(raw_desc)
+                                if "macWifi" in props:
+                                    info["mac_wifi"] = props["macWifi"]
+                                elif "mac" in props:
+                                    info["mac_wifi"] = props["mac"]
+                                elif "network_device" in props:
+                                    info["mac_wifi"] = props["network_device"]
+                                if "macEthernet" in props:
+                                    info["mac_ethernet"] = props["macEthernet"]
+                                for prop_key in (
+                                    "brand",
+                                    "model",
+                                    "platform",
+                                    "vidaa_support",
+                                    "voice",
+                                    "transport_protocol",
+                                ):
+                                    if prop_key in props:
+                                        info[prop_key] = props[prop_key]
 
                             info["upnp_port"] = port
                             self._active_port = port

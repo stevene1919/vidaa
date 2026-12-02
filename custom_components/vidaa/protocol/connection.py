@@ -213,7 +213,7 @@ class ConnectionManagerMixin(_ClientAttrBase):
                 self._safe_set_future_result(fut, payload)
         dispatch_incoming_mqtt_message(self, topic=topic, payload=payload)
 
-    def _spawn(self, coro: Any) -> asyncio.Task | None:
+    def _spawn(self, coro: Any) -> asyncio.Task[Any] | None:
         try:
             loop = asyncio.get_running_loop()
         except RuntimeError:
@@ -237,7 +237,7 @@ class ConnectionManagerMixin(_ClientAttrBase):
         *,
         reconnect: bool,
         standard: bool,
-        ready: asyncio.Future | None = None,
+        ready: asyncio.Future[Any] | None = None,
     ) -> None:
         """Runs one or more aiomqtt sessions, routing messages until cancelled."""
         loop = asyncio.get_running_loop()
@@ -386,7 +386,7 @@ class ConnectionManagerMixin(_ClientAttrBase):
         await self._async_stop_session()
         loop = asyncio.get_running_loop()
         self._loop = loop
-        ready: asyncio.Future = loop.create_future()
+        ready: asyncio.Future[Any] = loop.create_future()
         self._mqtt_task = loop.create_task(
             self._mqtt_session_loop(
                 client_id, username, password, ssl_ctx, reconnect=False, standard=False, ready=ready
@@ -505,7 +505,7 @@ class ConnectionManagerMixin(_ClientAttrBase):
         if not self.mqtt_client or getattr(self.mqtt_client, "closed", False) is True:
             raise Exception("MQTT client not initialized")
         loop = asyncio.get_running_loop()
-        future: asyncio.Future = loop.create_future()
+        future: asyncio.Future[Any] = loop.create_future()
         self._pending_queries.setdefault(subscribe_topic, []).append(future)
         try:
             await self.async_subscribe(subscribe_topic)

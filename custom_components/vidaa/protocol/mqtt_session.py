@@ -78,7 +78,7 @@ class MqttSessionAdapter:
     def __init__(self, session: Client, loop: asyncio.AbstractEventLoop) -> None:
         self.session = session
         self._loop = loop
-        self._queue: asyncio.Queue[tuple[str, Any, Any, asyncio.Future | None]] = asyncio.Queue()
+        self._queue: asyncio.Queue[tuple[str, Any, Any, asyncio.Future[Any] | None]] = asyncio.Queue()
         self._writer = loop.create_task(self._run_writer())
         self.closed = False
 
@@ -101,7 +101,7 @@ class MqttSessionAdapter:
                 if fut is not None and not fut.done():
                     fut.set_exception(err)
 
-    def _enqueue(self, item: tuple[str, Any, Any, asyncio.Future | None]) -> None:
+    def _enqueue(self, item: tuple[str, Any, Any, asyncio.Future[Any] | None]) -> None:
         fut = item[3]
         if self.closed:
             if fut is not None and not fut.done():

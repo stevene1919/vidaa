@@ -1,8 +1,11 @@
 blank_issues_enabled: false
 contact_links:
-  - name: 🔐 Certificate & Key Documentation
-    url: https://github.com/stevene1919/vidaa/blob/main/docs/certificates.md
-    about: Setup and configuration instructions for SSL certificates and keys.
+  - name: 🔰 Quick Start & Setup Guide
+    url: https://github.com/stevene1919/vidaa/blob/main/docs/quick_start_beginners.md
+    about: 3-step setup instructions using 1-click UI upload (no manual certificate extraction).
   - name: 🔧 Troubleshooting & Diagnostics
     url: https://github.com/stevene1919/vidaa/blob/main/docs/troubleshooting.md
     about: Common connection diagnostics, port checks, and known limitations.
+  - name: 🔐 Advanced SSL Certificate Guide
+    url: https://github.com/stevene1919/vidaa/blob/main/docs/certificates.md
+    about: Advanced certificate architecture and manual /config/ssl/ setup reference.

@@ -7,7 +7,7 @@ body:
     attributes:
       label: "Scope Check"
       options:
-        - label: "This is a feature or enhancement request, NOT a support question, HACS setup problem, or SSL certificate assistance."
+        - label: "This is a feature or enhancement request, NOT a support question, HACS setup problem, or request for vendor APKs / private keys."
           required: true
   - type: textarea
     id: problem

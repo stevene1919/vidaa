@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         > [!CAUTION]
-        > **Out-of-Scope Notice:** Issues regarding **HACS / marketplace installation** or requests for **SSL certificate extraction / private keys** are out of scope for this repository and will be closed.
+        > **Out-of-Scope Notice:** Issues regarding **HACS / marketplace installation** or requests for **proprietary vendor APKs / private keys** are out of scope for this repository and will be closed.
 
         ### 🧪 Diagnostic Testing
         Before opening a bug report, running the built-in diagnostic tool against your TV's IP address can often pinpoint the exact issue (firmware compatibility, certificate error, or network block).
@@ -27,13 +27,13 @@ body:
       options:
         - label: "This issue is NOT related to HACS / marketplace setup, download errors, or GitHub token limits (refer to official HACS documentation)."
           required: true
-        - label: "This issue is NOT a request for SSL certificate files, certificate extraction assistance, or SSL debugging (review [docs/certificates.md](https://github.com/stevene1919/vidaa/blob/main/docs/certificates.md))."
+        - label: "This issue is NOT a request for proprietary vendor APKs, SSL certificate files, or private keys (see [docs/quick_start_beginners.md](https://github.com/stevene1919/vidaa/blob/main/docs/quick_start_beginners.md))."
           required: true
         - label: "The TV / projector is powered ON and connected to the same local network / subnet as Home Assistant."
           required: true
         - label: "The TV / projector is reachable from Home Assistant on port 36669 (TCP/TLS) and port 38400 (HTTP/TCP)."
           required: true
-        - label: "Client certificates or PKCS#12 bundles are valid, unencrypted, and placed in `/config/ssl/` per [docs/certificates.md](https://github.com/stevene1919/vidaa/blob/main/docs/certificates.md)."
+        - label: "Setup completed using the UI upload (APK / XAPK / P12 / PEM) or valid certificates in `/config/ssl/` per [docs/quick_start_beginners.md](https://github.com/stevene1919/vidaa/blob/main/docs/quick_start_beginners.md)."
           required: true
         - label: "I have reviewed [docs/troubleshooting.md](https://github.com/stevene1919/vidaa/blob/main/docs/troubleshooting.md) and restarted Home Assistant."
           required: true
@@ -43,7 +43,7 @@ body:
     attributes:
       label: "Integration Version"
       description: "Exact version installed (check in HACS → VIDAA Smart TV or manifest.json)."
-      placeholder: "e.g. v3.6.0"
+      placeholder: "e.g. v3.6.1"
     validations:
       required: true
 
@@ -87,11 +87,10 @@ body:
     id: cert_type
     attributes:
       label: "Certificate & Connection Setup"
-      description: "What certificates or connection setup are you using?"
+      description: "How are your certificates or connection configured?"
       options:
-        - "Auto-Detect / Default certificates in /config/ssl/"
-        - "Extracted PEM cert/key pair (remotenow_2018, vidaa_2024, etc.)"
-        - "PKCS#12 archive (.p12 / .pfx)"
+        - "1-Click UI Upload (APK / XAPK / P12 / PEM)"
+        - "Auto-Detect / Manual certificates in /config/ssl/"
         - "Legacy Plaintext MQTT (Port 56669, unencrypted)"
         - "Other / Custom"
     validations:

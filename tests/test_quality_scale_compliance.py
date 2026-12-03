@@ -409,3 +409,20 @@ def test_mapping_proxy_type_config_entry_compatibility(mock_client) -> None:
     conflict, reason = find_conflicting_entry([entry], ip_address="192.168.1.200")
     assert conflict is entry
     assert reason == "ip"
+
+    from custom_components.vidaa.repairs import _entry_id_for_issue, _entry_placeholders
+
+    entry.title = "Living Room TV"
+    mock_hass = MagicMock()
+    mock_hass.config_entries.async_get_entry.return_value = entry
+    assert _entry_placeholders(mock_hass, "mp_entry") == {
+        "name": "Living Room TV",
+        "ip_address": "192.168.1.200",
+    }
+    assert (
+        _entry_id_for_issue(
+            "certificate_missing_mp_entry",
+            MappingProxyType({"entry_id": "mp_entry"}),
+        )
+        == "mp_entry"
+    )

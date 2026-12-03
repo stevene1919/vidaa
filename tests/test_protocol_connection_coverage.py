@@ -296,7 +296,7 @@ def test_connection_sync_wrappers() -> None:
         patch("custom_components.vidaa.protocol.connection.asyncio.get_running_loop", side_effect=RuntimeError),
         patch(
             "custom_components.vidaa.protocol.connection.asyncio.run_coroutine_threadsafe",
-            return_value=MagicMock(result=MagicMock(return_value=True)),
+            side_effect=lambda coro, _loop: (coro.close(), MagicMock(result=MagicMock(return_value=True)))[1],
         ) as mock_rcts,
     ):
         assert client.ensure_connected() is True
@@ -590,3 +590,36 @@ async def test_auth_lifecycle_and_dispatcher_branches() -> None:
         f"{client.topics.mobile}platform_service/data/getdeviceinfo",
     ):
         dispatch_incoming_mqtt_message(client, suffix, "{bad-json")
+
+
+@pytest.mark.anyio
+async def test_publish_subscribe_propagate_cancellation_and_reconnect_cancels_query() -> None:
+    """async_publish/async_subscribe propagate CancelledError and _handle_connected cancels stale _query_task."""
+    client = _make_client("modern")
+    adapter = MagicMock()
+    adapter.closed = False
+
+    async def _cancelled(*_args, **_kwargs):
+        raise asyncio.CancelledError
+
+    adapter.async_publish = _cancelled
+    adapter.async_subscribe = _cancelled
+    client.mqtt_client = adapter
+
+    with pytest.raises(asyncio.CancelledError):
+        await client.async_publish("t", "p")
+    with pytest.raises(asyncio.CancelledError):
+        await client.async_subscribe("t")
+
+    client.mqtt_client = None
+    old_query = asyncio.create_task(asyncio.sleep(100))
+    client._query_task = old_query
+    with (
+        patch.object(client, "async_sync_clock", AsyncMock(return_value=0)),
+        patch.object(client, "async_query_initial_state", AsyncMock()),
+        patch.object(client._token_manager, "async_proactive_token_refresh", AsyncMock()),
+    ):
+        client._handle_connected(MagicMock(), standard=True)
+        await asyncio.sleep(0)
+        assert old_query.cancelled()
+        await client.async_disconnect()

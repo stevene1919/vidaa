@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections.abc import Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
@@ -170,15 +171,15 @@ def _entry_placeholders(hass: Any, entry_id: str | None) -> dict[str, str]:
     if entry_id and config_entries is not None and hasattr(config_entries, "async_get_entry"):
         entry = config_entries.async_get_entry(entry_id)
     data = getattr(entry, "data", None)
-    ip = str(data.get(CONF_IP_ADDRESS, "")) if isinstance(data, dict) else ""
+    ip = str(data.get(CONF_IP_ADDRESS, "")) if isinstance(data, Mapping) else ""
     title = getattr(entry, "title", None)
     name = str(title) if isinstance(title, str) and title else (ip or "VIDAA TV")
     return {"name": name, "ip_address": ip}
 
 
-def _entry_id_for_issue(issue_id: str, data: dict[str, Any] | None) -> str | None:
+def _entry_id_for_issue(issue_id: str, data: Mapping[str, Any] | None) -> str | None:
     """Return the config entry id a persistent issue belongs to."""
-    if isinstance(data, dict) and data.get("entry_id"):
+    if isinstance(data, Mapping) and data.get("entry_id"):
         return str(data["entry_id"])
     for prefix in ("auth_token_invalidated_", "certificate_missing_"):
         if issue_id.startswith(prefix):

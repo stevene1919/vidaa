@@ -678,3 +678,69 @@ async def test_auth_rejection_max_attempts_cancels_retry_and_dispatches_auth_fai
     assert client._token_manager.rejected_retry_task is None
 
     await client.async_disconnect()
+
+
+@pytest.mark.anyio
+async def test_auth_rejection_refresh_reconnects_without_self_cancelling():
+    """Token refresh spawned by async_handle_auth_rejection must not cancel itself before reconnecting."""
+    now = int(time.time())
+    client = VidaaClient(
+        ip="192.168.1.100",
+        client_id="cid",
+        username="u",
+        access_token="old_tok",
+        refresh_token="valid_ref",
+        refresh_token_time=now,
+        refresh_token_duration=30,
+    )
+    reconnected = False
+
+    async def _yielding_connect():
+        nonlocal reconnected
+        await asyncio.sleep(0)
+        reconnected = True
+
+    with (
+        patch.object(client, "async_sync_clock", AsyncMock(return_value=0)),
+        patch.object(client, "async_check_and_refresh_token", AsyncMock(return_value=True)),
+        patch.object(client, "async_connect_and_run", side_effect=_yielding_connect),
+    ):
+        await client._token_manager.async_handle_auth_rejection(5)
+        task = client._token_manager.auth_refresh_task
+        assert task is not None
+        await task
+
+    assert reconnected is True
+    assert client._token_manager.refreshing_token is False
+    assert client._token_manager.auth_refresh_task is None
+    await client.async_disconnect()
+
+
+@pytest.mark.anyio
+async def test_auth_rejection_refresh_failure_schedules_retry_without_self_cancelling():
+    """Failed token refresh spawned by async_handle_auth_rejection schedules retry without self-cancelling."""
+    now = int(time.time())
+    client = VidaaClient(
+        ip="192.168.1.100",
+        client_id="cid",
+        username="u",
+        access_token="old_tok",
+        refresh_token="valid_ref",
+        refresh_token_time=now,
+        refresh_token_duration=30,
+    )
+
+    with (
+        patch.object(client, "async_sync_clock", AsyncMock(return_value=0)),
+        patch.object(client, "async_check_and_refresh_token", AsyncMock(return_value=False)),
+    ):
+        await client._token_manager.async_handle_auth_rejection(5)
+        task = client._token_manager.auth_refresh_task
+        assert task is not None
+        await task
+
+    assert client._token_manager.rejected_retry_task is not None
+    assert not client._token_manager.rejected_retry_task.done()
+    assert client._token_manager.refreshing_token is False
+    assert client._token_manager.auth_refresh_task is None
+    await client.async_disconnect()

@@ -52,7 +52,6 @@ ignore = [
     "RUF002",   # ambiguous unicode characters in docstring
     "RUF003",   # ambiguous unicode characters in comment
     "ASYNC109", # async function definition with timeout parameter
-    "ASYNC240", # blocking os.path operations in async functions
     "S105",     # possible hardcoded password assigned to (CONF_PASSWORD = "password", etc.)
     "S106",     # possible hardcoded password assigned to argument
 ]
@@ -80,6 +79,7 @@ ignore = [
     "RET501",   # Explicit return None in test mocks
     "RET504",   # Unnecessary assignment before return in tests
     "ASYNC230", # blocking open in tests
+    "ASYNC240", # blocking Path/os.path checks in test assertions
 ]
 "custom_components/vidaa/protocol/crypto.py" = [
     "S324",     # MD5 required by VIDAA TV MQTT authentication protocol
@@ -108,8 +108,11 @@ ignore-words-list = "hass,vidaa,remotenow"
 python_version = "3.12"
 strict = true
 show_error_codes = true
-ignore_missing_imports = true
 warn_unreachable = true
+
+[[tool.mypy.overrides]]
+module = ["defusedxml.*", "getmac"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

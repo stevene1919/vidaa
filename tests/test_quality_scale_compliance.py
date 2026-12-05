@@ -318,12 +318,20 @@ def test_platinum_quality_scale_compliance() -> None:
     for rule in ("async-dependency", "inject-websession", "strict-typing"):
         assert rules[rule] == "done", f"Platinum rule {rule} is {rules.get(rule)!r}"
 
+    import tomllib
+
+    pyproject = tomllib.loads((INTEGRATION_DIR.parent.parent / "pyproject.toml").read_text(encoding="utf-8"))
+    assert "ASYNC240" not in pyproject["tool"]["ruff"]["lint"].get("ignore", [])
+    assert pyproject["tool"]["mypy"].get("ignore_missing_imports") is not True
+
     ha_runtime_files = [
         *(INTEGRATION_DIR.glob("*.py")),
         *(INTEGRATION_DIR / "flow").glob("*.py"),
         *(INTEGRATION_DIR / "media_player").glob("*.py"),
+        *(INTEGRATION_DIR / "protocol").glob("*.py"),
         *(INTEGRATION_DIR / "sensor").glob("*.py"),
         *(INTEGRATION_DIR / "services").glob("*.py"),
+        *(INTEGRATION_DIR / "triggers").glob("*.py"),
     ]
     for py_path in sorted(ha_runtime_files):
         tree = ast.parse(py_path.read_text(encoding="utf-8"))

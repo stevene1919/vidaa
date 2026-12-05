@@ -8,7 +8,6 @@ from typing import TYPE_CHECKING
 
 from homeassistant.components import persistent_notification
 from homeassistant.components.button import ButtonEntity
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
@@ -60,7 +59,7 @@ class VidaaForceReconnectButton(VidaaBaseButton):
 
     _attr_translation_key = "force_reconnect"
 
-    def __init__(self, client: VidaaClient, entry: ConfigEntry) -> None:
+    def __init__(self, client: VidaaClient, entry: VidaaConfigEntry) -> None:
         super().__init__(client, entry)
         self._attr_unique_id = f"{self._entry_id}_force_reconnect"
 
@@ -122,7 +121,7 @@ class VidaaSyncClockButton(VidaaBaseButton):
 
     _attr_translation_key = "sync_clock"
 
-    def __init__(self, client: VidaaClient, entry: ConfigEntry) -> None:
+    def __init__(self, client: VidaaClient, entry: VidaaConfigEntry) -> None:
         super().__init__(client, entry)
         self._attr_unique_id = f"{self._entry_id}_sync_clock"
 
@@ -150,7 +149,7 @@ class VidaaProbeCapabilitiesButton(VidaaBaseButton):
     _attr_translation_key = "probe_capabilities"
     _attr_entity_registry_enabled_default = False
 
-    def __init__(self, client: VidaaClient, entry: ConfigEntry) -> None:
+    def __init__(self, client: VidaaClient, entry: VidaaConfigEntry) -> None:
         super().__init__(client, entry)
         self._attr_unique_id = f"{self._entry_id}_probe_capabilities"
 
@@ -209,7 +208,7 @@ class VidaaTriggerReauthButton(VidaaBaseButton):
 
     _attr_translation_key = "trigger_reauth"
 
-    def __init__(self, client: VidaaClient, entry: ConfigEntry) -> None:
+    def __init__(self, client: VidaaClient, entry: VidaaConfigEntry) -> None:
         super().__init__(client, entry)
         self._attr_unique_id = f"{self._entry_id}_trigger_reauth"
 

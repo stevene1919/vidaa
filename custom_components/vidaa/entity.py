@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo
 from homeassistant.helpers.entity import Entity
+
+if TYPE_CHECKING:
+    from . import VidaaConfigEntry
 
 from .client import VidaaClient
 from .const import (
@@ -36,11 +38,11 @@ class VidaaEntity(Entity):
     def __init__(
         self,
         client: VidaaClient,
-        entry: ConfigEntry,
+        entry: VidaaConfigEntry,
     ) -> None:
         """Initialize the base entity."""
         self._client = client
-        self._entry: ConfigEntry = entry
+        self._entry: VidaaConfigEntry = entry
         self._entry_id = entry.entry_id
         self._mac = entry.data.get(CONF_MAC_ADDRESS)
         self._name = entry.title or DEFAULT_NAME

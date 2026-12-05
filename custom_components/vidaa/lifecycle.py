@@ -10,12 +10,10 @@ from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
 try:
-    from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers import device_registry as dr, entity_registry as er, issue_registry as ir
     from homeassistant.helpers.event import async_track_time_interval
 except ImportError:  # pragma: no cover - non-HA unit test fallback
-    ConfigEntry = Any  # type: ignore[misc,assignment]
     HomeAssistant = Any  # type: ignore[misc,assignment]
     dr = Any  # type: ignore[assignment]
     er = Any  # type: ignore[assignment]
@@ -36,6 +34,7 @@ from .const import (
 )
 
 if TYPE_CHECKING:
+    from . import VidaaConfigEntry
     from .client import VidaaClient
 
 _LOGGER = logging.getLogger(__name__)
@@ -53,7 +52,7 @@ __all__ = [
 ]
 
 
-async def async_ensure_entry_mac(hass: HomeAssistant, entry: ConfigEntry) -> str | None:
+async def async_ensure_entry_mac(hass: HomeAssistant, entry: VidaaConfigEntry) -> str | None:
     """Return the entry MAC address, resolving via ARP and persisting if missing."""
     data = entry.data
     mac = data.get(CONF_MAC_ADDRESS)
@@ -91,7 +90,7 @@ async def async_ensure_entry_mac(hass: HomeAssistant, entry: ConfigEntry) -> str
 
 async def async_resolve_entry_tls(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: VidaaConfigEntry,
     auth_profile: str,
     use_ssl: bool,
     *,
@@ -124,7 +123,7 @@ async def async_resolve_entry_tls(
 
 async def async_sync_certificate_repair_issue(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: VidaaConfigEntry,
     client: VidaaClient,
     *,
     use_ssl: bool,
@@ -173,7 +172,7 @@ def _remove_legacy_entity_if_present(entity_reg: Any, platform: str, unique_id: 
 
 def prune_retired_entities(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: VidaaConfigEntry,
     *,
     enable_picture_controls: bool,
 ) -> None:
@@ -193,7 +192,7 @@ def prune_retired_entities(
 
 def register_clock_sync_hooks(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: VidaaConfigEntry,
     client: VidaaClient,
     *,
     track_time_interval: Any = None,
@@ -227,7 +226,7 @@ def register_clock_sync_hooks(
     entry.async_on_unload(lambda: client.unregister_state_callback(_on_state_change))
 
 
-def register_device_info_enrichment(hass: HomeAssistant, entry: ConfigEntry, client: VidaaClient) -> None:
+def register_device_info_enrichment(hass: HomeAssistant, entry: VidaaConfigEntry, client: VidaaClient) -> None:
     """Attach live MQTT device registry and dual-MAC config entry enrichment callback."""
 
     def _on_device_info_update(_data: dict[str, Any]) -> None:

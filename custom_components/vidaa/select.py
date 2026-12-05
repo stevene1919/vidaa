@@ -6,7 +6,6 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.select import SelectEntity
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
@@ -47,7 +46,7 @@ class VidaaPictureModeSelect(VidaaEntity, SelectEntity):
     def __init__(
         self,
         client: VidaaClient,
-        entry: ConfigEntry,
+        entry: VidaaConfigEntry,
     ) -> None:
         super().__init__(client=client, entry=entry)
         self._attr_unique_id = f"{self._entry_id}_picture_mode"
@@ -116,7 +115,7 @@ class VidaaSoundModeSelect(VidaaEntity, SelectEntity):
     def __init__(
         self,
         client: VidaaClient,
-        entry: ConfigEntry,
+        entry: VidaaConfigEntry,
     ) -> None:
         super().__init__(client=client, entry=entry)
         self._attr_unique_id = f"{self._entry_id}_sound_mode"

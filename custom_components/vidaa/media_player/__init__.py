@@ -13,7 +13,6 @@ from homeassistant.components.media_player import (
     MediaPlayerState,
     MediaType,
 )
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
@@ -73,7 +72,7 @@ class VidaaMediaPlayer(
     def __init__(
         self,
         client: VidaaClient,
-        entry: ConfigEntry,
+        entry: VidaaConfigEntry,
     ) -> None:
         """Initialize the media player entity."""
         super().__init__(client=client, entry=entry)

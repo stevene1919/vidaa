@@ -6,7 +6,6 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.number import NumberEntity, NumberMode
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
@@ -40,7 +39,7 @@ class VidaaBaseNumber(VidaaEntity, NumberEntity):
     def __init__(
         self,
         client: VidaaClient,
-        entry: ConfigEntry,
+        entry: VidaaConfigEntry,
     ) -> None:
         super().__init__(client=client, entry=entry)
         self._value = 50.0
@@ -79,7 +78,7 @@ class VidaaBacklightNumber(VidaaBaseNumber):
     def __init__(
         self,
         client: VidaaClient,
-        entry: ConfigEntry,
+        entry: VidaaConfigEntry,
     ) -> None:
         super().__init__(client=client, entry=entry)
         self._attr_unique_id = f"{self._entry_id}_backlight"
@@ -122,7 +121,7 @@ class VidaaBrightnessNumber(VidaaBaseNumber):
     def __init__(
         self,
         client: VidaaClient,
-        entry: ConfigEntry,
+        entry: VidaaConfigEntry,
     ) -> None:
         super().__init__(client=client, entry=entry)
         self._attr_unique_id = f"{self._entry_id}_brightness"
@@ -165,7 +164,7 @@ class VidaaContrastNumber(VidaaBaseNumber):
     def __init__(
         self,
         client: VidaaClient,
-        entry: ConfigEntry,
+        entry: VidaaConfigEntry,
     ) -> None:
         super().__init__(client=client, entry=entry)
         self._attr_unique_id = f"{self._entry_id}_contrast"

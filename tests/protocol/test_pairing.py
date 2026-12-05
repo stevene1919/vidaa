@@ -443,3 +443,81 @@ async def test_reauth_probe_failure_shows_cannot_connect(monkeypatch, no_network
     assert result["type"] == "form"
     assert result["step_id"] == "reauth_confirm"
     assert result["errors"]["base"] == "cannot_connect"
+
+
+@pytest.mark.anyio
+async def test_dynamic_pin_submit_captures_early_tokenissuance_before_gettoken():
+    """TVs that push tokenissuance immediately on PIN acceptance must resolve without gettoken."""
+    from custom_components.vidaa.protocol.dispatcher import dispatch_incoming_mqtt_message
+
+    client = VidaaClient(ip="192.168.1.100", mac="e8:51:77:aa:bb:cc", auth_profile="modern")
+    client.client_id = "e8:51:77:aa:bb:cc$his$test"
+    client.update_topic_paths()
+
+    published: list[str] = []
+    mqtt = MagicMock()
+    mqtt.closed = False
+
+    def _fake_publish(topic, payload=None):
+        published.append(topic)
+        if topic == f"{client.topics.ui}actions/authenticationcode":
+            dispatch_incoming_mqtt_message(
+                client,
+                f"{client.topics.mobile}ui_service/data/authenticationcode",
+                '{"result": 1}',
+            )
+            dispatch_incoming_mqtt_message(
+                client,
+                f"{client.topics.mobile}platform_service/data/tokenissuance",
+                json.dumps(
+                    {
+                        "accesstoken": "early_access",
+                        "refreshtoken": "early_refresh",
+                        "accesstoken_duration_day": 2,
+                        "refreshtoken_duration_day": 30,
+                    }
+                ),
+            )
+        return (0, 1)
+
+    mqtt.async_publish = AsyncMock(side_effect=_fake_publish)
+    client.mqtt_client = mqtt
+
+    token_data = await async_submit_pin_code(client, "1234")
+
+    assert token_data["accesstoken"] == "early_access"
+    assert client.access_token == "early_access"
+    assert client.refresh_token == "early_refresh"
+    assert f"{client.topics.ui}actions/authenticationcodeclose" in published
+    assert f"{client.topics.platform}data/gettoken" not in published
+    assert client._token_future is None
+
+
+@pytest.mark.anyio
+async def test_dynamic_pin_submit_clears_token_future_on_pin_rejection():
+    """Rejected PIN must clean up _token_future."""
+    from custom_components.vidaa.protocol.dispatcher import dispatch_incoming_mqtt_message
+
+    client = VidaaClient(ip="192.168.1.100", mac="e8:51:77:aa:bb:cc", auth_profile="modern")
+    client.client_id = "e8:51:77:aa:bb:cc$his$test"
+    client.update_topic_paths()
+
+    mqtt = MagicMock()
+    mqtt.closed = False
+
+    def _fake_publish(topic, payload=None):
+        if topic == f"{client.topics.ui}actions/authenticationcode":
+            dispatch_incoming_mqtt_message(
+                client,
+                f"{client.topics.mobile}ui_service/data/authenticationcode",
+                '{"result": 0}',
+            )
+        return (0, 1)
+
+    mqtt.async_publish = AsyncMock(side_effect=_fake_publish)
+    client.mqtt_client = mqtt
+
+    with pytest.raises(Exception, match="Incorrect PIN code"):
+        await async_submit_pin_code(client, "9999")
+
+    assert client._token_future is None

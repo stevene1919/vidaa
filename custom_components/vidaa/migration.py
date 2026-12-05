@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import logging
 import os
 from collections.abc import Mapping
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from . import VidaaConfigEntry
 
 try:
-    from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers import (
         device_registry as dr,
@@ -17,7 +20,6 @@ try:
         issue_registry as ir,
     )
 except ImportError:  # pragma: no cover - non-HA unit test fallback
-    ConfigEntry = Any  # type: ignore[misc,assignment]
     HomeAssistant = Any  # type: ignore[misc,assignment]
     dr = Any  # type: ignore[assignment]
     er = Any  # type: ignore[assignment]
@@ -39,7 +41,7 @@ __all__ = [
 ]
 
 
-async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_migrate_entry(hass: HomeAssistant, entry: VidaaConfigEntry) -> bool:
     """Migrate old entry to new configuration version."""
     _LOGGER.debug(
         "Migrating config entry '%s' from version %s.%s",
@@ -141,7 +143,7 @@ async def _async_check_and_manage_legacy_repair(hass: HomeAssistant) -> None:
                 res = hass.async_add_executor_job(os.path.isdir, legacy_dir)
                 is_dir = await res if inspect.isawaitable(res) else res
             else:
-                is_dir = os.path.isdir(legacy_dir)
+                is_dir = await asyncio.to_thread(os.path.isdir, legacy_dir)
             if is_dir:
                 _LOGGER.warning(
                     "Legacy integration directory '%s' detected alongside '%s'. "

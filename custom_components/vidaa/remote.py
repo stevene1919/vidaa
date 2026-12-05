@@ -8,7 +8,6 @@ from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.remote import RemoteEntity, RemoteEntityFeature
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -54,7 +53,7 @@ class VidaaRemote(VidaaEntity, RemoteEntity):
     def __init__(
         self,
         client: VidaaClient,
-        entry: ConfigEntry,
+        entry: VidaaConfigEntry,
     ) -> None:
         super().__init__(client=client, entry=entry)
         self._attr_unique_id = f"{self._entry_id}_remote"

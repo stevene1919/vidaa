@@ -5,7 +5,6 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -81,7 +80,7 @@ async def async_setup_entry(
 class VidaaMqttTrackingSensor(VidaaBaseSensor):
     """Base class for sensors tracking live MQTT state and connection events."""
 
-    def __init__(self, client: VidaaClient, entry: ConfigEntry, default_on: str, default_off: str = "Off") -> None:
+    def __init__(self, client: VidaaClient, entry: VidaaConfigEntry, default_on: str, default_off: str = "Off") -> None:
         super().__init__(client, entry)
         self._default_on = default_on
         self._default_off = default_off
@@ -157,7 +156,7 @@ class VidaaActiveAppSensor(VidaaMqttTrackingSensor):
 
     _attr_translation_key = "active_app"
 
-    def __init__(self, client: VidaaClient, entry: ConfigEntry) -> None:
+    def __init__(self, client: VidaaClient, entry: VidaaConfigEntry) -> None:
         super().__init__(client, entry, default_on="Standby", default_off="Off")
         self._attr_unique_id = f"{self._entry_id}_active_app"
         self._app_dict: dict[str, str] = {}
@@ -300,7 +299,7 @@ class VidaaActiveSourceSensor(VidaaMqttTrackingSensor):
 
     _attr_translation_key = "active_source"
 
-    def __init__(self, client: VidaaClient, entry: ConfigEntry) -> None:
+    def __init__(self, client: VidaaClient, entry: VidaaConfigEntry) -> None:
         super().__init__(client, entry, default_on="Standby", default_off="Off")
         self._attr_unique_id = f"{self._entry_id}_active_source"
         self._available_sources: list[str] = []

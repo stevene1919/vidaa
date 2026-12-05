@@ -8,7 +8,6 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory, UnitOfTime
 
 from ..const import (
@@ -25,6 +24,7 @@ from ..entity import VidaaEntity
 from ..tv.fingerprint import format_drift_human
 
 if TYPE_CHECKING:
+    from .. import VidaaConfigEntry
     from ..client import VidaaClient
 
 _LOGGER = logging.getLogger(__name__)
@@ -45,7 +45,7 @@ class VidaaSessionStatusSensor(VidaaBaseSensor):
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
-    def __init__(self, client: VidaaClient, entry: ConfigEntry) -> None:
+    def __init__(self, client: VidaaClient, entry: VidaaConfigEntry) -> None:
         super().__init__(client, entry)
         self._attr_options = ["active", "standby", "reauth_required"]
         self._attr_unique_id = f"{self._entry_id}_session_status"
@@ -148,7 +148,7 @@ class VidaaReportedNameSensor(VidaaBaseSensor):
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_entity_registry_enabled_default = False
 
-    def __init__(self, client: VidaaClient, entry: ConfigEntry) -> None:
+    def __init__(self, client: VidaaClient, entry: VidaaConfigEntry) -> None:
         super().__init__(client, entry)
         self._attr_unique_id = f"{self._entry_id}_reported_name"
         self._update_value()
@@ -221,7 +221,7 @@ class VidaaClockDriftSensor(VidaaBaseSensor):
     _attr_device_class = SensorDeviceClass.DURATION
     _attr_entity_registry_enabled_default = False
 
-    def __init__(self, client: VidaaClient, entry: ConfigEntry) -> None:
+    def __init__(self, client: VidaaClient, entry: VidaaConfigEntry) -> None:
         super().__init__(client, entry)
         self._attr_unique_id = f"{self._entry_id}_clock_drift"
         self._update_state()

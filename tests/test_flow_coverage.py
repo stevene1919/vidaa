@@ -141,7 +141,7 @@ async def test_certs_flow_branches_upload_and_manual_certs(tmp_path: Path) -> No
     res_empty = await flow.async_step_upload(user_input={})
     assert res_empty["errors"]["base"] == "invalid_cert_archive"
 
-    # Generic connect failure after upload triggers cleanup and cannot_connect
+    # Generic connect failure after upload preserves valid certs and reports cannot_connect
     tmp_crt = tmp_path / ".storage" / "vidaa" / "certs" / "hisense.crt"
     tmp_key = tmp_path / ".storage" / "vidaa" / "certs" / "hisense.key"
     tmp_crt.parent.mkdir(parents=True, exist_ok=True)
@@ -156,7 +156,7 @@ async def test_certs_flow_branches_upload_and_manual_certs(tmp_path: Path) -> No
     ):
         res_fail = await flow.async_step_upload(user_input={"cert_file": "id1"})
     assert res_fail["errors"]["base"] == "cannot_connect"
-    assert not tmp_crt.exists()
+    assert tmp_crt.exists()
 
     # async_step_certs: p12 failure, missing certfile, missing keyfile, invalid_ssl_cert, SSLError, Exception
     with (

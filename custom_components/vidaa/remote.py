@@ -197,7 +197,8 @@ class VidaaRemote(VidaaEntity, RemoteEntity):
 
     async def async_send_command(self, command: Iterable[str], **kwargs: Any) -> None:
         """Send a list of commands to the TV."""
-        has_power_key = any(str(c).strip().lower() in POWER_KEYS for c in command)
+        commands = list(command)
+        has_power_key = any(str(c).strip().lower() in POWER_KEYS for c in commands)
         check_client_command_readiness(self._client, require_on=not has_power_key)
         try:
             default_delay = float(self._options.get(CONF_KEY_DELAY, DEFAULT_KEY_DELAY))
@@ -230,7 +231,7 @@ class VidaaRemote(VidaaEntity, RemoteEntity):
             hold_secs = 0.0
 
         for _ in range(num_repeats):
-            for single_cmd in command:
+            for single_cmd in commands:
                 if hold_secs and hold_secs > 0:
                     cmd_lower = single_cmd.strip().lower()
                     if cmd_lower in ("ok", "enter", "select", "key_ok"):

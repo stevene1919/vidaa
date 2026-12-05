@@ -453,3 +453,21 @@ async def test_remote_turn_on_delegates_to_pluggable_action_and_selects_activity
     assert action_ran == [True]
     mock_client.async_turn_on.assert_not_awaited()
     mock_sel.assert_awaited_once()
+
+
+@pytest.mark.anyio
+async def test_remote_send_command_accepts_generator_with_repeats(mock_client, mock_entry):
+    """Generators passed to async_send_command are materialized so power checks and repeats do not exhaust them."""
+    rem = VidaaRemote(client=mock_client, entry=mock_entry)
+    mock_client.connected = True
+    mock_client.is_on = True
+    mock_client.async_send_command = AsyncMock(return_value=True)
+
+    await rem.async_send_command((c for c in ("KEY_UP", "KEY_DOWN")), num_repeats=2, delay_secs=0)
+
+    assert [call.args[0] for call in mock_client.async_send_command.await_args_list] == [
+        "KEY_UP",
+        "KEY_DOWN",
+        "KEY_UP",
+        "KEY_DOWN",
+    ]

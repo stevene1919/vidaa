@@ -68,10 +68,18 @@ class UserFlowMixin(_FlowAttrBase):
         if details.get("manufacturer"):
             self.manufacturer = details["manufacturer"]
         discovered_brand = details.get("brand")
+        is_auto_brand = getattr(self, "brand_profile", DEFAULT_BRAND_OPTION) == DEFAULT_BRAND_OPTION
         if discovered_brand:
-            if self.brand == DEFAULT_BRAND or discovered_brand != DEFAULT_BRAND:
+            if self.brand in (DEFAULT_BRAND, DEFAULT_BRAND_OPTION) or (
+                is_auto_brand and discovered_brand != DEFAULT_BRAND
+            ):
                 self.brand = discovered_brand
-        elif self.client and self.client.brand and self.client.brand != DEFAULT_BRAND:
+        elif (
+            self.client
+            and self.client.brand
+            and self.client.brand != DEFAULT_BRAND
+            and self.brand in (DEFAULT_BRAND, DEFAULT_BRAND_OPTION)
+        ):
             self.brand = self.client.brand
         if details.get("sw_version"):
             self.sw_version = details["sw_version"]
@@ -209,6 +217,7 @@ class UserFlowMixin(_FlowAttrBase):
             self.ip_address = data[CONF_IP_ADDRESS]
             self.auth_profile = data.get(CONF_AUTH_PROFILE, DEFAULT_AUTH_PROFILE)
             if CONF_BRAND in data:
+                self.brand_profile = data[CONF_BRAND]
                 self.brand = data[CONF_BRAND]
                 if self.brand in BRAND_MAP:
                     self.manufacturer = BRAND_MAP[self.brand]

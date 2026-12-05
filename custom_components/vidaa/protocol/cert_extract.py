@@ -45,6 +45,24 @@ __all__ = [
 ]
 
 
+def _write_file_atomic(target_path: Path | str, data: bytes, mode: int = 0o644) -> None:
+    """Write ``data`` to a temporary file with restrictive permissions and replace atomically."""
+    target = Path(target_path)
+    fd, tmp_name = tempfile.mkstemp(dir=str(target.parent), prefix=f".{target.name}.", suffix=".tmp")
+    tmp_path = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(data)
+        if mode != 0o600:
+            with contextlib.suppress(OSError):
+                os.chmod(tmp_path, mode)
+        os.replace(tmp_path, target)
+    except Exception:
+        with contextlib.suppress(OSError):
+            tmp_path.unlink()
+        raise
+
+
 def extract_pkcs12_to_pem(
     p12_path: str,
     password: bytes | str | None = None,
@@ -131,21 +149,16 @@ def extract_pkcs12_to_pem(
     out_key_path = os.path.join(out_dir, f"{base_name}_key.pem")
 
     try:
-        with open(out_cert_path, "wb") as f_cert:
-            f_cert.write(certificate.public_bytes(serialization.Encoding.PEM))
-
-        with open(out_key_path, "wb") as f_key:
-            f_key.write(
-                private_key.private_bytes(
-                    encoding=serialization.Encoding.PEM,
-                    format=serialization.PrivateFormat.TraditionalOpenSSL,
-                    encryption_algorithm=serialization.NoEncryption(),
-                )
-            )
-
-        with contextlib.suppress(OSError):
-            os.chmod(out_key_path, 0o600)
-
+        _write_file_atomic(out_cert_path, certificate.public_bytes(serialization.Encoding.PEM), mode=0o644)
+        _write_file_atomic(
+            out_key_path,
+            private_key.private_bytes(
+                encoding=serialization.Encoding.PEM,
+                format=serialization.PrivateFormat.TraditionalOpenSSL,
+                encryption_algorithm=serialization.NoEncryption(),
+            ),
+            mode=0o600,
+        )
         return out_cert_path, out_key_path
     except Exception as ex:
         _LOGGER.warning("Failed saving extracted PEM certificates to '%s': %s", out_dir, ex)
@@ -342,16 +355,15 @@ def extract_and_install_certs(
     crt_path = dest / "hisense.crt"
     key_path = dest / "hisense.key"
 
-    crt_path.write_bytes(certificate.public_bytes(serialization.Encoding.PEM))
-    key_path.write_bytes(
+    _write_file_atomic(crt_path, certificate.public_bytes(serialization.Encoding.PEM), mode=0o644)
+    _write_file_atomic(
+        key_path,
         private_key.private_bytes(
             encoding=serialization.Encoding.PEM,
             format=serialization.PrivateFormat.TraditionalOpenSSL,
             encryption_algorithm=serialization.NoEncryption(),
-        )
+        ),
+        mode=0o600,
     )
-
-    with contextlib.suppress(OSError):
-        key_path.chmod(0o600)
 
     return str(crt_path), str(key_path)

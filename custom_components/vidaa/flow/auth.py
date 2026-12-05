@@ -23,6 +23,7 @@ from ..const import (
     CONF_USE_SSL,
     DEFAULT_AUTH_PROFILE,
     DEFAULT_BRAND,
+    DEFAULT_BRAND_OPTION,
     DEFAULT_USE_SSL,
 )
 from ..protocol.pairing import PairingStatusError, async_probe_pairing_challenge
@@ -147,7 +148,7 @@ class AuthFlowMixin(_FlowAttrBase):
                     self.client
                     and self.client.brand
                     and self.client.brand != DEFAULT_BRAND
-                    and self.brand == DEFAULT_BRAND
+                    and self.brand in (DEFAULT_BRAND, DEFAULT_BRAND_OPTION)
                 ):
                     self.brand = self.client.brand
                 return await self.async_step_options()

@@ -34,6 +34,7 @@ from ..const import (
     CONF_MANUAL_PATHS,
     CONF_USE_SSL,
     DEFAULT_BRAND,
+    DEFAULT_BRAND_OPTION,
     DEFAULT_USE_SSL,
 )
 from ..protocol import (
@@ -54,33 +55,58 @@ from .isolation import cert_path_in_use_by_other_entries
 _LOGGER = logging.getLogger(__name__)
 
 
+def _unlink_cert_paths(paths: list[Path]) -> None:
+    """Remove installed certificate files off the event loop."""
+    for path in paths:
+        if path.is_file():
+            with contextlib.suppress(OSError):
+                path.unlink()
+
+
 class CertsFlowMixin(_FlowAttrBase):
     """Mixin for SSL certificate selection and validation in config flows."""
 
-    def _cleanup_installed_certs(self) -> None:
-        """Removes installed certificates from storage if client auth fails after upload."""
+    def _apply_brand_hint(self, brand_hint: str | None) -> None:
+        """Apply an inferred OEM brand hint when brand is still auto or default."""
+        if brand_hint and getattr(self, "brand", DEFAULT_BRAND) in (DEFAULT_BRAND, DEFAULT_BRAND_OPTION):
+            self.brand = brand_hint
+            if brand_hint in BRAND_MAP:
+                self.manufacturer = BRAND_MAP[brand_hint]
+
+    def _collect_removable_cert_paths(self) -> list[Path]:
+        """Collect unused .storage/vidaa certificate paths and clear flow cert state."""
         reauth_entry = getattr(self, "_reauth_entry", None)
         entry_id = reauth_entry.entry_id if reauth_entry is not None else None
         candidates = getattr(self, "_uploaded_cert_paths", None) or (
             getattr(self, "certfile", None),
             getattr(self, "keyfile", None),
         )
+        removable: list[Path] = []
         for path_str in candidates:
             if path_str:
                 path = Path(path_str)
                 if (
                     ".storage" in path.parts
                     and "vidaa" in path.parts
-                    and path.is_file()
                     and not cert_path_in_use_by_other_entries(
                         getattr(self, "hass", None), path_str, exclude_entry_id=entry_id
                     )
                 ):
-                    with contextlib.suppress(OSError):
-                        path.unlink()
+                    removable.append(path)
         self._uploaded_cert_paths = None
         self.certfile = None
         self.keyfile = None
+        return removable
+
+    def _cleanup_installed_certs(self) -> None:
+        """Removes installed certificates from storage if client auth fails after upload."""
+        _unlink_cert_paths(self._collect_removable_cert_paths())
+
+    async def _async_cleanup_installed_certs(self) -> None:
+        """Remove unused installed certificates from storage off the event loop."""
+        paths = self._collect_removable_cert_paths()
+        if paths:
+            await self._run_executor(_unlink_cert_paths, paths)
 
     async def _run_executor(self, func: Any, *args: Any) -> Any:
         """Run a function in the executor, handling both live HA and MagicMock."""
@@ -105,11 +131,7 @@ class CertsFlowMixin(_FlowAttrBase):
             self.certfile = cert
             self.keyfile = key
             self.use_ssl = use_ssl
-            brand_hint = detect_brand_from_cert_paths(cert, key)
-            if brand_hint and getattr(self, "brand", DEFAULT_BRAND) == DEFAULT_BRAND:
-                self.brand = brand_hint
-                if brand_hint in BRAND_MAP:
-                    self.manufacturer = BRAND_MAP[brand_hint]
+            self._apply_brand_hint(detect_brand_from_cert_paths(cert, key))
             return True
         return False
 
@@ -121,11 +143,7 @@ class CertsFlowMixin(_FlowAttrBase):
             self.certfile = cert
             self.keyfile = key
             self.use_ssl = use_ssl
-            brand_hint = detect_brand_from_cert_paths(cert, key)
-            if brand_hint and getattr(self, "brand", DEFAULT_BRAND) == DEFAULT_BRAND:
-                self.brand = brand_hint
-                if brand_hint in BRAND_MAP:
-                    self.manufacturer = BRAND_MAP[brand_hint]
+            self._apply_brand_hint(detect_brand_from_cert_paths(cert, key))
             return True
         return False
 
@@ -160,11 +178,7 @@ class CertsFlowMixin(_FlowAttrBase):
                     errors["base"] = ex.error_key
 
             if not errors:
-                brand_hint = upload_hint or detect_brand_from_cert_paths(self.certfile, self.keyfile)
-                if brand_hint and getattr(self, "brand", DEFAULT_BRAND) == DEFAULT_BRAND:
-                    self.brand = brand_hint
-                    if brand_hint in BRAND_MAP:
-                        self.manufacturer = BRAND_MAP[brand_hint]
+                self._apply_brand_hint(upload_hint or detect_brand_from_cert_paths(self.certfile, self.keyfile))
                 try:
                     return await self._async_init_client_and_auth(
                         is_reauth=self._reauth_entry is not None,
@@ -174,11 +188,10 @@ class CertsFlowMixin(_FlowAttrBase):
                     raise
                 except ssl.SSLError as e:
                     _LOGGER.warning("[%s] SSL handshake failed after cert upload: %s", self.ip_address, e)
-                    self._cleanup_installed_certs()
+                    await self._async_cleanup_installed_certs()
                     errors["base"] = "invalid_ssl_cert"
                 except Exception as e:
                     _LOGGER.warning("[%s] Failed to connect after cert upload: %s", self.ip_address, e)
-                    self._cleanup_installed_certs()
                     errors["base"] = "cannot_connect"
 
         upload_schema = vol.Schema(
@@ -243,11 +256,7 @@ class CertsFlowMixin(_FlowAttrBase):
                             errors["base"] = "invalid_ssl_cert"
 
             if not errors:
-                brand_hint = detect_brand_from_cert_paths(self.certfile, self.keyfile)
-                if brand_hint and getattr(self, "brand", DEFAULT_BRAND) == DEFAULT_BRAND:
-                    self.brand = brand_hint
-                    if brand_hint in BRAND_MAP:
-                        self.manufacturer = BRAND_MAP[brand_hint]
+                self._apply_brand_hint(detect_brand_from_cert_paths(self.certfile, self.keyfile))
                 try:
                     return await self._async_init_client_and_auth(
                         is_reauth=self._reauth_entry is not None,

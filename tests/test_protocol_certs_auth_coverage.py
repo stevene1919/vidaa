@@ -144,7 +144,7 @@ def test_certs_validation_and_extraction_branches(tmp_path) -> None:
     # Write failure saving PEMs
     fresh_p12 = tmp_path / "fresh.p12"
     fresh_p12.write_bytes(p12_bytes)
-    with patch("builtins.open", side_effect=[MagicMock(), OSError("disk full")]):
+    with patch("custom_components.vidaa.protocol.cert_extract._write_file_atomic", side_effect=OSError("disk full")):
         assert extract_pkcs12_to_pem(str(fresh_p12), password=b"custompass", dest_dir=str(tmp_path / "wfail")) is None
 
     # _extract_p12_bytes_from_archive branches
@@ -412,3 +412,47 @@ def test_validate_ssl_certs_mismatched_key_algorithms(tmp_path) -> None:
     assert valid is False
     assert reason is not None
     assert "does not match RSA private key" in reason
+
+
+def test_extract_and_install_certs_atomic_key_permissions(tmp_path) -> None:
+    """Private key is written atomically with 0o600 mode and no leftover temp files."""
+    import stat
+    from pathlib import Path
+
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from cryptography.x509.oid import NameOID
+
+    from custom_components.vidaa.protocol.cert_extract import extract_and_install_certs
+
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    subject = issuer = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "vidaa-atomic-test")])
+    now = datetime.datetime.now(datetime.UTC)
+    cert = (
+        x509.CertificateBuilder()
+        .subject_name(subject)
+        .issuer_name(issuer)
+        .public_key(key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now - datetime.timedelta(days=1))
+        .not_valid_after(now + datetime.timedelta(days=1))
+        .sign(key, hashes.SHA256())
+    )
+    bundle = tmp_path / "bundle.pem"
+    bundle.write_bytes(
+        cert.public_bytes(serialization.Encoding.PEM)
+        + b"\n"
+        + key.private_bytes(
+            serialization.Encoding.PEM,
+            serialization.PrivateFormat.TraditionalOpenSSL,
+            serialization.NoEncryption(),
+        )
+    )
+
+    dest = tmp_path / "certs_out"
+    out_crt, out_key = extract_and_install_certs(bundle, dest)
+    assert Path(out_crt).exists()
+    assert Path(out_key).exists()
+    assert stat.S_IMODE(Path(out_key).stat().st_mode) == 0o600
+    assert not list(dest.glob("*.tmp"))

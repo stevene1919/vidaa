@@ -169,7 +169,7 @@ class ArtworkReachabilityTracker:
                 _LOGGER.info(
                     "App artwork CDN unreachable (%s: %s); falling back to Material Design Icons",
                     url,
-                    err,
+                    str(err) or type(err).__name__,
                 )
         finally:
             self._last_probe = time.monotonic()

@@ -35,7 +35,9 @@ def test_media_player_device_info(mock_client, mock_entry):
     assert ("mac", "e8:51:77:aa:bb:cc") in dev_info["connections"]
 
     # When secondary MAC is configured or client discovers ethernet MAC, both appear in connections
-    mock_entry.data["secondary_mac_address"] = "e4:3b:c9:aa:bb:cc"
+    from types import MappingProxyType
+
+    mock_entry.data = MappingProxyType({**mock_entry.data, "secondary_mac_address": "e4:3b:c9:aa:bb:cc"})
     dev_info_dual = mp.device_info
     assert ("mac", "e8:51:77:aa:bb:cc") in dev_info_dual["connections"]
     assert ("mac", "e4:3b:c9:aa:bb:cc") in dev_info_dual["connections"]

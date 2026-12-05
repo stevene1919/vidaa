@@ -102,11 +102,14 @@ def test_check_and_refresh_token_network_error_resilience():
         refresh_token_duration=30,
     )
 
-    with patch("paho.mqtt.client.Client") as mock_mqtt:
-        mock_instance = MagicMock()
-        mock_instance.connect.side_effect = OSError("Connection refused / unreachable host")
-        mock_mqtt.return_value = mock_instance
+    fake_cm = MagicMock()
+    fake_cm.__aenter__ = AsyncMock(side_effect=OSError("Connection refused / unreachable host"))
+    fake_cm.__aexit__ = AsyncMock(return_value=False)
 
+    with (
+        patch.object(client, "async_sync_clock", AsyncMock(return_value=None)),
+        patch("aiomqtt.Client", return_value=fake_cm),
+    ):
         # Should catch error and return False
         refreshed = client.check_and_refresh_token(force=True)
         assert refreshed is False
@@ -206,7 +209,7 @@ def test_proactive_token_refresh_triggers_within_12_hours():
         refresh_token_duration=30,
     )
 
-    client.PROACTIVE_REFRESH_SETTLE_SECONDS = 0
+    client._token_manager.PROACTIVE_REFRESH_SETTLE_SECONDS = 0
     client.state = "on"  # TV awake: gettoken is answered
 
     with patch.object(client, "refresh_tokens") as mock_refresh:
@@ -227,7 +230,7 @@ def test_proactive_token_refresh_deferred_in_standby():
         refresh_token_duration=30,
         refresh_in_standby=False,
     )
-    client.PROACTIVE_REFRESH_SETTLE_SECONDS = 0
+    client._token_manager.PROACTIVE_REFRESH_SETTLE_SECONDS = 0
     client.state = "off"  # retained fake_sleep_0 received
 
     with patch.object(client, "refresh_tokens") as mock_refresh:
@@ -248,7 +251,7 @@ def _standby_client(access_age_hours: float, refresh_in_standby: bool) -> VidaaC
         refresh_token_duration=30,
         refresh_in_standby=refresh_in_standby,
     )
-    client.PROACTIVE_REFRESH_SETTLE_SECONDS = 0
+    client._token_manager.PROACTIVE_REFRESH_SETTLE_SECONDS = 0
     client.state = "off"  # retained fake_sleep_0 received
     client.connected = True
     return client

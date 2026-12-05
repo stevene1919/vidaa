@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from types import MappingProxyType
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -40,20 +41,6 @@ def mock_mqtt_message():
     return _create
 
 
-@pytest.fixture
-def mock_paho_client(monkeypatch):
-    """Mocks paho.mqtt.client.Client with simulated broker responses."""
-    mock_client_instance = MagicMock()
-    mock_client_instance.connect_async.return_value = 0
-    mock_client_instance.disconnect.return_value = 0
-    mock_client_instance.publish.return_value = (0, 1)
-    mock_client_instance.subscribe.return_value = (0, 1)
-
-    mock_client_class = MagicMock(return_value=mock_client_instance)
-    monkeypatch.setattr("paho.mqtt.client.Client", mock_client_class)
-    return mock_client_instance
-
-
 @pytest.fixture(autouse=True)
 def isolate_host_network_environment(monkeypatch):
     """Ensures test suite does not query real host ARP tables or network devices by default."""
@@ -82,15 +69,17 @@ def mock_entry(mock_client):
     entry = MagicMock(spec=ConfigEntry)
     entry.entry_id = "test_entry_id"
     entry.title = "Living Room TV"
-    entry.data = {
-        "ip_address": "192.168.1.100",
-        "mac_address": "e8:51:77:aa:bb:cc",
-        "auth_profile": "modern",
-        "model": "65U7G",
-        "manufacturer": "Hisense",
-        "sw_version": "V1.0",
-    }
-    entry.options = {"enable_remote": True, "enable_wol": True}
+    entry.data = MappingProxyType(
+        {
+            "ip_address": "192.168.1.100",
+            "mac_address": "e8:51:77:aa:bb:cc",
+            "auth_profile": "modern",
+            "model": "65U7G",
+            "manufacturer": "Hisense",
+            "sw_version": "V1.0",
+        }
+    )
+    entry.options = MappingProxyType({"enable_remote": True, "enable_wol": True})
     entry.runtime_data = SimpleNamespace(
         client=mock_client,
         platforms=[],

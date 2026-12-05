@@ -36,7 +36,10 @@ def test_on_connect_rc5_no_refresh_token():
     mock_auth_failed = MagicMock()
     client.register_auth_failed_callback(mock_auth_failed)
 
-    with patch.object(client._token_manager, "async_refresh_token_and_update_creds") as mock_refresh:
+    with (
+        patch.object(client, "async_sync_clock", AsyncMock(return_value=None)),
+        patch.object(client._token_manager, "async_refresh_token_and_update_creds") as mock_refresh,
+    ):
         client._on_connect(mock_mqtt, None, None, rc=5)
         mock_mqtt.loop_stop.assert_called_once()
         mock_refresh.assert_not_called()
@@ -309,7 +312,7 @@ def test_proactive_refresh_noop_does_not_clear_inflight_flag():
         access_token_time=now,
         access_token_duration=2,
     )
-    client.PROACTIVE_REFRESH_SETTLE_SECONDS = 0
+    client._token_manager.PROACTIVE_REFRESH_SETTLE_SECONDS = 0
     client.state = "on"
     client._refreshing_token = True
     client._proactive_token_refresh()

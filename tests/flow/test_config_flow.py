@@ -625,7 +625,7 @@ async def test_upload_step_success(tmp_path, monkeypatch):
     """Test successful upload step extracting certificates and progressing to auth."""
     import zipfile
 
-    from tests.test_crypto import _create_test_p12_bytes
+    from tests.protocol.test_crypto import _create_test_p12_bytes
 
     p12_bytes = _create_test_p12_bytes()
     apk_path = tmp_path / "app.apk"

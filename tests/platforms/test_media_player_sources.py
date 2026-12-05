@@ -289,7 +289,9 @@ async def test_media_player_source_filtering_option(mock_client, mock_entry):
     assert "Plex" in full_sources
 
     # Filtered: only select HDMI1, TV, and Netflix
-    mock_entry.options[CONF_SOURCES] = ["HDMI1", "TV", "Netflix"]
+    from types import MappingProxyType
+
+    mock_entry.options = MappingProxyType({**mock_entry.options, CONF_SOURCES: ["HDMI1", "TV", "Netflix"]})
     filtered_sources = mp.source_list
     assert filtered_sources == ["HDMI1", "TV", "Netflix"]
     assert "YouTube" not in filtered_sources

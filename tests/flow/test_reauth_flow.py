@@ -65,6 +65,10 @@ async def test_reauth_flow_success(monkeypatch: pytest.MonkeyPatch) -> None:
         "custom_components.vidaa.client.VidaaClient.async_start_auth",
         AsyncMock(return_value=None),
     )
+    monkeypatch.setattr(
+        "custom_components.vidaa.protocol.upnp.VidaaUpnpClient.async_get_device_fingerprint",
+        AsyncMock(return_value={}),
+    )
     result_confirm = await flow.async_step_reauth_confirm(user_input={})
     assert result_confirm["type"] == "form"
     assert result_confirm["step_id"] == "auth"
@@ -115,11 +119,19 @@ async def test_reconfigure_flow_success(monkeypatch: pytest.MonkeyPatch) -> None
         "custom_components.vidaa.client.VidaaClient.async_start_auth",
         AsyncMock(return_value=None),
     )
+    monkeypatch.setattr(
+        "custom_components.vidaa.protocol.upnp.VidaaUpnpClient.async_get_device_fingerprint",
+        AsyncMock(return_value={}),
+    )
     # Legacy/reconfigure now probes the static session for a PIN challenge;
     # return "no challenge" so the flow takes the unchanged no-PIN path.
     monkeypatch.setattr(
         "custom_components.vidaa.config_flow.async_probe_pairing_challenge",
         AsyncMock(return_value=False),
+    )
+    monkeypatch.setattr(
+        "custom_components.vidaa.protocol.upnp.VidaaUpnpClient.async_get_device_fingerprint",
+        AsyncMock(return_value={}),
     )
 
     result_reconf = await flow.async_step_reconfigure(
@@ -212,6 +224,10 @@ async def test_reauth_keeps_entry_transport_settings(monkeypatch: pytest.MonkeyP
         "custom_components.vidaa.client.VidaaClient.async_start_auth",
         AsyncMock(return_value=None),
     )
+    monkeypatch.setattr(
+        "custom_components.vidaa.protocol.upnp.VidaaUpnpClient.async_get_device_fingerprint",
+        AsyncMock(return_value={}),
+    )
 
     await flow.async_step_reauth(entry.data)
     assert flow.use_ssl is False
@@ -244,6 +260,10 @@ async def test_reauth_seeds_certificates_from_entry(monkeypatch: pytest.MonkeyPa
     monkeypatch.setattr(
         "custom_components.vidaa.client.VidaaClient.async_start_auth",
         AsyncMock(return_value=None),
+    )
+    monkeypatch.setattr(
+        "custom_components.vidaa.protocol.upnp.VidaaUpnpClient.async_get_device_fingerprint",
+        AsyncMock(return_value={}),
     )
 
     await flow.async_step_reauth(entry.data)
@@ -309,6 +329,10 @@ async def test_reconfigure_aborts_when_new_ip_belongs_to_another_tv(
     monkeypatch.setattr(
         "custom_components.vidaa.client.VidaaClient.async_start_auth",
         AsyncMock(return_value=None),
+    )
+    monkeypatch.setattr(
+        "custom_components.vidaa.protocol.upnp.VidaaUpnpClient.async_get_device_fingerprint",
+        AsyncMock(return_value={}),
     )
     monkeypatch.setattr(
         "custom_components.vidaa.flow.reauth.ReauthFlowMixin._async_finish_reauth",
@@ -397,6 +421,10 @@ async def test_reauth_preserves_oem_brand(monkeypatch: pytest.MonkeyPatch) -> No
         "custom_components.vidaa.client.VidaaClient.async_start_auth",
         AsyncMock(return_value=None),
     )
+    monkeypatch.setattr(
+        "custom_components.vidaa.protocol.upnp.VidaaUpnpClient.async_get_device_fingerprint",
+        AsyncMock(return_value={}),
+    )
     result_confirm = await flow.async_step_reauth_confirm(user_input={})
     assert result_confirm["type"] == "form"
     assert result_confirm["step_id"] == "auth"
@@ -451,6 +479,10 @@ async def test_reauth_wake_tv_when_standby(monkeypatch: pytest.MonkeyPatch) -> N
     monkeypatch.setattr(
         "custom_components.vidaa.client.VidaaClient.async_start_auth",
         AsyncMock(return_value=None),
+    )
+    monkeypatch.setattr(
+        "custom_components.vidaa.protocol.upnp.VidaaUpnpClient.async_get_device_fingerprint",
+        AsyncMock(return_value={}),
     )
 
     result_confirm = await flow.async_step_reauth_confirm(user_input={})

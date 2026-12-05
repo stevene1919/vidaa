@@ -109,9 +109,11 @@ async def test_media_player_idempotent_power_control(mock_client, mock_entry):
 @pytest.mark.anyio
 async def test_media_player_turn_on_targets_both_mac_interfaces(mock_client, mock_entry):
     """Wake-on-LAN broadcasts to both primary and secondary MAC addresses to support Wi-Fi and wired Ethernet."""
+    from types import MappingProxyType
+
     from custom_components.vidaa.const import CONF_SECONDARY_MAC_ADDRESS
 
-    mock_entry.data[CONF_SECONDARY_MAC_ADDRESS] = "e4:3b:c9:aa:bb:cc"
+    mock_entry.data = MappingProxyType({**mock_entry.data, CONF_SECONDARY_MAC_ADDRESS: "e4:3b:c9:aa:bb:cc"})
     mp = VidaaMediaPlayer(client=mock_client, entry=mock_entry)
     mock_client.auth_failed = False
     mock_client.async_turn_on = AsyncMock(return_value=True)
@@ -374,9 +376,12 @@ async def test_media_player_actions_raise_when_tv_off(mock_client, mock_entry):
 @pytest.mark.anyio
 async def test_media_player_turn_on_targets_both_primary_and_secondary_mac(mock_client, mock_entry):
     """Test async_turn_on collects both primary MAC and secondary MAC for WoL broadcast."""
-    mock_entry.data["mac_address"] = "e8:51:77:aa:bb:cc"
-    mock_entry.data["secondary_mac_address"] = "e4:3b:c9:aa:bb:cc"
-    mock_entry.options["enable_wol"] = True
+    from types import MappingProxyType
+
+    mock_entry.data = MappingProxyType(
+        {**mock_entry.data, "mac_address": "e8:51:77:aa:bb:cc", "secondary_mac_address": "e4:3b:c9:aa:bb:cc"}
+    )
+    mock_entry.options = MappingProxyType({**mock_entry.options, "enable_wol": True})
 
     mp = VidaaMediaPlayer(client=mock_client, entry=mock_entry)
     mp.hass = MagicMock(spec=HomeAssistant)
@@ -423,9 +428,12 @@ async def test_media_player_play_media_auto_wakes_and_handles_wake_failure(mock_
 @pytest.mark.anyio
 async def test_media_player_turn_on_skips_wol_when_disabled(mock_client, mock_entry):
     """Disabling enable_wol passes an empty MAC target list instead of falling back to defaults."""
-    mock_entry.data["mac_address"] = "e8:51:77:aa:bb:cc"
-    mock_entry.data["secondary_mac_address"] = "e4:3b:c9:aa:bb:cc"
-    mock_entry.options["enable_wol"] = False
+    from types import MappingProxyType
+
+    mock_entry.data = MappingProxyType(
+        {**mock_entry.data, "mac_address": "e8:51:77:aa:bb:cc", "secondary_mac_address": "e4:3b:c9:aa:bb:cc"}
+    )
+    mock_entry.options = MappingProxyType({**mock_entry.options, "enable_wol": False})
 
     mp = VidaaMediaPlayer(client=mock_client, entry=mock_entry)
     mp.hass = MagicMock(spec=HomeAssistant)

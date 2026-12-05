@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 from custom_components.vidaa.tv.probe import (
     create_client_from_creds,
@@ -167,13 +167,14 @@ def test_report_no_false_rejection_when_tv_unreachable() -> None:
         },
     }
 
-    report = generate_markdown_report(
-        ip="192.168.1.100",
-        ping_result=ping_data,
-        probe_result=None,
-        mac="E8:51:77:AA:BB:CC",
-        version="1.2.0",
-    )
+    with patch("custom_components.vidaa.tv.probe.get_tv_timestamp", return_value=None):
+        report = generate_markdown_report(
+            ip="192.168.1.100",
+            ping_result=ping_data,
+            probe_result=None,
+            mac="E8:51:77:AA:BB:CC",
+            version="1.2.0",
+        )
 
     assert "All standard authentication profiles rejected" not in report
 
@@ -196,13 +197,14 @@ def test_report_warns_on_real_rejection() -> None:
         },
     }
 
-    report = generate_markdown_report(
-        ip="192.168.1.100",
-        ping_result=ping_data,
-        probe_result=None,
-        mac="E8:51:77:AA:BB:CC",
-        version="1.2.0",
-    )
+    with patch("custom_components.vidaa.tv.probe.get_tv_timestamp", return_value=None):
+        report = generate_markdown_report(
+            ip="192.168.1.100",
+            ping_result=ping_data,
+            probe_result=None,
+            mac="E8:51:77:AA:BB:CC",
+            version="1.2.0",
+        )
 
     assert "All standard authentication profiles rejected (rc=5)" in report
 

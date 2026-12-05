@@ -67,6 +67,10 @@ def no_network_start_auth(monkeypatch):
         "custom_components.vidaa.client.VidaaClient.async_get_device_fingerprint",
         AsyncMock(return_value={}),
     )
+    monkeypatch.setattr(
+        "custom_components.vidaa.protocol.upnp.VidaaUpnpClient.async_get_device_fingerprint",
+        AsyncMock(return_value={}),
+    )
 
 
 # ---------------------------------------------------------------------------

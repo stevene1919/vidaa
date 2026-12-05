@@ -46,6 +46,7 @@ async def test_dynamic_connect_ack_unblocks_retry_wait(monkeypatch):
         client.mqtt_client = mqtt
 
     client.async_open_pairing_session = AsyncMock(side_effect=fake_open_session)
+    monkeypatch.setattr("custom_components.vidaa.protocol.pairing.asyncio.sleep", AsyncMock())
 
     # Must return cleanly (ACK breaks the retry loop) instead of raising the
     # "TV did not show PIN" timeout after three attempts.

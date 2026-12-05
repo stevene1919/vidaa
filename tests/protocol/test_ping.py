@@ -106,6 +106,9 @@ async def test_async_ping_tv_mqtt_success_and_failures():
         patch("custom_components.vidaa.protocol.ping.build_mqtt_ssl_context"),
         patch("aiomqtt.Client", MockClientReject),
         patch("custom_components.vidaa.protocol.ping.extract_connect_rc", return_value=5),
+        patch("custom_components.vidaa.protocol.ping.async_probe_tv_auth_methods", return_value={}),
+        patch("custom_components.vidaa.protocol.upnp.VidaaUpnpClient.async_get_device_fingerprint", return_value={}),
+        patch("custom_components.vidaa.protocol.upnp.VidaaUpnpClient.close", AsyncMock()),
     ):
         res = await async_ping_tv("192.168.1.50", client_id="cid", username="user", password="pwd")
         assert res["mqtt_connected"] is False

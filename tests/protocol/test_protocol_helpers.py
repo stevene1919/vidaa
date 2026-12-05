@@ -194,12 +194,17 @@ def test_settings_item_and_probe_report() -> None:
     mock_client.apps = []
     mock_client.sources = []
 
-    report = probe_tv_features_and_report(
-        client=mock_client,
-        ping_result={"device_info": {"model_name": "TestTV"}, "tcp_port_open": True, "tls_handshake": True},
-        ip="192.168.1.100",
-        wait_time=0.01,
-    )
+    with (
+        patch("custom_components.vidaa.tv.probe.time.sleep"),
+        patch("custom_components.vidaa.protocol.discovery.probe_udp_port", return_value=None),
+        patch("custom_components.vidaa.tv.probe.get_tv_timestamp", return_value=None),
+    ):
+        report = probe_tv_features_and_report(
+            client=mock_client,
+            ping_result={"device_info": {"model_name": "TestTV"}, "tcp_port_open": True, "tls_handshake": True},
+            ip="192.168.1.100",
+            wait_time=0.01,
+        )
     assert "TestTV" in report
     assert "Picture Mode" in report
 
@@ -299,6 +304,11 @@ async def test_ping_tv_client_cert_tracking():
             },
         ),
         patch("custom_components.vidaa.tv.fingerprint.get_device_fingerprint", return_value={}),
+        patch(
+            "custom_components.vidaa.protocol.upnp.VidaaUpnpClient.async_get_device_fingerprint",
+            AsyncMock(return_value={}),
+        ),
+        patch("custom_components.vidaa.protocol.upnp.VidaaUpnpClient.close", AsyncMock()),
     ):
         res = await async_ping_tv("192.168.1.100")
         assert res["tcp_port_open"] is True

@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from typing import Any
+
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo
 from homeassistant.helpers.entity import Entity
@@ -49,7 +52,18 @@ class VidaaEntity(Entity):
         brand_default_mfg = BRAND_MAP.get(self._brand, "Hisense")
         self._manufacturer = entry.data.get(CONF_MANUFACTURER) or brand_default_mfg
         self._sw_version = entry.data.get(CONF_SW_VERSION)
-        self._options = entry.options
+        self._options_override: Mapping[str, Any] | None = None
+
+    @property
+    def _options(self) -> Mapping[str, Any]:
+        """Return current config entry options (or explicit test override)."""
+        if self._options_override is not None:
+            return self._options_override
+        return self._entry.options
+
+    @_options.setter
+    def _options(self, value: Mapping[str, Any]) -> None:
+        self._options_override = value
 
     @property
     def device_info(self) -> DeviceInfo:

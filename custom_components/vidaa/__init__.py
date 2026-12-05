@@ -66,6 +66,7 @@ from .lifecycle import (
     prune_retired_entities,
     register_clock_sync_hooks,
     register_device_info_enrichment,
+    sync_hostname_repair_issue,
 )
 from .migration import (
     _async_check_and_manage_legacy_repair,
@@ -157,6 +158,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: VidaaConfigEntry) -> boo
         await async_migrate_entry(hass, entry)
 
     data: Mapping[str, Any] = entry.data
+    sync_hostname_repair_issue(hass, entry)
     mac = await async_ensure_entry_mac(hass, entry)
     sec_mac = entry.options.get(CONF_SECONDARY_MAC_ADDRESS) or data.get(CONF_SECONDARY_MAC_ADDRESS)
     auth_profile = entry.options.get(CONF_AUTH_PROFILE, data.get(CONF_AUTH_PROFILE, "auto"))

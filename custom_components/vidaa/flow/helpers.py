@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import ipaddress
 import logging
 import sys
 from pathlib import Path
@@ -341,6 +342,19 @@ async def async_disconnect_existing_client(
                 _LOGGER.debug("Disconnecting existing running client for %s during pairing flow", ip_address)
                 with contextlib.suppress(Exception):
                     await client.async_disconnect()
+
+
+def normalize_ip_address(value: Any) -> str | None:
+    """Validate and normalize an IPv4 or IPv6 literal, rejecting DNS hostnames."""
+    if not isinstance(value, str):
+        return None
+    stripped = value.strip()
+    if not stripped:
+        return None
+    try:
+        return str(ipaddress.ip_address(stripped))
+    except ValueError:
+        return None
 
 
 async def async_resolve_mac(hass: HomeAssistant, ip_address: str | None) -> str | None:

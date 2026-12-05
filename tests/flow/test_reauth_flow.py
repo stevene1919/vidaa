@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.core import HomeAssistant
@@ -559,3 +559,24 @@ async def test_reauth_wake_tv_no_mac_returns_tv_not_awake(monkeypatch: pytest.Mo
     assert result_confirm["step_id"] == "reauth_confirm"
     assert result_confirm["errors"] == {"base": "tv_not_awake"}
     mock_wol.assert_not_called()
+
+
+@pytest.mark.parametrize("bad_ip", ["bedroom-tv.local", "http://192.168.1.100", "999.1.1.1", ""])
+@pytest.mark.anyio
+async def test_reconfigure_rejects_hostname_and_invalid_ip(bad_ip: str) -> None:
+    """Reconfigure step rejects DNS hostnames and malformed IP addresses with invalid_ip."""
+    hass = MagicMock(spec=HomeAssistant)
+    mock_entry = MagicMock()
+    mock_entry.entry_id = "test_reconf_invalid_ip"
+    mock_entry.data = {CONF_IP_ADDRESS: "192.168.1.100"}
+    mock_entry.options = {}
+    flow = _reauth_flow(hass, mock_entry, "test_reconf_invalid_ip")
+    flow._get_reconfigure_entry = MagicMock(return_value=mock_entry)  # type: ignore[method-assign]
+
+    with patch("custom_components.vidaa.flow.reauth.async_resolve_mac", AsyncMock()) as mock_resolve_mac:
+        result = await flow.async_step_reconfigure(user_input={CONF_IP_ADDRESS: bad_ip})
+
+    assert result["type"] == "form"
+    assert result["step_id"] == "reconfigure"
+    assert result["errors"] == {CONF_IP_ADDRESS: "invalid_ip"}
+    mock_resolve_mac.assert_not_awaited()

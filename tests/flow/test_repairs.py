@@ -9,6 +9,7 @@ from custom_components.vidaa.const import (
     CONF_AUTH_PROFILE,
     CONF_CERTFILE,
     CONF_KEYFILE,
+    DOMAIN,
 )
 from custom_components.vidaa.repairs import (
     AuthTokenInvalidatedRepairFlow,
@@ -192,3 +193,36 @@ async def test_certificate_missing_repair_flow_reloads_entry_on_fix():
         result = await flow.async_step_confirm(user_input={})
         assert result["type"] == "create_entry"
         hass.config_entries.async_reload.assert_awaited_once_with("test_entry_cert")
+
+
+def test_sync_hostname_repair_issue_creates_and_clears(caplog: pytest.LogCaptureFixture) -> None:
+    """Startup helper logs a warning and raises a repair issue for hostnames, clearing for valid IPs."""
+    from custom_components.vidaa.lifecycle import sync_hostname_repair_issue
+
+    hass = MagicMock(spec=HomeAssistant)
+    entry = MagicMock()
+    entry.entry_id = "entry_hostname_1"
+    entry.title = "Bedroom TV"
+    entry.data = {"ip_address": "bedroom-tv.lan"}
+
+    with (
+        patch("custom_components.vidaa.lifecycle.ir.async_create_issue") as mock_create,
+        patch("custom_components.vidaa.lifecycle.ir.async_delete_issue") as mock_delete,
+        caplog.at_level("WARNING"),
+    ):
+        sync_hostname_repair_issue(hass, entry)
+        mock_create.assert_called_once()
+        assert mock_create.call_args.args[2] == "hostname_not_supported_entry_hostname_1"
+        assert mock_create.call_args.kwargs["translation_key"] == "hostname_not_supported"
+        assert mock_create.call_args.kwargs["translation_placeholders"] == {
+            "name": "Bedroom TV",
+            "ip_address": "bedroom-tv.lan",
+        }
+        mock_delete.assert_not_called()
+        assert "not an IP address" in caplog.text
+
+        entry.data = {"ip_address": "192.168.1.100"}
+        mock_create.reset_mock()
+        sync_hostname_repair_issue(hass, entry)
+        mock_create.assert_not_called()
+        mock_delete.assert_called_once_with(hass, DOMAIN, "hostname_not_supported_entry_hostname_1")

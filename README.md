@@ -52,7 +52,7 @@ VIDAA TVs enforce mutual TLS on port 36669.
 ### 3️⃣ Pair with On-Screen PIN
 1. Restart Home Assistant (`Settings` → `System` → `Restart`).
 2. Go to **Settings → Devices & Services → Add Integration** and search for **VIDAA Smart TV**.
-3. Enter your TV's local IP address and click **Submit**.
+3. Enter your TV's local IP address (e.g. `192.168.1.50`; DNS hostnames are not supported—use auto-discovery or a static DHCP reservation) and click **Submit**.
 4. Type the **4-digit PIN** displayed on your TV screen to complete setup!
 
 > [!IMPORTANT]

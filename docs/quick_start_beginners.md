@@ -58,7 +58,7 @@ flowchart LR
 
 ### Step 3: Enter Your TV's IP & 4-Digit Screen PIN
 
-1. Enter your TV's local IP address (e.g. `192.168.1.50`).
+1. Enter your TV's local IP address (e.g. `192.168.1.50` — DNS hostnames are not supported; use auto-discovery or set a static DHCP reservation on your router).
    *(You can find this on your TV under **Settings → Network → Network Information**).*
 2. Leave **Auth Profile** and **Brand** set to **Auto Detect (Recommended)**.
 3. Click **Submit**.

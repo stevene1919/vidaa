@@ -72,6 +72,7 @@
     },
     "error": {
       "cannot_connect": "连接到电视失败。",
+      "invalid_ip": "请输入有效的 IP 地址（不支持 DNS 主机名）。",
       "invalid_auth": "PIN 码无效，请重试。",
       "certs_not_found": "在指定路径未找到证书或私钥文件。请检查文件位置和权限。",
       "unknown": "发生未知错误。",
@@ -524,6 +525,10 @@
     "legacy_folder_detected": {
       "title": "Legacy integration folder detected",
       "description": "The integration has successfully upgraded to VIDAA Smart TV (`{new_domain}`). The old folder `custom_components/{legacy_domain}` is still present on your storage. Please remove `custom_components/{legacy_domain}` and restart Home Assistant to avoid potential component collisions."
+    },
+    "hostname_not_supported": {
+      "title": "已配置主机名而非 IP 地址 ({name})",
+      "description": "VIDAA Smart TV 条目 `{name}` 当前配置为 `{ip_address}`，这不是有效的 IP 地址。不支持 DNS 主机名，这可能会导致 ARP MAC 检测、网络唤醒 (Wake-on-LAN) 和自动发现匹配异常。请在此集成条目上使用**重新配置**切换为电视的 IP 地址。"
     }
   },
   "device_automation": {

@@ -210,7 +210,9 @@ async def test_async_perform_token_refresh_log_warnings_flag(caplog) -> None:
             log_warnings=False,
         )
     assert res is None
-    assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
+    assert not [
+        r for r in caplog.records if r.name.startswith("custom_components.vidaa") and r.levelno >= logging.WARNING
+    ]
 
 
 @pytest.mark.anyio
@@ -253,6 +255,8 @@ def test_translations_exceptions_and_icons_compliance() -> None:
     assert len(translation_files) == 13
     for path in translation_files:
         data = json.loads(path.read_text(encoding="utf-8"))
+        assert "invalid_ip" in data["config"]["error"], f"{path.name} missing invalid_ip"
+        assert "hostname_not_supported" in data["issues"], f"{path.name} missing hostname_not_supported"
         assert "unique_id_mismatch" in data["config"]["abort"], f"{path.name} missing unique_id_mismatch"
         assert "cannot_connect" in data["exceptions"], f"{path.name} missing cannot_connect"
         assert "missing_credentials" in data["exceptions"], f"{path.name} missing missing_credentials"

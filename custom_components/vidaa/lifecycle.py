@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import ipaddress
 import logging
 import os
 from collections.abc import Callable
@@ -49,6 +50,7 @@ __all__ = [
     "prune_retired_entities",
     "register_clock_sync_hooks",
     "register_device_info_enrichment",
+    "sync_hostname_repair_issue",
 ]
 
 
@@ -158,6 +160,38 @@ async def async_sync_certificate_repair_issue(
             translation_key="certificate_missing",
             translation_placeholders={"name": tv_name, "ip_address": ip_addr},
             data={"entry_id": entry.entry_id},
+        )
+    else:
+        ir.async_delete_issue(hass, DOMAIN, issue_id)
+
+
+def sync_hostname_repair_issue(hass: HomeAssistant, entry: VidaaConfigEntry) -> None:
+    """Log a warning and raise/clear a repair issue when CONF_IP_ADDRESS is not an IP literal."""
+    raw_host = str(entry.data.get(CONF_IP_ADDRESS, "")).strip()
+    issue_id = f"hostname_not_supported_{entry.entry_id}"
+    is_valid_ip = False
+    if raw_host:
+        with contextlib.suppress(ValueError):
+            ipaddress.ip_address(raw_host)
+            is_valid_ip = True
+
+    if raw_host and not is_valid_ip:
+        _LOGGER.warning(
+            "[%s] Configured host '%s' is not an IP address. DNS hostnames are unsupported and may break "
+            "MAC resolution, Wake-on-LAN, and discovery; please update to an IP address via Reconfigure.",
+            raw_host,
+            raw_host,
+        )
+        tv_name = str(entry.title or raw_host or "VIDAA TV")
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=False,
+            is_persistent=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="hostname_not_supported",
+            translation_placeholders={"name": tv_name, "ip_address": raw_host},
         )
     else:
         ir.async_delete_issue(hass, DOMAIN, issue_id)

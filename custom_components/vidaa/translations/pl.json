@@ -72,6 +72,7 @@
     },
     "error": {
       "cannot_connect": "Nie udało się połączyć z telewizorem.",
+      "invalid_ip": "Wprowadź prawidłowy adres IP (nazwy hostów DNS nie są obsługiwane).",
       "tv_not_awake": "Telewizor nie odpowiedział. Włącz go pilotem, poczekaj na pojawienie się obrazu i naciśnij Prześlij ponownie.",
       "invalid_auth": "Nieprawidłowy kod PIN. Spróbuj ponownie.",
       "certs_not_found": "Nie znaleziono pliku certyfikatu lub klucza prywatnego pod wskazaną ścieżką. Sprawdź lokalizację pliku i uprawnienia.",
@@ -491,6 +492,10 @@
     "legacy_folder_detected": {
       "title": "Wykryto stary folder integracji",
       "description": "Integracja została pomyślnie zaktualizowana do VIDAA Smart TV (`{new_domain}`). Stary folder `custom_components/{legacy_domain}` jest nadal obecny na dysku. Usuń `custom_components/{legacy_domain}` i zrestartuj Home Assistant, aby uniknąć potencjalnych konfliktów."
+    },
+    "hostname_not_supported": {
+      "title": "Skonfigurowano nazwę hosta zamiast adresu IP ({name})",
+      "description": "Wpis VIDAA Smart TV `{name}` jest skonfigurowany z wartością `{ip_address}`, która nie jest adresem IP. Nazwy hostów DNS nie są obsługiwane i mogą zakłócać wykrywanie adresu MAC przez ARP, funkcję Wake-on-LAN oraz dopasowywanie automatycznego wykrywania. Użyj opcji **Konfiguruj ponownie** w tym wpisie integracji, aby zmienić ustawienie na adres IP telewizora."
     },
     "certificate_missing": {
       "title": "Brakujące certyfikaty klienta VIDAA ({name})",

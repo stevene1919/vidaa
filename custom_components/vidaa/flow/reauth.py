@@ -37,7 +37,7 @@ from ..const import (
 )
 from ..protocol import wol
 from ._types import _FlowAttrBase
-from .helpers import async_resolve_mac
+from .helpers import async_resolve_mac, normalize_ip_address
 from .isolation import find_conflicting_entry
 
 _LOGGER = logging.getLogger(__name__)
@@ -250,49 +250,55 @@ class ReauthFlowMixin(_FlowAttrBase):
         default_brand = self.brand
 
         if user_input is not None:
-            self.ip_address = user_input[CONF_IP_ADDRESS]
-            self.auth_profile = user_input.get(CONF_AUTH_PROFILE, DEFAULT_AUTH_PROFILE)
-            self.brand = user_input.get(CONF_BRAND, default_brand)
-            # [F7-leg6]: the entry may be repointed at a different TV, so the MAC
-            # must be resolved for the *new* IP before the target is re-paired.
-            self.mac_address = await async_resolve_mac(self.hass, self.ip_address)
-            if not self.mac_address and self.ip_address == current_data.get(CONF_IP_ADDRESS):
-                self.mac_address = current_data.get(CONF_MAC_ADDRESS)
+            normalized_ip = normalize_ip_address(user_input.get(CONF_IP_ADDRESS))
+            if not normalized_ip:
+                errors[CONF_IP_ADDRESS] = "invalid_ip"
+            else:
+                self.ip_address = normalized_ip
+                self.auth_profile = user_input.get(CONF_AUTH_PROFILE, DEFAULT_AUTH_PROFILE)
+                self.brand = user_input.get(CONF_BRAND, default_brand)
+                # [F7-leg6]: the entry may be repointed at a different TV, so the MAC
+                # must be resolved for the *new* IP before the target is re-paired.
+                self.mac_address = await async_resolve_mac(self.hass, self.ip_address)
+                if not self.mac_address and self.ip_address == current_data.get(CONF_IP_ADDRESS):
+                    self.mac_address = current_data.get(CONF_MAC_ADDRESS)
 
-            # [F7-leg6]: only the entry being reconfigured may keep this MAC or IP.
-            if self._async_mac_is_configured_elsewhere():
-                return self.async_abort(reason="already_configured")
+                # [F7-leg6]: only the entry being reconfigured may keep this MAC or IP.
+                if self._async_mac_is_configured_elsewhere():
+                    return self.async_abort(reason="already_configured")
 
-            if self.mac_address and entry is not None:
-                entry_uid = getattr(entry, "unique_id", None)
-                sec_mac = current_data.get(CONF_SECONDARY_MAC_ADDRESS)
-                uid_clean = str(entry_uid or "").replace(":", "").replace("-", "")
-                if (
-                    len(uid_clean) == 12
-                    and all(c in "0123456789abcdefABCDEF" for c in uid_clean)
-                    and self.mac_address.lower() not in {str(entry_uid).lower(), str(sec_mac or "").lower()}
-                ):
-                    await self.async_set_unique_id(self.mac_address)
-                    self._abort_if_unique_id_mismatch(reason="unique_id_mismatch")
+                if self.mac_address and entry is not None:
+                    entry_uid = getattr(entry, "unique_id", None)
+                    sec_mac = current_data.get(CONF_SECONDARY_MAC_ADDRESS)
+                    uid_clean = str(entry_uid or "").replace(":", "").replace("-", "")
+                    if (
+                        len(uid_clean) == 12
+                        and all(c in "0123456789abcdefABCDEF" for c in uid_clean)
+                        and self.mac_address.lower() not in {str(entry_uid).lower(), str(sec_mac or "").lower()}
+                    ):
+                        await self.async_set_unique_id(self.mac_address)
+                        self._abort_if_unique_id_mismatch(reason="unique_id_mismatch")
 
-            if not self.mac_address:
-                self.mac_address = current_data.get(CONF_MAC_ADDRESS)
+                if not self.mac_address:
+                    self.mac_address = current_data.get(CONF_MAC_ADDRESS)
 
-            if self.auth_profile in ("legacy", "static"):
-                has_certs = await self._async_resolve_ssl_certs()
-                if not has_certs:
-                    self.certfile = None
-                    self.keyfile = None
-            elif not await self._async_resolve_ssl_certs():
-                return await self.async_step_upload()
+                if self.auth_profile in ("legacy", "static"):
+                    has_certs = await self._async_resolve_ssl_certs()
+                    if not has_certs:
+                        self.certfile = None
+                        self.keyfile = None
+                elif not await self._async_resolve_ssl_certs():
+                    return await self.async_step_upload()
 
-            try:
-                return await self._async_init_client_and_auth(is_reauth=True, reauth_reason="reconfigure_successful")
-            except AbortFlow:
-                raise
-            except Exception as e:
-                _LOGGER.warning("[%s] Failed to initiate reconfigure pairing: %s", self.ip_address, e)
-                errors["base"] = "cannot_connect"
+                try:
+                    return await self._async_init_client_and_auth(
+                        is_reauth=True, reauth_reason="reconfigure_successful"
+                    )
+                except AbortFlow:
+                    raise
+                except Exception as e:
+                    _LOGGER.warning("[%s] Failed to initiate reconfigure pairing: %s", self.ip_address, e)
+                    errors["base"] = "cannot_connect"
 
         return self.async_show_form(
             step_id="reconfigure",

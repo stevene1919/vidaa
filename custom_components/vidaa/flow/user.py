@@ -40,6 +40,7 @@ from .helpers import (
     build_entry_options,
     build_options_schema,
     collect_client_auth_data,
+    normalize_ip_address,
     unwrap_section_data,
 )
 from .isolation import find_conflicting_entry
@@ -214,45 +215,51 @@ class UserFlowMixin(_FlowAttrBase):
         errors: dict[str, str] = {}
         if user_input is not None:
             data = unwrap_section_data(user_input)
-            self.ip_address = data[CONF_IP_ADDRESS]
-            self.auth_profile = data.get(CONF_AUTH_PROFILE, DEFAULT_AUTH_PROFILE)
-            if CONF_BRAND in data:
-                self.brand_profile = data[CONF_BRAND]
-                self.brand = data[CONF_BRAND]
-                if self.brand in BRAND_MAP:
-                    self.manufacturer = BRAND_MAP[self.brand]
-            self.mac_address = await async_resolve_mac(self.hass, self.ip_address)
-
-            if self.auth_profile in ("legacy", "static"):
-                # Legacy static profiles support TLS without client certificates
-                has_certs = await self._async_resolve_ssl_certs()
-                if not has_certs:
-                    self.certfile = None
-                    self.keyfile = None
-                try:
-                    return await self._async_init_client_and_auth()
-                except AbortFlow:
-                    raise
-                except Exception as e:
-                    _LOGGER.warning("[%s] Failed to connect or initiate auth with TV: %s", self.ip_address, e)
-                    errors["base"] = "cannot_connect"
+            normalized_ip = normalize_ip_address(data.get(CONF_IP_ADDRESS))
+            if not normalized_ip:
+                errors[CONF_IP_ADDRESS] = "invalid_ip"
             else:
-                if await self._async_resolve_ssl_certs():
+                self.ip_address = normalized_ip
+                self.auth_profile = data.get(CONF_AUTH_PROFILE, DEFAULT_AUTH_PROFILE)
+                if CONF_BRAND in data:
+                    self.brand_profile = data[CONF_BRAND]
+                    self.brand = data[CONF_BRAND]
+                    if self.brand in BRAND_MAP:
+                        self.manufacturer = BRAND_MAP[self.brand]
+                self.mac_address = await async_resolve_mac(self.hass, self.ip_address)
+
+                if self.auth_profile in ("legacy", "static"):
+                    # Legacy static profiles support TLS without client certificates
+                    has_certs = await self._async_resolve_ssl_certs()
+                    if not has_certs:
+                        self.certfile = None
+                        self.keyfile = None
                     try:
                         return await self._async_init_client_and_auth()
                     except AbortFlow:
                         raise
-                    except ssl.SSLError as e:
-                        _LOGGER.warning("[%s] SSL handshake failed with existing certificates: %s", self.ip_address, e)
-                        self.certfile = None
-                        self.keyfile = None
-                        self._upload_error = "invalid_ssl_cert"
-                        return await self.async_step_upload()
                     except Exception as e:
                         _LOGGER.warning("[%s] Failed to connect or initiate auth with TV: %s", self.ip_address, e)
                         errors["base"] = "cannot_connect"
                 else:
-                    return await self.async_step_upload()
+                    if await self._async_resolve_ssl_certs():
+                        try:
+                            return await self._async_init_client_and_auth()
+                        except AbortFlow:
+                            raise
+                        except ssl.SSLError as e:
+                            _LOGGER.warning(
+                                "[%s] SSL handshake failed with existing certificates: %s", self.ip_address, e
+                            )
+                            self.certfile = None
+                            self.keyfile = None
+                            self._upload_error = "invalid_ssl_cert"
+                            return await self.async_step_upload()
+                        except Exception as e:
+                            _LOGGER.warning("[%s] Failed to connect or initiate auth with TV: %s", self.ip_address, e)
+                            errors["base"] = "cannot_connect"
+                    else:
+                        return await self.async_step_upload()
 
         try:
             from homeassistant.data_entry_flow import section

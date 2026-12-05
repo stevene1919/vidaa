@@ -1,6 +1,6 @@
 """Tests for Hisense VIDAA config flow and auto-discovery."""
 
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.core import HomeAssistant
@@ -834,3 +834,41 @@ async def test_manual_setup_explicit_brand_preserved_across_discovery():
     auth_data = flow._get_client_auth_data()
     assert auth_data["brand"] == "loe"
     assert auth_data["brand_profile"] == "loe"
+
+
+@pytest.mark.parametrize(
+    "bad_ip", ["hisense-tv.lan", "http://192.168.1.100", "192.168.1.999", "192.168.1.100:36669", " "]
+)
+@pytest.mark.anyio
+async def test_user_step_rejects_hostname_and_invalid_ip(bad_ip: str) -> None:
+    """User step rejects DNS hostnames and malformed IP addresses with invalid_ip."""
+    flow = VidaaConfigFlow()
+    flow.hass = MagicMock(spec=HomeAssistant)
+    flow.context = {}
+
+    with patch("custom_components.vidaa.flow.user.async_resolve_mac", AsyncMock()) as mock_resolve_mac:
+        result = await flow.async_step_user(user_input={CONF_IP_ADDRESS: bad_ip})
+
+    assert result["type"] == "form"
+    assert result["step_id"] == "user"
+    assert result["errors"] == {CONF_IP_ADDRESS: "invalid_ip"}
+    mock_resolve_mac.assert_not_awaited()
+
+
+@pytest.mark.anyio
+async def test_user_step_strips_whitespace_around_valid_ip() -> None:
+    """User step normalizes whitespace around a valid literal IP address."""
+    flow = VidaaConfigFlow()
+    flow.hass = MagicMock(spec=HomeAssistant)
+    flow.context = {}
+
+    with (
+        patch("custom_components.vidaa.flow.user.async_resolve_mac", AsyncMock(return_value="aa:bb:cc:dd:ee:ff")),
+        patch.object(flow, "_async_resolve_ssl_certs", AsyncMock(return_value=True)),
+        patch.object(flow, "_async_init_client_and_auth", AsyncMock(return_value={"type": "form", "step_id": "auth"})),
+    ):
+        result = await flow.async_step_user(user_input={CONF_IP_ADDRESS: "  192.168.1.100  "})
+
+    assert result["type"] == "form"
+    assert result["step_id"] == "auth"
+    assert flow.ip_address == "192.168.1.100"

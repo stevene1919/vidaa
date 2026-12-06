@@ -20,6 +20,7 @@ This directory contains in-depth documentation covering installation, networking
 | [**`installation_advanced.md`**](installation_advanced.md) | **Advanced Installation & Lifecycle** | Direct Git cloning, submodules, tracking beta branches, venv setup, air-gapped VLAN installs, and clean uninstallation. |
 | [**`lovelace_cards.md`**](lovelace_cards.md) | **Dashboard UI Cards** | Lovelace UI dashboard designs, custom TV remote controller cards, and media playback widgets. |
 | [**`cli_tools.md`**](cli_tools.md) | **CLI Diagnostics Tool** | Guide for using the standalone `test_client.py` utility and zero-setup `diag.sh` runner to test reachability, TLS handshakes, UPnP, and pairing without running Home Assistant. |
+| [**`compatibility_matrix.md`**](compatibility_matrix.md) | **TV & Projector Compatibility Matrix** | Community-reported models, firmware builds, chipsets, auth/TLS setups, and known firmware limitations. |
 | [**`screenshots.md`**](screenshots.md) | **Visual Showcase** | Gallery of integration screenshots, entity platform views, and categorized options menus. |
 | [**`troubleshooting.md`**](troubleshooting.md) | **Troubleshooting & Error Reference** | Action error resolution table, standby wake issues, pairing/token recovery, and network connectivity diagnostics. |
 

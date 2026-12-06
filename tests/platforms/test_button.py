@@ -1,6 +1,6 @@
 """Tests for VIDAA Smart TV button platform."""
 
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.core import HomeAssistant
@@ -107,3 +107,36 @@ async def test_button_action_exceptions(mock_client, mock_entry):
     with pytest.raises(HomeAssistantError) as exc_info:
         await b_probe.async_press()
     assert exc_info.value.translation_key == "device_off"
+
+
+@pytest.mark.anyio
+async def test_probe_capabilities_creates_persistent_notification(mock_client, mock_entry):
+    """Verify probing capabilities posts a Home Assistant persistent notification."""
+    hass = MagicMock(spec=HomeAssistant)
+    hass.config_entries = MagicMock()
+
+    b_probe = VidaaProbeCapabilitiesButton(mock_client, mock_entry)
+    b_probe.hass = hass
+
+    mock_client.auth_failed = False
+    mock_client.connected = True
+    mock_client.is_on = True
+    mock_client.name = "Living Room TV"
+    mock_client.ip = "192.168.1.50"
+    mock_client.picture_settings = {}
+    mock_client.sound_settings = {}
+    mock_client.async_get_picture_settings = AsyncMock()
+    mock_client.async_get_sound_settings = AsyncMock()
+
+    with (
+        patch("asyncio.sleep", AsyncMock()),
+        patch("custom_components.vidaa.button.persistent_notification.async_create") as mock_notify,
+    ):
+        await b_probe.async_press()
+
+    mock_notify.assert_called_once()
+    kwargs = mock_notify.call_args.kwargs
+    assert kwargs["title"] == "Living Room TV: Capability Probe Complete"
+    assert kwargs["notification_id"] == f"vidaa_probe_{mock_entry.entry_id}"
+    assert "Picture Menu:** Unsupported (0 items)" in kwargs["message"]
+    assert "Sound Menu:** Unsupported (0 items)" in kwargs["message"]

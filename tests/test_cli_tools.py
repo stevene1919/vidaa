@@ -70,3 +70,81 @@ def test_do_send_text_mocked(monkeypatch) -> None:
     mock_client.async_connect_and_run.assert_awaited_once()
     mock_client.async_send_text_input.assert_awaited_once_with("Blade Runner", action="insert")
     mock_client.async_disconnect.assert_awaited_once()
+
+
+def test_build_setting_payload_and_help_flags() -> None:
+    """Verify setting payload builder and new CLI flags (publish, set-picture, set-sound, --wait)."""
+    scripts_dir = str(REPO_ROOT / "scripts")
+    if scripts_dir not in sys.path:
+        sys.path.insert(0, scripts_dir)
+    import test_client
+
+    assert test_client.build_setting_payload(4, "1", set_action="set_value", menu_value_type="int") == {
+        "action": "set_value",
+        "menu_id": 4,
+        "menu_value": 1,
+        "menu_value_type": "int",
+    }
+    assert test_client.build_setting_payload(
+        91, "Dynamic", set_action="notify_value_changed", menu_value_type="none"
+    ) == {
+        "action": "notify_value_changed",
+        "menu_id": 91,
+        "menu_value": "Dynamic",
+    }
+
+    result = subprocess.run(
+        [sys.executable, str(REPO_ROOT / "scripts" / "test_client.py"), "--help"],
+        capture_output=True,
+        text=True,
+        cwd=REPO_ROOT,
+        check=False,
+    )
+    assert result.returncode == 0
+    for token in ("publish", "set-picture", "set-sound", "--wait", "--apk", "--menu-id", "--set-action"):
+        assert token in result.stdout
+
+
+def test_do_publish_mocked(monkeypatch) -> None:
+    """Verify do_publish subscribes first, expands {client_id}, publishes, and disconnects."""
+    import asyncio
+    from unittest.mock import AsyncMock, MagicMock
+
+    scripts_dir = str(REPO_ROOT / "scripts")
+    if scripts_dir not in sys.path:
+        sys.path.insert(0, scripts_dir)
+    import test_client
+
+    mock_client = MagicMock()
+    mock_client.client_id = "aa:bb:cc$his$123456_vidaacommon_001"
+    mock_client.mqtt_client = MagicMock()
+    mock_client.async_publish = AsyncMock()
+    mock_client.async_disconnect = AsyncMock()
+
+    connected_cbs = []
+    mock_client.register_connected_callback = lambda cb: connected_cbs.append(cb)
+    mock_client.register_raw_message_callback = lambda cb: None
+
+    async def fake_connect_and_run():
+        for cb in connected_cbs:
+            cb()
+
+    mock_client.async_connect_and_run = fake_connect_and_run
+    monkeypatch.setattr(test_client, "create_client_from_creds", lambda *a, **k: mock_client)
+
+    asyncio.run(
+        test_client.do_publish(
+            {"ip_address": "192.168.1.50"},
+            service="platform_service",
+            path="actions/picturesetting",
+            payload='{"action": "set_value", "menu_id": 4, "menu_value": 1, "menu_value_type": "int"}',
+            wait_seconds=0.0,
+        )
+    )
+
+    mock_client.mqtt_client.subscribe.assert_called_once_with("/remoteapp/#")
+    mock_client.async_publish.assert_awaited_once_with(
+        "/remoteapp/tv/platform_service/aa:bb:cc$his$123456_vidaacommon_001/actions/picturesetting",
+        '{"action": "set_value", "menu_id": 4, "menu_value": 1, "menu_value_type": "int"}',
+    )
+    mock_client.async_disconnect.assert_awaited_once()

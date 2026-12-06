@@ -191,11 +191,29 @@ python3 scripts/test_client.py source HDMI1
 python3 scripts/test_client.py source TV
 ```
 
-### 15. Stream Live MQTT Events (`monitor` / `listen`)
+### 15. Stream Live MQTT Events (`monitor` / `listen` / `sniff`)
 
 Continuously streams and pretty-prints live status, volume, and state updates from the TV broker (press `Ctrl+C` to stop):
 
 ```bash
 python3 scripts/test_client.py monitor
 python3 scripts/test_client.py monitor --ip <TV_IP>
+python3 scripts/test_client.py sniff --ip <TV_IP> --topic "/remoteapp/#"
 ```
+
+### 16. Test Picture/Sound Settings & Raw MQTT Publish (`set-picture`, `set-sound`, `publish`)
+
+Subscribes to `/remoteapp/#`, dispatches a setting payload or arbitrary MQTT command, and waits (`--wait`, default `3.0`s) to print any replies or broadcasts:
+
+```bash
+# Test Picture Mode command using set_value + integer menu_value:
+python3 scripts/test_client.py set-picture --ip <TV_IP> --menu-id 4 --menu-value 1 --set-action set_value
+
+# Send a remote key (such as Audio Only) and listen for any state broadcasts:
+python3 scripts/test_client.py send-key KEY_AUDIO --ip <TV_IP> --wait 3
+
+# Publish an arbitrary MQTT payload to a service path:
+python3 scripts/test_client.py publish --ip <TV_IP> --service platform_service --path actions/picturesetting --payload '{"action":"set_value","menu_id":4,"menu_value":1,"menu_value_type":"int"}' --wait 3
+```
+
+You can also pass `--apk /path/to/VIDAA.apk` or `--xapk /path/to/VIDAA.xapk` (or `--p12`) to extract client certificates automatically for any command.

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import contextlib
 import json
 import logging
 import os
@@ -43,7 +44,8 @@ if missing:
     )
     sys.exit(2)
 
-from custom_components.vidaa.client import HisenseTvClient
+from custom_components.vidaa.client import VidaaClient
+from custom_components.vidaa.protocol.cert_extract import extract_and_install_certs, extract_pkcs12_to_pem
 from custom_components.vidaa.protocol.discovery import (
     BRAND_MAP,
     format_drift_human,
@@ -82,7 +84,7 @@ def do_ping(
         client_id = creds.get("client_id")
         username = creds.get("username")
 
-    client = HisenseTvClient(
+    client = VidaaClient(
         ip=ip,
         client_id=client_id,
         username=username,
@@ -238,7 +240,7 @@ def do_probe(
             brand=brand,
         )
         if creds
-        else HisenseTvClient(
+        else VidaaClient(
             ip=ip,
             certfile=certfile,
             keyfile=keyfile,
@@ -312,7 +314,7 @@ def do_report(
         client_id = creds.get("client_id")
         username = creds.get("username")
 
-    client = HisenseTvClient(
+    client = VidaaClient(
         ip=ip,
         mac=mac,
         client_id=client_id,
@@ -388,7 +390,7 @@ def do_test_ssl(
     print(
         f"\n[SSL] Testing raw TLS connection to {brand_name} TV at {ip}:36669 (Profile: {profile}, Brand: {brand})..."
     )
-    client = HisenseTvClient(
+    client = VidaaClient(
         ip=ip,
         certfile=certfile,
         keyfile=keyfile,
@@ -435,7 +437,7 @@ async def do_auth(
             print(f"🔍 Auto-discovered Hardware MAC via ARP: {mac}")
     brand_name = BRAND_MAP.get(brand, "Hisense")
     print(f"\n[AUTH] Connecting to {brand_name} TV at {ip} on port 36669 (TLS, Profile: {profile}, Brand: {brand})...")
-    client = HisenseTvClient(
+    client = VidaaClient(
         ip=ip,
         mac=mac,
         certfile=certfile,
@@ -558,7 +560,7 @@ async def do_listen(
 
     client = create_client_from_creds(creds, certfile, keyfile, ca_cert=ca_cert, verify_ssl=verify_ssl, brand=brand)
 
-    def on_token_refreshed(c: HisenseTvClient) -> None:
+    def on_token_refreshed(c: VidaaClient) -> None:
         print(f"\n🔄 [TOKEN REFRESHED] New access token received (valid {c.access_token_duration} days)")
         creds["accesstoken"] = c.access_token
         creds["accesstoken_time"] = c.access_token_time
@@ -694,12 +696,15 @@ def do_send_key(
     ca_cert: str | None = None,
     verify_ssl: bool = False,
     brand: str | None = None,
+    wait_seconds: float = 0.5,
 ) -> None:
     ip = creds.get("ip_address")
     print(f"\n[KEY] Sending key '{key_name}' to TV at {ip}...")
 
     async def _run() -> None:
         client = create_client_from_creds(creds, certfile, keyfile, ca_cert=ca_cert, verify_ssl=verify_ssl, brand=brand)
+        if wait_seconds > 0.5 and hasattr(client, "register_raw_message_callback"):
+            client.register_raw_message_callback(lambda topic, payload: print(f"  📩 [{topic}] {payload}"))
         await client.async_connect_and_run()
         for _ in range(30):
             if client.connected:
@@ -707,15 +712,118 @@ def do_send_key(
             await asyncio.sleep(0.1)
 
         if client.connected:
+            if wait_seconds > 0.5 and getattr(client, "mqtt_client", None):
+                client.mqtt_client.subscribe("/remoteapp/#")
+                await asyncio.sleep(0.2)
             await client.async_send_key(key_name)
             print(f"✅ Sent '{key_name}' successfully.")
-            await asyncio.sleep(0.5)
+            await asyncio.sleep(max(0.5, wait_seconds))
         else:
             print("❌ Could not connect to TV to send key.")
 
         await client.async_disconnect()
 
     asyncio.run(_run())
+
+
+def build_setting_payload(
+    menu_id: int,
+    menu_value: str | int,
+    *,
+    set_action: str = "set_value",
+    menu_value_type: str = "int",
+) -> dict[str, Any]:
+    """Build a picturesetting/soundsetting MQTT command payload."""
+    parsed_val: str | int = menu_value
+    if menu_value_type == "int":
+        try:
+            parsed_val = int(menu_value)
+        except (TypeError, ValueError):
+            parsed_val = str(menu_value)
+    else:
+        parsed_val = str(menu_value)
+
+    payload: dict[str, Any] = {
+        "action": set_action,
+        "menu_id": int(menu_id),
+        "menu_value": parsed_val,
+    }
+    if menu_value_type != "none":
+        payload["menu_value_type"] = menu_value_type
+    return payload
+
+
+async def do_publish(
+    creds: dict[str, Any],
+    *,
+    topic: str | None = None,
+    service: str = "platform_service",
+    path: str | None = None,
+    payload: str = "",
+    sub_topic: str = "/remoteapp/#",
+    wait_seconds: float = 3.0,
+    certfile: str | None = None,
+    keyfile: str | None = None,
+    ca_cert: str | None = None,
+    verify_ssl: bool = False,
+    brand: str | None = None,
+    auth_profile: str | None = None,
+) -> None:
+    """Connect, subscribe to responses/broadcasts, publish a raw MQTT message, and print replies."""
+    ip = creds.get("ip_address")
+    client = create_client_from_creds(
+        creds,
+        certfile,
+        keyfile,
+        ca_cert=ca_cert,
+        verify_ssl=verify_ssl,
+        brand=brand,
+        auth_profile=auth_profile or "auto",
+    )
+
+    received: list[tuple[str, Any]] = []
+
+    def on_raw(recv_topic: str, recv_payload: Any) -> None:
+        received.append((recv_topic, recv_payload))
+        print(f"  📩 [{recv_topic}] {recv_payload}")
+
+    client.register_raw_message_callback(on_raw)
+
+    ready = asyncio.Event()
+
+    def on_connected() -> None:
+        if client.mqtt_client and sub_topic:
+            client.mqtt_client.subscribe(sub_topic)
+        ready.set()
+
+    client.register_connected_callback(on_connected)
+    conn_task = asyncio.create_task(client.async_connect_and_run())
+
+    try:
+        await asyncio.wait_for(ready.wait(), timeout=6.0)
+        await asyncio.sleep(0.3)
+
+        target_topic = topic or f"/remoteapp/tv/{service}/{client.client_id}/{path or 'actions/picturesetting'}"
+        if "{client_id}" in target_topic:
+            target_topic = target_topic.replace("{client_id}", str(client.client_id))
+
+        print(f"\n[PUBLISH] {ip} -> {target_topic}")
+        print(f"  Payload: {payload!r}")
+        await client.async_publish(target_topic, payload)
+
+        if wait_seconds > 0:
+            print(f"⏳ Listening on '{sub_topic}' for {wait_seconds:.1f}s...")
+            await asyncio.sleep(wait_seconds)
+
+        if not received:
+            print("ℹ️ No messages received during wait window.")
+    except TimeoutError:
+        print(f"❌ Timed out connecting to TV at {ip}.")
+    finally:
+        await client.async_disconnect()
+        conn_task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await conn_task
 
 
 def do_send_text(
@@ -877,7 +985,7 @@ def do_state(
 
 def do_wake(ip: str, mac: str) -> None:
     print(f"\n[WOL] Sending Wake-on-LAN magic packet to {mac} (Target IP: {ip})...")
-    success = HisenseTvClient.send_wake_on_lan(mac=mac, ip=ip)
+    success = VidaaClient.send_wake_on_lan(mac=mac, ip=ip)
     if success:
         print(f"✅ Wake-on-LAN magic packet successfully broadcast for MAC {mac}.")
     else:
@@ -918,6 +1026,13 @@ def main() -> None:
 
   # Send a remote key (e.g. KEY_POWER, KEY_VOLUMEUP, KEY_HOME, KEY_AUDIO):
   python3 test_client.py send-key KEY_POWER
+  python3 test_client.py send-key KEY_AUDIO --wait 3
+
+  # Test setting picture mode or backlight (e.g. menu_id 4 with set_value):
+  python3 test_client.py set-picture --menu-id 4 --menu-value 1 --set-action set_value
+
+  # Publish a raw MQTT command and listen for replies/broadcasts:
+  python3 test_client.py publish --service platform_service --path actions/picturesetting --payload '{"action":"set_value","menu_id":4,"menu_value":1,"menu_value_type":"int"}' --wait 3
 
   # Launch an app on the TV:
   python3 test_client.py launch-app "Netflix"
@@ -956,6 +1071,9 @@ def main() -> None:
             "upnp",
             "sniff",
             "probe-udp",
+            "publish",
+            "set-picture",
+            "set-sound",
         ],
         help="Action to perform",
     )
@@ -982,6 +1100,7 @@ def main() -> None:
     parser.add_argument("--cert", help="Path to custom client certificate file (e.g. cert.pem)")
     parser.add_argument("--key", dest="key_file", help="Path to custom client private key file (e.g. key.pem)")
     parser.add_argument("--p12", help="Path to PKCS#12 certificate archive (e.g. client_mobile_android.p12)")
+    parser.add_argument("--apk", "--xapk", dest="archive_file", help="Path to VIDAA/RemoteNOW .apk or .xapk package")
     parser.add_argument(
         "--ca", "--ca-cert", dest="ca_cert", help="Path to custom root CA certificate (e.g. remote_ca.pem)"
     )
@@ -1002,7 +1121,42 @@ def main() -> None:
         "--config", default=DEFAULT_CREDS_FILE, help=f"Path to credentials file (default: {DEFAULT_CREDS_FILE})"
     )
     parser.add_argument(
-        "--topic", default="/remoteapp/#", help="MQTT topic or wildcard filter for sniff action (default: /remoteapp/#)"
+        "--topic",
+        default="/remoteapp/#",
+        help="MQTT topic or wildcard filter for sniff/publish action (default: /remoteapp/#)",
+    )
+    parser.add_argument(
+        "--service",
+        choices=["platform_service", "ui_service", "remote_service"],
+        default="platform_service",
+        help="Target VIDAA MQTT service for publish action (default: platform_service)",
+    )
+    parser.add_argument("--path", help="Relative MQTT action/data path for publish (e.g. actions/picturesetting)")
+    parser.add_argument("--payload", help="Raw string or JSON payload for publish action")
+    parser.add_argument(
+        "--sub-topic",
+        default="/remoteapp/#",
+        help="Subscription filter while waiting for replies in publish action (default: /remoteapp/#)",
+    )
+    parser.add_argument(
+        "--wait",
+        type=float,
+        default=3.0,
+        help="Seconds to wait for TV replies/broadcasts in publish/set-picture/set-sound/send-key (default: 3.0)",
+    )
+    parser.add_argument("--menu-id", type=int, help="Menu ID for set-picture (default: 4) or set-sound (default: 1)")
+    parser.add_argument("--menu-value", help="Value to send for set-picture / set-sound (e.g. 1 or Dynamic)")
+    parser.add_argument(
+        "--menu-value-type",
+        choices=["int", "string", "none"],
+        default="int",
+        help="Value type tag for set-picture / set-sound payload (default: int)",
+    )
+    parser.add_argument(
+        "--set-action",
+        choices=["set_value", "notify_value_changed"],
+        default="set_value",
+        help="Action field for set-picture / set-sound payload (default: set_value)",
     )
     parser.add_argument("-v", "--debug", action="store_true", help="Enable verbose debug logging")
 
@@ -1011,34 +1165,43 @@ def main() -> None:
     log_level = logging.DEBUG if args.debug else logging.INFO
     logging.basicConfig(level=log_level, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 
-    cert_path = args.p12 or args.cert
+    cert_path = args.archive_file or args.p12 or args.cert
     key_path = args.key_file
 
-    if cert_path and (cert_path.lower().endswith(".p12") or cert_path.lower().endswith(".pfx")):
-        from custom_components.vidaa.protocol import extract_pkcs12_to_pem
-
-        extracted = extract_pkcs12_to_pem(cert_path)
-        if extracted:
-            cert_path, key_path = extracted
-            print(
-                f"ℹ️ Automatically extracted PKCS#12 bundle:\n   • Certificate: {cert_path}\n   • Private Key: {key_path}"
-            )
+    if cert_path and cert_path.lower().endswith((".apk", ".xapk", ".p12", ".pfx")):
+        if cert_path.lower().endswith((".apk", ".xapk")):
+            try:
+                cert_path, key_path = extract_and_install_certs(cert_path, os.path.join(SCRIPT_DIR, ".certs"))
+                print(
+                    f"ℹ️ Extracted certificates from package:\n   • Certificate: {cert_path}\n   • Private Key: {key_path}"
+                )
+            except Exception as err:
+                print(f"\n⚠️ Warning: Could not extract certificates from {cert_path}: {err}")
+                cert_path = None
+                key_path = None
         else:
-            print(f"\n⚠️ Warning: Could not automatically extract certificates from PKCS#12 archive: {cert_path}")
-            print("  If the archive uses legacy PKCS#12 encryption (standard in VIDAA mobile app bundles),")
-            print("  convert it to PEM format using OpenSSL with the -legacy flag:")
-            print(
-                f"    openssl pkcs12 -legacy -in {cert_path} -passin pass:186e990688070325a1c4b0ce275d2388 -clcerts -nokeys -out hisense.crt"
-            )
-            print(
-                f"    openssl pkcs12 -legacy -in {cert_path} -passin pass:186e990688070325a1c4b0ce275d2388 -nocerts -nodes -out hisense.key"
-            )
-            print("  Then pass: --cert hisense.crt --key hisense.key\n")
-            cert_path = None
-            key_path = None
+            extracted = extract_pkcs12_to_pem(cert_path)
+            if extracted:
+                cert_path, key_path = extracted
+                print(
+                    f"ℹ️ Automatically extracted PKCS#12 bundle:\n   • Certificate: {cert_path}\n   • Private Key: {key_path}"
+                )
+            else:
+                print(f"\n⚠️ Warning: Could not automatically extract certificates from PKCS#12 archive: {cert_path}")
+                print("  If the archive uses legacy PKCS#12 encryption (standard in VIDAA mobile app bundles),")
+                print("  convert it to PEM format using OpenSSL with the -legacy flag:")
+                print(
+                    f"    openssl pkcs12 -legacy -in {cert_path} -passin pass:186e990688070325a1c4b0ce275d2388 -clcerts -nokeys -out hisense.crt"
+                )
+                print(
+                    f"    openssl pkcs12 -legacy -in {cert_path} -passin pass:186e990688070325a1c4b0ce275d2388 -nocerts -nodes -out hisense.key"
+                )
+                print("  Then pass: --cert hisense.crt --key hisense.key\n")
+                cert_path = None
+                key_path = None
 
     creds = load_credentials_file(args.config)
-    brand = (
+    brand = str(
         creds.get("brand")
         if (args.brand == "his" and creds.get("brand"))
         else ("his" if args.brand == "auto" else args.brand)
@@ -1123,7 +1286,6 @@ def main() -> None:
                 ca_cert=args.ca_cert,
                 verify_ssl=args.verify_ssl,
                 brand=brand,
-                auth_profile=args.profile,
             )
         )
 
@@ -1142,7 +1304,7 @@ def main() -> None:
             print("Error: --ip <IP> is required for 'state' action (or valid credentials.json).")
             sys.exit(1)
         creds["ip_address"] = ip
-        do_state(creds, cert_path, args.key_file, ca_cert=args.ca_cert, verify_ssl=args.verify_ssl, brand=brand)
+        do_state(creds, cert_path, key_path, ca_cert=args.ca_cert, verify_ssl=args.verify_ssl, brand=brand)
 
     elif args.action in ("source", "change-source"):
         source_target = args.key
@@ -1155,7 +1317,7 @@ def main() -> None:
             creds,
             source_target,
             certfile=cert_path,
-            keyfile=args.key_file,
+            keyfile=key_path,
             ca_cert=args.ca_cert,
             verify_ssl=args.verify_ssl,
             brand=brand,
@@ -1165,7 +1327,7 @@ def main() -> None:
         ip = args.ip or creds.get("ip_address")
         creds["ip_address"] = ip
         do_refresh(
-            creds, cert_path, args.key_file, args.config, ca_cert=args.ca_cert, verify_ssl=args.verify_ssl, brand=brand
+            creds, cert_path, key_path, args.config, ca_cert=args.ca_cert, verify_ssl=args.verify_ssl, brand=brand
         )
 
     elif args.action == "send-key":
@@ -1175,7 +1337,14 @@ def main() -> None:
         ip = args.ip or creds.get("ip_address")
         creds["ip_address"] = ip
         do_send_key(
-            creds, args.key, cert_path, args.key_file, ca_cert=args.ca_cert, verify_ssl=args.verify_ssl, brand=brand
+            creds,
+            args.key,
+            cert_path,
+            key_path,
+            ca_cert=args.ca_cert,
+            verify_ssl=args.verify_ssl,
+            brand=brand,
+            wait_seconds=args.wait if "--wait" in sys.argv else 0.5,
         )
 
     elif args.action in ("text", "send-text"):
@@ -1192,7 +1361,7 @@ def main() -> None:
             text or "",
             action=args.text_action,
             certfile=cert_path,
-            keyfile=args.key_file,
+            keyfile=key_path,
             ca_cert=args.ca_cert,
             verify_ssl=args.verify_ssl,
             brand=brand,
@@ -1211,7 +1380,7 @@ def main() -> None:
             app_id=args.app_id,
             app_url=args.url,
             certfile=cert_path,
-            keyfile=args.key_file,
+            keyfile=key_path,
             ca_cert=args.ca_cert,
             verify_ssl=args.verify_ssl,
             brand=brand,
@@ -1225,7 +1394,7 @@ def main() -> None:
         if not mac:
             print("Error: --mac <MAC> (or valid IP with ARP cache entry) is required for 'wake' action.")
             sys.exit(1)
-        do_wake(ip, mac)
+        do_wake(str(ip or ""), mac)
 
     elif args.action == "upnp":
         ip = args.ip or (creds.get("ip_address") if creds else None)
@@ -1245,8 +1414,69 @@ def main() -> None:
             do_sniff(
                 creds,
                 cert_path,
-                args.key_file,
+                key_path,
                 topic=topic_target,
+                ca_cert=args.ca_cert,
+                verify_ssl=args.verify_ssl,
+                brand=brand,
+                auth_profile=args.profile,
+            )
+        )
+
+    elif args.action == "publish":
+        ip = args.ip or creds.get("ip_address")
+        if not ip:
+            print("Error: --ip <IP> is required for 'publish' action (or valid credentials.json).")
+            sys.exit(1)
+        creds["ip_address"] = ip
+        raw_topic = args.topic if args.topic and args.topic != "/remoteapp/#" else None
+        payload_str = args.payload if args.payload is not None else (args.key or "")
+        asyncio.run(
+            do_publish(
+                creds,
+                topic=raw_topic,
+                service=args.service,
+                path=args.path,
+                payload=payload_str,
+                sub_topic=args.sub_topic,
+                wait_seconds=args.wait,
+                certfile=cert_path,
+                keyfile=key_path,
+                ca_cert=args.ca_cert,
+                verify_ssl=args.verify_ssl,
+                brand=brand,
+                auth_profile=args.profile,
+            )
+        )
+
+    elif args.action in ("set-picture", "set-sound"):
+        ip = args.ip or creds.get("ip_address")
+        if not ip:
+            print(f"Error: --ip <IP> is required for '{args.action}' action (or valid credentials.json).")
+            sys.exit(1)
+        if args.menu_value is None and args.key is None:
+            print(f"Error: --menu-value is required for '{args.action}' action.")
+            sys.exit(1)
+        creds["ip_address"] = ip
+        is_picture = args.action == "set-picture"
+        default_menu_id = 4 if is_picture else 1
+        setting_path = "actions/picturesetting" if is_picture else "actions/soundsetting"
+        payload_obj = build_setting_payload(
+            args.menu_id if args.menu_id is not None else default_menu_id,
+            args.menu_value if args.menu_value is not None else str(args.key),
+            set_action=args.set_action,
+            menu_value_type=args.menu_value_type,
+        )
+        asyncio.run(
+            do_publish(
+                creds,
+                service="platform_service",
+                path=setting_path,
+                payload=json.dumps(payload_obj),
+                sub_topic=args.sub_topic,
+                wait_seconds=args.wait,
+                certfile=cert_path,
+                keyfile=key_path,
                 ca_cert=args.ca_cert,
                 verify_ssl=args.verify_ssl,
                 brand=brand,

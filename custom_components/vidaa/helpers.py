@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, cast
 
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
@@ -164,11 +164,11 @@ def async_get_device_entry_by_device_id(hass: HomeAssistant, device_id: str) -> 
     Raises ValueError if device ID is invalid.
     """
     device_reg = dr.async_get(hass)
-    device = device_reg.async_get(device_id, include_child_devices=False) if hasattr(device_reg, "async_get") else None
+    device: Any = device_reg.async_get(device_id) if hasattr(device_reg, "async_get") else None
     if device is None:
         raise ValueError(f"Device {device_id} is not a valid {DOMAIN} device.")
 
-    return device
+    return cast(DeviceEntry, device)
 
 
 @callback

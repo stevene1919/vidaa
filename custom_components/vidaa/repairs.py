@@ -14,7 +14,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import selector
 
 if TYPE_CHECKING:
-    from homeassistant.components.repairs import RepairsFlowResult
+    type RepairsFlowResult = Any
 
 try:
     from homeassistant.components.file_upload import process_uploaded_file

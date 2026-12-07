@@ -107,6 +107,7 @@ ignore-words-list = "hass,vidaa,remotenow"
 [tool.mypy]
 python_version = "3.12"
 strict = true
+implicit_reexport = true
 show_error_codes = true
 warn_unreachable = true
 

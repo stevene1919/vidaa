@@ -13,6 +13,8 @@ try:
 except ImportError:
     _zc_mod = types.ModuleType("zeroconf")
     _zc_mod.ServiceBrowser = MagicMock()  # type: ignore[attr-defined]
+    _zc_mod.ServiceListener = object  # type: ignore[attr-defined]
+    _zc_mod.Zeroconf = MagicMock()  # type: ignore[attr-defined]
     sys.modules["zeroconf"] = _zc_mod
 
 __all__ = ["common", "components", "core", "helpers"]

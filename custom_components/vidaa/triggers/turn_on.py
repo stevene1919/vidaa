@@ -23,7 +23,6 @@ from homeassistant.helpers.trigger import (
     Trigger,
     TriggerActionRunner,
     TriggerConfig,
-    TriggerNotTriggeredReporter,
 )
 from homeassistant.helpers.typing import ConfigType
 
@@ -102,7 +101,7 @@ class TurnOnTrigger(Trigger):
     async def async_attach_runner(
         self,
         run_action: TriggerActionRunner,
-        did_not_trigger: TriggerNotTriggeredReporter | None = None,
+        did_not_trigger: Any = None,
     ) -> CALLBACK_TYPE:
         """Attach a trigger."""
         device_ids = set(self._options.get(ATTR_DEVICE_ID, []))

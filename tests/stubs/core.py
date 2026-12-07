@@ -36,6 +36,10 @@ if "homeassistant.core" not in sys.modules:
         def __init__(self):
             self.config_entries = MagicMock()
             self.services = MagicMock()
+            self.bus = MagicMock()
+            self.bus.async_listen_once = MagicMock(return_value=lambda: None)
+            self.config = MagicMock()
+            self.config.components = set()
             self.data = {}
 
     class ServiceCall:
@@ -65,6 +69,7 @@ if "homeassistant.core" not in sys.modules:
 # const
 if "homeassistant.const" not in sys.modules:
     const = types.ModuleType("homeassistant.const")
+    const.EVENT_HOMEASSISTANT_STOP = "homeassistant_stop"
     const.STATE_OFF = "off"
     const.STATE_ON = "on"
     const.STATE_PAUSED = "paused"

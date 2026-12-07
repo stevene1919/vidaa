@@ -260,6 +260,8 @@ def test_translations_exceptions_and_icons_compliance() -> None:
         assert "unique_id_mismatch" in data["config"]["abort"], f"{path.name} missing unique_id_mismatch"
         assert "cannot_connect" in data["exceptions"], f"{path.name} missing cannot_connect"
         assert "missing_credentials" in data["exceptions"], f"{path.name} missing missing_credentials"
+        assert "mqtt" in data["options"]["step"], f"{path.name} missing options.step.mqtt"
+        assert "invalid_mqtt_topic" in data["options"]["error"], f"{path.name} missing invalid_mqtt_topic"
         assert set(data["entity"]["sensor"]["session_status"]["state"].keys()) == {
             "active",
             "standby",
@@ -332,6 +334,7 @@ def test_platinum_quality_scale_compliance() -> None:
         *(INTEGRATION_DIR.glob("*.py")),
         *(INTEGRATION_DIR / "flow").glob("*.py"),
         *(INTEGRATION_DIR / "media_player").glob("*.py"),
+        *(INTEGRATION_DIR / "mqtt").glob("*.py"),
         *(INTEGRATION_DIR / "protocol").glob("*.py"),
         *(INTEGRATION_DIR / "sensor").glob("*.py"),
         *(INTEGRATION_DIR / "services").glob("*.py"),

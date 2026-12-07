@@ -101,7 +101,8 @@
           "power_network": "⚡ Напајање и мрежа",
           "playback_sources": "📺 Репродукција и извори",
           "features_remote": "🎛️ Ентитети и даљински управљач",
-          "security": "🔒 Повезивање и безбедност"
+          "security": "🔒 Повезивање и безбедност",
+          "mqtt": "📡 MQTT Bridge"
         }
       },
       "power_network": {
@@ -177,6 +178,22 @@
             "description": "Унесите прилагођене путање система датотека за клијентски сертификат и приватни кључ."
           }
         }
+      },
+      "mqtt": {
+        "title": "Home Assistant MQTT Bridge",
+        "description": "Optionally publish normalized TV state to Home Assistant's MQTT broker and accept MQTT control commands.",
+        "data": {
+          "enable_mqtt": "Enable MQTT Bridge",
+          "mqtt_topic_prefix": "Base Topic Prefix",
+          "mqtt_allow_commands": "Allow Remote Control via MQTT",
+          "mqtt_individual_topics": "Publish Individual State Topics"
+        },
+        "data_description": {
+          "enable_mqtt": "Publishes TV availability, normalized state JSON, and device capabilities to your Home Assistant MQTT broker.",
+          "mqtt_topic_prefix": "Base topic path for this TV (e.g. vidaa/living_room_tv). Must not contain MQTT wildcards (+ or #).",
+          "mqtt_allow_commands": "Subscribes to the prefix/set and prefix/set/action topics so external tools (such as Node-RED or scripts) can control the TV.",
+          "mqtt_individual_topics": "In addition to the JSON state topic, also publish individual retained topics for power, volume, muted, source, app, channel, picture_mode, and sound_mode."
+        }
       }
     },
     "error": {
@@ -187,7 +204,8 @@
       "file_too_large": "Отпремљена датотека премашује ограничење величине од 150 MB.",
       "no_p12_found": "У отпремљеној архиви није пронађено компатибилно VIDAA PKCS#12 складиште кључева.",
       "p12_decrypt_failed": "Дешифровање складишта сертификата није успело. Лозинка архиве није могла бити потврђена.",
-      "invalid_pem_bundle": "Отпремљена PEM/CRT датотека мора да садржи и сертификат и нешифровани приватни кључ."
+      "invalid_pem_bundle": "Отпремљена PEM/CRT датотека мора да садржи и сертификат и нешифровани приватни кључ.",
+      "invalid_mqtt_topic": "Invalid MQTT topic prefix. Use a non-empty topic path without spaces, '//', or wildcards (+ or #)."
     }
   },
   "entity": {

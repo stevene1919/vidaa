@@ -1,0 +1,88 @@
+# 📡 Home Assistant MQTT Bridge
+
+The **VIDAA Smart TV** integration includes an optional, built-in **MQTT Bridge** powered by Home Assistant's native `mqtt` integration. It lets external tools (such as Node-RED, custom dashboards, scripts, ESPHome devices, or secondary automation hubs) read normalized TV state and optionally control the TV over plain MQTT — without dealing with VIDAA's TLS client certificates, dynamic PIN pairing, or rolling tokens.
+
+---
+
+## ✅ Prerequisites
+
+1. Home Assistant's built-in **MQTT** integration (`mqtt`) must be configured and connected to your broker (for example, Mosquitto).
+2. In **Settings → Devices & Services → VIDAA Smart TV → Configure**, open **📡 MQTT Bridge** (the menu item is hidden automatically when Home Assistant's MQTT integration is not set up).
+
+---
+
+## ⚙️ Configuration Options
+
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| **Enable MQTT Bridge** (`enable_mqtt`) | `false` | Enables publishing TV availability, normalized state JSON, and device capabilities to your Home Assistant MQTT broker. |
+| **Base Topic Prefix** (`mqtt_topic_prefix`) | `vidaa/<tv_slug>` | Base MQTT topic prefix for this TV (for example, `vidaa/living_room_tv`). Must not contain spaces, `//`, or MQTT wildcards (`+` or `#`). |
+| **Allow Remote Control via MQTT** (`mqtt_allow_commands`) | `false` | Subscribes to `<prefix>/set` and `<prefix>/set/<action>` so external tools can control the TV. |
+| **Publish Individual State Topics** (`mqtt_individual_topics`) | `false` | In addition to `<prefix>/state` JSON, publishes scalar retained topics for `power`, `volume`, `muted`, `source`, `app`, `channel`, `picture_mode`, and `sound_mode`. |
+
+---
+
+## 📤 Published Topics (Read-Only State)
+
+All state topics are **retained** and deduplicated so unchanged updates are not repeatedly published.
+
+| Topic | Retained | Payload |
+| :--- | :--- | :--- |
+| `<prefix>/availability` | Yes | `online` when connected, `offline` when disconnected, unloaded, or Home Assistant stops. |
+| `<prefix>/state` | Yes | JSON snapshot containing `power`, `state`, `volume`, `muted`, `source`, `source_id`, `connected_device`, `app`, `app_id`, `channel`, `channel_number`, `program`, `picture_mode`, `sound_mode`, `backlight`, `brightness`, `contrast`, `hdr_mode`, `audio_format`, `audio_output`, `sleep_timer`, and `hotel_mode`. |
+| `<prefix>/info` | Yes | JSON metadata containing `name`, `manufacturer`, `model`, `firmware`, `brand`, `ip`, `sources` (available inputs), and `apps` (installed apps). |
+| `<prefix>/<key>` *(optional)* | Yes | Scalar values for `power`, `volume`, `muted`, `source`, `app`, `channel`, `picture_mode`, and `sound_mode` when **Publish Individual State Topics** is enabled. |
+| `<prefix>/command_result` | No | Command feedback JSON (`{"command":"volume","status":"ok"}` or `{"command":"source","status":"error","error":"..."}`) when **Allow Remote Control via MQTT** is enabled. |
+
+---
+
+## 📥 Subscribed Command Topics (Opt-In)
+
+When **Allow Remote Control via MQTT** is enabled, the bridge subscribes to `<prefix>/set` and `<prefix>/set/+`.
+
+### Single-Action Topics (`<prefix>/set/<action>`)
+
+| Action | Example Payloads | Notes |
+| :--- | :--- | :--- |
+| `power` | `on`, `off`, `toggle` | `on` uses your configured Wake-on-LAN / custom Turn-On trigger. |
+| `volume` | `25`, `up`, `down`, `+5`, `-5` | Absolute `0`–`100` or relative step. |
+| `mute` | `on`, `off`, `toggle` | Idempotent `on`/`off`. |
+| `source` | `HDMI 1`, `TV` | Automatically wakes the TV first if it is off. |
+| `app` | `YouTube` or `{"app_id":"...","url":"..."}` | Matches by name, ID, or deep-link URL; wakes TV first if off. |
+| `key` | `home`, `KEY_OK`, `up`, `back` | Supports all VIDAA key aliases. |
+| `key_sequence` | `["home","down","ok"]` or `home,down,ok` | Uses your configured remote inter-key delay. |
+| `channel` | `701` | Sends numeric digits followed by `KEY_OK`. |
+| `text` | `hello` or `{"text":"hello","action":"replace"}` | Sends virtual keyboard text input (`insert`, `replace`, or `clear`). |
+| `picture_mode` | `Cinema Day` | TV must be on and support MQTT picture menus. |
+| `sound_mode` | `Theatre` | TV must be on and support MQTT sound menus. |
+| `backlight` / `brightness` / `contrast` | `0`–`100` | TV must be on and support MQTT picture menus. |
+
+### Batch JSON Commands (`<prefix>/set`)
+
+Send a JSON object to `<prefix>/set` to execute multiple actions in deterministic order (`power` first, then `source`/`app`/`channel`/`volume`/`mute`/settings/keys):
+
+```json
+{"power": "on", "source": "HDMI 1", "volume": 20}
+```
+
+### Examples (`mosquitto_pub`)
+
+```bash
+# Power on and switch to HDMI 1 in one batch command
+mosquitto_pub -h 192.168.1.10 -t "vidaa/living_room_tv/set" \
+  -m '{"power":"on","source":"HDMI 1","volume":20}'
+
+# Adjust volume up by 5
+mosquitto_pub -h 192.168.1.10 -t "vidaa/living_room_tv/set/volume" -m "+5"
+
+# Launch YouTube
+mosquitto_pub -h 192.168.1.10 -t "vidaa/living_room_tv/set/app" -m "YouTube"
+```
+
+---
+
+## 🔒 Safety & Security
+
+- **Retained commands are ignored:** Any command published with the MQTT `retain` flag set is ignored so a stale message on the broker cannot wake or control your TV after a restart.
+- **No token or credential leakage:** Only normalized TV state and non-sensitive device info are published. Internal TV authentication tokens, passwords, MAC addresses, and `client_id` values are never exposed.
+- **Non-fatal isolation:** External MQTT broker outages are logged without disconnecting or reloading the TV integration.

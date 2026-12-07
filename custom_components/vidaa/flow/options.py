@@ -16,6 +16,7 @@ from ..const import (
     CONF_ENABLE_AUDIO_ONLY,
     CONF_ENABLE_CEC_NAMES,
     CONF_ENABLE_MEDIA_CONTROLS,
+    CONF_ENABLE_MQTT,
     CONF_ENABLE_PICTURE_CONTROLS,
     CONF_ENABLE_SOUND_CONTROLS,
     CONF_ENABLE_WOL,
@@ -30,6 +31,7 @@ from ..const import (
     DEFAULT_ENABLE_AUDIO_ONLY,
     DEFAULT_ENABLE_CEC_NAMES,
     DEFAULT_ENABLE_MEDIA_CONTROLS,
+    DEFAULT_ENABLE_MQTT,
     DEFAULT_ENABLE_PICTURE_CONTROLS,
     DEFAULT_ENABLE_SOUND_CONTROLS,
     DEFAULT_ENABLE_WOL,
@@ -38,6 +40,8 @@ from ..const import (
     DEFAULT_KEY_REPEAT,
     DEFAULT_PLAYBACK_DEBOUNCE,
 )
+from ..mqtt import is_mqtt_available
+from .options_mqtt import OptionsMqttMixin
 from .options_security import (
     OptionsSecurityMixin,
     check_certs_exist,
@@ -48,7 +52,7 @@ from .options_security import (
 _LOGGER = logging.getLogger(__name__)
 
 
-class VidaaOptionsFlowHandler(OptionsSecurityMixin, config_entries.OptionsFlow):
+class VidaaOptionsFlowHandler(OptionsSecurityMixin, OptionsMqttMixin, config_entries.OptionsFlow):
     """Handle categorized VIDAA options with intuitive menu navigation."""
 
     def __init__(self, config_entry: config_entries.ConfigEntry | None = None) -> None:
@@ -69,14 +73,19 @@ class VidaaOptionsFlowHandler(OptionsSecurityMixin, config_entries.OptionsFlow):
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> config_entries.ConfigFlowResult:
         """Present categorized options menu."""
+        menu_options = [
+            "power_network",
+            "playback_sources",
+            "features_remote",
+            "security",
+        ]
+        if is_mqtt_available(getattr(self, "hass", None)) or bool(
+            self.config_entry.options.get(CONF_ENABLE_MQTT, DEFAULT_ENABLE_MQTT)
+        ):
+            menu_options.append("mqtt")
         return self.async_show_menu(
             step_id="init",
-            menu_options=[
-                "power_network",
-                "playback_sources",
-                "features_remote",
-                "security",
-            ],
+            menu_options=menu_options,
         )
 
     async def async_step_power_network(

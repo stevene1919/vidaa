@@ -41,6 +41,7 @@ from .const import (
     CONF_BRAND,
     CONF_CLIENT_ID,
     CONF_ENABLE_APP_ICONS,
+    CONF_ENABLE_MQTT,
     CONF_ENABLE_PICTURE_CONTROLS,
     CONF_IP_ADDRESS,
     CONF_PASSWORD,
@@ -53,6 +54,7 @@ from .const import (
     DEFAULT_BRAND,
     DEFAULT_BRAND_OPTION,
     DEFAULT_ENABLE_APP_ICONS,
+    DEFAULT_ENABLE_MQTT,
     DEFAULT_ENABLE_PICTURE_CONTROLS,
     DEFAULT_USE_SSL,
     DOMAIN,
@@ -73,6 +75,7 @@ from .migration import (
     _check_and_manage_legacy_repair,
     async_migrate_entry,
 )
+from .mqtt import VidaaMqttBridge
 from .protocol import resolve_ca_certificate, resolve_certificates
 from .services import async_setup_services
 
@@ -125,6 +128,7 @@ class VidaaData:
     options: dict[str, Any]
     turn_on: PluggableAction | None = None
     artwork_tracker: ArtworkReachabilityTracker | None = None
+    mqtt_bridge: VidaaMqttBridge | None = None
 
 
 HisenseVidaaData = VidaaData
@@ -280,12 +284,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: VidaaConfigEntry) -> boo
         enabled=entry.options.get(CONF_ENABLE_APP_ICONS, DEFAULT_ENABLE_APP_ICONS)
     )
 
+    mqtt_bridge: VidaaMqttBridge | None = None
+    if entry.options.get(CONF_ENABLE_MQTT, DEFAULT_ENABLE_MQTT):
+        mqtt_bridge = VidaaMqttBridge(hass, entry, client)
+
     entry.runtime_data = VidaaData(
         client=client,
         platforms=platforms_to_setup,
         options=dict(entry.options),
         turn_on=PluggableAction(),
         artwork_tracker=artwork_tracker,
+        mqtt_bridge=mqtt_bridge,
     )
 
     await hass.config_entries.async_forward_entry_setups(entry, platforms_to_setup)
@@ -294,6 +303,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: VidaaConfigEntry) -> boo
     register_clock_sync_hooks(hass, entry, client, track_time_interval=async_track_time_interval)
     register_device_info_enrichment(hass, entry, client)
     register_artwork_reachability_probe(hass, entry, client, artwork_tracker)
+
+    if mqtt_bridge is not None:
+        await mqtt_bridge.async_start()
 
     return True
 
@@ -328,6 +340,10 @@ async def async_unload_entry(hass: HomeAssistant, entry: VidaaConfigEntry) -> bo
     runtime_data = getattr(entry, "runtime_data", None)
     platforms = runtime_data.platforms if runtime_data else PLATFORMS
     client = runtime_data.client if runtime_data else None
+    mqtt_bridge = getattr(runtime_data, "mqtt_bridge", None) if runtime_data else None
+
+    if mqtt_bridge is not None:
+        await mqtt_bridge.async_stop()
 
     unload_ok = await hass.config_entries.async_unload_platforms(entry, platforms)
     if unload_ok and client:

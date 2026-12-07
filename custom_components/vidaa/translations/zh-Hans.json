@@ -101,7 +101,8 @@
           "power_network": "⚡ 电源与网络",
           "playback_sources": "📺 播放与输入源",
           "features_remote": "🎛️ 实体与遥控控制",
-          "security": "🔒 连接与安全性"
+          "security": "🔒 连接与安全性",
+          "mqtt": "📡 MQTT Bridge"
         }
       },
       "power_network": {
@@ -177,6 +178,22 @@
             "description": "输入客户端证书和私钥文件的自定义文件系统路径。"
           }
         }
+      },
+      "mqtt": {
+        "title": "Home Assistant MQTT Bridge",
+        "description": "Optionally publish normalized TV state to Home Assistant's MQTT broker and accept MQTT control commands.",
+        "data": {
+          "enable_mqtt": "Enable MQTT Bridge",
+          "mqtt_topic_prefix": "Base Topic Prefix",
+          "mqtt_allow_commands": "Allow Remote Control via MQTT",
+          "mqtt_individual_topics": "Publish Individual State Topics"
+        },
+        "data_description": {
+          "enable_mqtt": "Publishes TV availability, normalized state JSON, and device capabilities to your Home Assistant MQTT broker.",
+          "mqtt_topic_prefix": "Base topic path for this TV (e.g. vidaa/living_room_tv). Must not contain MQTT wildcards (+ or #).",
+          "mqtt_allow_commands": "Subscribes to the prefix/set and prefix/set/action topics so external tools (such as Node-RED or scripts) can control the TV.",
+          "mqtt_individual_topics": "In addition to the JSON state topic, also publish individual retained topics for power, volume, muted, source, app, channel, picture_mode, and sound_mode."
+        }
       }
     },
     "error": {
@@ -187,7 +204,8 @@
       "file_too_large": "上传的文件超过了 150 MB 的大小限制。",
       "no_p12_found": "在上传的压缩包中未找到兼容的 VIDAA PKCS#12 密钥库。",
       "p12_decrypt_failed": "解密证书密钥库失败。无法验证归档密码。",
-      "invalid_pem_bundle": "上传的 PEM/CRT 文件必须同时包含证书和对应的未加密私钥。"
+      "invalid_pem_bundle": "上传的 PEM/CRT 文件必须同时包含证书和对应的未加密私钥。",
+      "invalid_mqtt_topic": "Invalid MQTT topic prefix. Use a non-empty topic path without spaces, '//', or wildcards (+ or #)."
     }
   },
   "entity": {

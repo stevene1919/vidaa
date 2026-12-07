@@ -101,7 +101,8 @@
           "power_network": "⚡ Energie & Netzwerk",
           "playback_sources": "📺 Wiedergabe & Quellen",
           "features_remote": "🎛️ Entitäten & Fernbedienung",
-          "security": "🔒 Verbindung & Sicherheit"
+          "security": "🔒 Verbindung & Sicherheit",
+          "mqtt": "📡 MQTT Bridge"
         }
       },
       "power_network": {
@@ -177,6 +178,22 @@
             "description": "Benutzerdefinierte Dateisystempfade für Client-Zertifikat und privaten Schlüssel eingeben."
           }
         }
+      },
+      "mqtt": {
+        "title": "Home Assistant MQTT Bridge",
+        "description": "Optionally publish normalized TV state to Home Assistant's MQTT broker and accept MQTT control commands.",
+        "data": {
+          "enable_mqtt": "Enable MQTT Bridge",
+          "mqtt_topic_prefix": "Base Topic Prefix",
+          "mqtt_allow_commands": "Allow Remote Control via MQTT",
+          "mqtt_individual_topics": "Publish Individual State Topics"
+        },
+        "data_description": {
+          "enable_mqtt": "Publishes TV availability, normalized state JSON, and device capabilities to your Home Assistant MQTT broker.",
+          "mqtt_topic_prefix": "Base topic path for this TV (e.g. vidaa/living_room_tv). Must not contain MQTT wildcards (+ or #).",
+          "mqtt_allow_commands": "Subscribes to the prefix/set and prefix/set/action topics so external tools (such as Node-RED or scripts) can control the TV.",
+          "mqtt_individual_topics": "In addition to the JSON state topic, also publish individual retained topics for power, volume, muted, source, app, channel, picture_mode, and sound_mode."
+        }
       }
     },
     "error": {
@@ -187,7 +204,8 @@
       "file_too_large": "Die hochgeladene Datei überschreitet das Größenlimit von 150 MB.",
       "no_p12_found": "Im hochgeladenen Archiv wurde kein kompatibler VIDAA PKCS#12-Keystore gefunden.",
       "p12_decrypt_failed": "Entschlüsselung des Zertifikatsspeichers fehlgeschlagen. Das Archivpasswort konnte nicht verifiziert werden.",
-      "invalid_pem_bundle": "Die hochgeladene PEM/CRT-Datei muss sowohl ein Zertifikat als auch einen unverschlüsselten privaten Schlüssel enthalten."
+      "invalid_pem_bundle": "Die hochgeladene PEM/CRT-Datei muss sowohl ein Zertifikat als auch einen unverschlüsselten privaten Schlüssel enthalten.",
+      "invalid_mqtt_topic": "Invalid MQTT topic prefix. Use a non-empty topic path without spaces, '//', or wildcards (+ or #)."
     }
   },
   "entity": {

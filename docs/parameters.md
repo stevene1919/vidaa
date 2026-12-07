@@ -114,6 +114,18 @@ To customize integration behavior for an existing TV, navigate to **Settings →
 | **`certfile`** | `string` (file path) | Auto-resolved | Custom client certificate path (`.crt`, `.pem`, `.p12`). |
 | **`keyfile`** | `string` (file path) | Auto-resolved | Custom client private key path (`.key`, `.pem`). |
 
+### 2.5 MQTT Bridge (`mqtt`)
+
+> [!NOTE]
+> The **📡 MQTT Bridge** menu option is shown only when Home Assistant's built-in `mqtt` integration is configured (or if the bridge was previously enabled on the entry). See [**`mqtt_bridge.md`**](mqtt_bridge.md) for the full topic schema and examples.
+
+| Parameter | Type | Default | Description |
+|:--- |:--- |:--- |:--- |
+| **`enable_mqtt`** | `boolean` | `false` | Enables publishing normalized TV availability, state JSON, and device capabilities to Home Assistant's MQTT broker. |
+| **`mqtt_topic_prefix`** | `string` | `vidaa/<tv_slug>` | Base topic prefix for this TV. Must be non-empty and free of spaces, `//`, and wildcards (`+`, `#`). |
+| **`mqtt_allow_commands`** | `boolean` | `false` | Subscribes to `<prefix>/set` and `<prefix>/set/<action>` for remote control over MQTT. |
+| **`mqtt_individual_topics`** | `boolean` | `false` | Also publishes individual retained scalar topics (`power`, `volume`, `muted`, `source`, `app`, `channel`, `picture_mode`, `sound_mode`). |
+
 ---
 
 ## 🔄 3. Reconfiguration Flow

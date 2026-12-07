@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.core import HomeAssistant
 
-from .const import DOMAIN
+from .const import CONF_ENABLE_MQTT, DEFAULT_ENABLE_MQTT, DOMAIN
 
 if TYPE_CHECKING:
     from . import VidaaConfigEntry
@@ -52,10 +52,13 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: VidaaCo
         runtime_data = hass.data.get(DOMAIN, {}).get(getattr(entry, "entry_id", ""))
     if isinstance(runtime_data, dict):
         client = runtime_data.get("client")
+        mqtt_bridge = runtime_data.get("mqtt_bridge")
     elif runtime_data is not None:
         client = getattr(runtime_data, "client", runtime_data)
+        mqtt_bridge = getattr(runtime_data, "mqtt_bridge", None)
     else:
         client = None
+        mqtt_bridge = None
 
     # [F6-leg2/F1-leg6]: bound unconditionally - a not-loaded entry (NOT_LOADED /
     # SETUP_RETRY) previously raised UnboundLocalError (HTTP 500) exactly when a
@@ -115,6 +118,11 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: VidaaCo
                 "pref_disable_polling": getattr(entry, "pref_disable_polling", False),
             },
             "client": tv_diagnostics,
+            "mqtt_bridge": (
+                mqtt_bridge.get_diagnostics_status()
+                if mqtt_bridge is not None
+                else {"enabled": bool(entry.options.get(CONF_ENABLE_MQTT, DEFAULT_ENABLE_MQTT)), "active": False}
+            ),
             "device_fingerprint": fp,
         },
         TO_REDACT,

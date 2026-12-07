@@ -100,7 +100,8 @@ This integration officially supports **any smart TV running VIDAA OS** (pairing 
 - **Picture & Display Adjustments (`number` & `select`)**: Fine-tune Backlight, Brightness, and Contrast slider entities (0–100) and switch Picture Modes (`Standard`, `Cinema Day`, `Cinema Night`, `Dynamic`, `Sports`, `Game`, `Filmmaker Mode`) dynamically.
 - **Sound Mode Selector (`select`)**: Switch real-time TV sound equalizer modes (`Standard`, `Theatre`, `Music`, `Speech`, `Late Night`, `Sports`). Audio output routing (`TV Speakers` vs `ARC / eARC`) is exposed as the `audio_output` attribute on the media player.
 - **Subnet Wake-on-LAN**: Reliable, multi-burst WoL magic packet dispatching with configurable subnet broadcasting across dual-NIC and VLAN networks.
-- **Tabbed Options Flow**: Beautiful, categorized options menu (General & Power, Sources & Media, Remote Key Timings, Security & Brand) for adjusting settings without re-pairing.
+- **Optional Bidirectional MQTT Bridge**: Expose normalized TV state/info and optional remote control topics (`<prefix>/set`, `<prefix>/set/<action>`) through Home Assistant's built-in MQTT integration for Node-RED, scripts, and external dashboards ([MQTT Bridge Guide](docs/mqtt_bridge.md)).
+- **Tabbed Options Flow**: Beautiful, categorized options menu (General & Power, Sources & Media, Remote Key Timings, Security & Brand, and MQTT Bridge when HA MQTT is active) for adjusting settings without re-pairing.
 
 ---
 
@@ -115,6 +116,7 @@ For deep technical details, configuration parameters, and dashboard templates, r
 | ⚡ **[TV Power, Standby & Network Settings](docs/power_and_standby_settings.md)** | Model settings (VIDAA U4–U8, 2024+), two-tier standby architecture, and preventing token loss. |
 | 📱 **[Lovelace Remote Cards & Dashboards](docs/lovelace_cards.md)** | Australian EN2G30H 12-app remote, Classic FTA, Button Card, and Android TV Card templates. |
 | 🛠️ **[Services & Automation Examples](docs/services_and_automations.md)** | Ready-to-use YAML automations for movie modes, picture/sound toggling, and keyboard input. |
+| 📡 **[Home Assistant MQTT Bridge](docs/mqtt_bridge.md)** | Optional bidirectional MQTT state publishing and remote control for Node-RED and external tools. |
 | 🔒 **[Advanced SSL Certificate Setup](docs/certificates.md)** | Mutual TLS file placement, filename matrix, custom PEM keypairs, and OpenSSL reference. |
 | 🌐 **[Network & Wake-on-LAN Requirements](docs/network_requirements.md)** | 100% local LAN architecture, UPnP LAN control, IoT VLAN rules, and reliable wired WoL setup. |
 | 🧪 **[CLI Testing & Diagnostic Tools](docs/cli_tools.md)** | Standalone [`scripts/test_client.py`](scripts/test_client.py) and zero-setup [`scripts/diag.sh`](scripts/diag.sh) command-line tool reference. |

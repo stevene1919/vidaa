@@ -432,6 +432,37 @@ file_upload.process_uploaded_file = process_uploaded_file
 components.file_upload = file_upload
 sys.modules["homeassistant.components.file_upload"] = file_upload
 
+# mqtt
+mqtt = types.ModuleType("homeassistant.components.mqtt")
+
+
+class ReceiveMessage:
+    def __init__(self, topic: str, payload: bytes | str, qos: int = 0, retain: bool = False) -> None:
+        self.topic = topic
+        self.payload = payload
+        self.qos = qos
+        self.retain = retain
+
+
+async def mqtt_async_publish(hass, topic, payload, qos=0, retain=False, encoding="utf-8", **_kwargs):
+    return None
+
+
+async def mqtt_async_subscribe(hass, topic, msg_callback, qos=0, encoding="utf-8"):
+    return lambda: None
+
+
+async def mqtt_async_wait_for_mqtt_client(hass):
+    return True
+
+
+mqtt.ReceiveMessage = ReceiveMessage
+mqtt.async_publish = mqtt_async_publish
+mqtt.async_subscribe = mqtt_async_subscribe
+mqtt.async_wait_for_mqtt_client = mqtt_async_wait_for_mqtt_client
+components.mqtt = mqtt
+sys.modules["homeassistant.components.mqtt"] = mqtt
+
 components.__path__ = []
 ha.components = components
 sys.modules["homeassistant.components"] = components

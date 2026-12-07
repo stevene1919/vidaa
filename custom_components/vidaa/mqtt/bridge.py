@@ -65,6 +65,7 @@ class VidaaMqttBridge:
         self._stop_listener_unsub: Callable[[], Any] | None = None
         self._registered_callbacks: list[tuple[Callable[[Callable[..., Any]], None], Callable[..., Any]]] = []
         self._timers: dict[str, asyncio.TimerHandle] = {}
+        self._command_lock = asyncio.Lock()
 
         self._last_availability: str | None = None
         self._last_state_json: str | None = None
@@ -96,6 +97,12 @@ class VidaaMqttBridge:
         self._active = True
         self._register_client_callbacks()
 
+        if hasattr(mqtt, "async_subscribe_connection_status"):
+            with contextlib.suppress(Exception):
+                unsub_status = mqtt.async_subscribe_connection_status(self.hass, self._on_mqtt_connection_status)
+                if callable(unsub_status):
+                    self._unsubscribes.append(unsub_status)
+
         bus = getattr(self.hass, "bus", None)
         if bus is not None and hasattr(bus, "async_listen_once"):
             with contextlib.suppress(Exception):
@@ -104,6 +111,7 @@ class VidaaMqttBridge:
         await self._async_publish_availability(online=bool(self.client.connected))
         await self._async_publish_state()
         await self._async_publish_info()
+        await self._async_subscribe_topic(f"{self.prefix}/get", self._on_get_message)
 
         if self.allow_commands:
             await self._async_subscribe_commands()
@@ -172,6 +180,24 @@ class VidaaMqttBridge:
 
     async def _on_hass_stop(self, _event: Any = None) -> None:
         await self.async_stop()
+
+    def _reset_publish_cache(self) -> None:
+        self._last_availability = None
+        self._last_state_json = None
+        self._last_info_json = None
+        self._last_individual_values.clear()
+
+    async def _async_republish_all(self) -> None:
+        if not self._active:
+            return
+        self._reset_publish_cache()
+        await self._async_publish_availability(online=bool(self.client.connected))
+        await self._async_publish_state()
+        await self._async_publish_info()
+
+    def _on_mqtt_connection_status(self, connected: bool) -> None:
+        if connected and self._active:
+            self._spawn_task(self._async_republish_all(), "reconnect_republish")
 
     def _on_connected(self, *_args: Any) -> None:
         if not self._active:
@@ -255,16 +281,26 @@ class VidaaMqttBridge:
         ):
             self._last_info_json = encoded
 
+    async def _async_subscribe_topic(self, topic: str, callback: Callable[[mqtt.ReceiveMessage], Any]) -> bool:
+        try:
+            unsub = await mqtt.async_subscribe(self.hass, topic, callback, qos=0)
+            if callable(unsub):
+                self._unsubscribes.append(unsub)
+            return True
+        except Exception as err:
+            _LOGGER.warning("[%s] Failed to subscribe to MQTT topic %s: %s", self.client.ip, topic, err)
+            return False
+
     async def _async_subscribe_commands(self) -> None:
         for topic in (f"{self.prefix}/set", f"{self.prefix}/set/+"):
-            try:
-                unsub = await mqtt.async_subscribe(self.hass, topic, self._on_command_message, qos=0)
-                if callable(unsub):
-                    self._unsubscribes.append(unsub)
-            except Exception as err:
-                _LOGGER.warning("[%s] Failed to subscribe to MQTT command topic %s: %s", self.client.ip, topic, err)
+            if not await self._async_subscribe_topic(topic, self._on_command_message):
                 return
         self._subscribed = True
+
+    async def _on_get_message(self, msg: mqtt.ReceiveMessage) -> None:
+        if not self._active or getattr(msg, "retain", False):
+            return
+        await self._async_republish_all()
 
     async def _on_command_message(self, msg: mqtt.ReceiveMessage) -> None:
         if not self._active:
@@ -279,17 +315,18 @@ class VidaaMqttBridge:
         )
         topic = str(msg.topic)
 
-        if topic == f"{self.prefix}/set":
-            results = await async_execute_mqtt_json_commands(self.hass, self.entry, self.client, payload_str)
-            for cmd, ok, err in results:
-                await self._async_publish_command_result(cmd, ok, err)
-            return
+        async with self._command_lock:
+            if topic == f"{self.prefix}/set":
+                results = await async_execute_mqtt_json_commands(self.hass, self.entry, self.client, payload_str)
+                for cmd, ok, err in results:
+                    await self._async_publish_command_result(cmd, ok, err)
+                return
 
-        prefix_set = f"{self.prefix}/set/"
-        if topic.startswith(prefix_set):
-            action = topic[len(prefix_set) :]
-            ok, err = await async_execute_mqtt_command(self.hass, self.entry, self.client, action, payload_str)
-            await self._async_publish_command_result(action, ok, err)
+            prefix_set = f"{self.prefix}/set/"
+            if topic.startswith(prefix_set):
+                action = topic[len(prefix_set) :]
+                ok, err = await async_execute_mqtt_command(self.hass, self.entry, self.client, action, payload_str)
+                await self._async_publish_command_result(action, ok, err)
 
     async def _async_publish_command_result(self, command: str, ok: bool, error: str | None) -> None:
         result: dict[str, Any] = {"command": command, "status": "ok" if ok else "error"}

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any, cast
 
 import voluptuous as vol
@@ -15,8 +16,9 @@ from ..const import (
     DEFAULT_ENABLE_MQTT,
     DEFAULT_MQTT_ALLOW_COMMANDS,
     DEFAULT_MQTT_INDIVIDUAL_TOPICS,
+    DOMAIN,
 )
-from ..mqtt import default_topic_prefix, validate_topic_prefix
+from ..mqtt import default_topic_prefix, is_mqtt_available, validate_topic_prefix
 from ._types import _OptionsAttrBase
 
 __all__ = ["OptionsMqttMixin"]
@@ -24,6 +26,35 @@ __all__ = ["OptionsMqttMixin"]
 
 class OptionsMqttMixin(_OptionsAttrBase):
     """Mixin providing Home Assistant MQTT bridge configuration for options flow."""
+
+    def _find_duplicate_topic_prefix(self, prefix: str) -> bool:
+        """Return True if another VIDAA entry has MQTT enabled with the same topic prefix."""
+        hass = getattr(self, "hass", None)
+        config_entries_mgr = getattr(hass, "config_entries", None) if hass is not None else None
+        if config_entries_mgr is None or not hasattr(config_entries_mgr, "async_entries"):
+            return False
+
+        entries = config_entries_mgr.async_entries(DOMAIN)
+        if not isinstance(entries, (list, tuple, set)):
+            return False
+
+        own_id = getattr(self.config_entry, "entry_id", None)
+        for other in entries:
+            other_id = getattr(other, "entry_id", None)
+            if other_id == own_id:
+                continue
+            other_opts = getattr(other, "options", None)
+            if not isinstance(other_opts, Mapping):
+                continue
+            if not bool(other_opts.get(CONF_ENABLE_MQTT, DEFAULT_ENABLE_MQTT)):
+                continue
+            other_prefix = validate_topic_prefix(other_opts.get(CONF_MQTT_TOPIC_PREFIX)) or default_topic_prefix(
+                getattr(other, "title", None),
+                other_id,
+            )
+            if other_prefix == prefix:
+                return True
+        return False
 
     async def async_step_mqtt(self, user_input: dict[str, Any] | None = None) -> config_entries.ConfigFlowResult:
         """Configure optional bidirectional Home Assistant MQTT bridge."""
@@ -40,10 +71,20 @@ class OptionsMqttMixin(_OptionsAttrBase):
             validated = validate_topic_prefix(raw_prefix)
             if validated is None:
                 errors[CONF_MQTT_TOPIC_PREFIX] = "invalid_mqtt_topic"
+            elif bool(user_input.get(CONF_ENABLE_MQTT, False)) and self._find_duplicate_topic_prefix(validated):
+                errors[CONF_MQTT_TOPIC_PREFIX] = "duplicate_mqtt_topic"
             else:
                 user_input[CONF_MQTT_TOPIC_PREFIX] = validated
                 updated_options = {**options, **user_input}
                 return self.async_create_entry(title="", data=updated_options)
+
+        mqtt_active = is_mqtt_available(getattr(self, "hass", None))
+        mqtt_status = (
+            "Home Assistant MQTT integration is active."
+            if mqtt_active
+            else "Warning: Home Assistant's MQTT integration is not currently loaded. "
+            "Configure MQTT in Home Assistant or disable the bridge below."
+        )
 
         return self.async_show_form(
             step_id="mqtt",
@@ -72,5 +113,6 @@ class OptionsMqttMixin(_OptionsAttrBase):
                     }
                 ),
             ),
+            description_placeholders={"mqtt_status": mqtt_status},
             errors=errors,
         )

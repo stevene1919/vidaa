@@ -102,7 +102,7 @@
           "playback_sources": "📺 Репродукција и извори",
           "features_remote": "🎛️ Ентитети и даљински управљач",
           "security": "🔒 Повезивање и безбедност",
-          "mqtt": "📡 MQTT Bridge"
+          "mqtt": "📡 MQTT мост"
         }
       },
       "power_network": {
@@ -180,19 +180,19 @@
         }
       },
       "mqtt": {
-        "title": "Home Assistant MQTT Bridge",
-        "description": "Optionally publish normalized TV state to Home Assistant's MQTT broker and accept MQTT control commands.",
+        "title": "Home Assistant MQTT мост",
+        "description": "Опционо објављује нормализовано стање ТВ-а на Home Assistant MQTT брокер и прихвата MQTT команде за управљање. {mqtt_status}",
         "data": {
-          "enable_mqtt": "Enable MQTT Bridge",
-          "mqtt_topic_prefix": "Base Topic Prefix",
-          "mqtt_allow_commands": "Allow Remote Control via MQTT",
-          "mqtt_individual_topics": "Publish Individual State Topics"
+          "enable_mqtt": "Омогући MQTT мост",
+          "mqtt_topic_prefix": "Основни префикс теме",
+          "mqtt_allow_commands": "Дозволи даљинско управљање путем MQTT-а",
+          "mqtt_individual_topics": "Објављуј појединачне теме стања"
         },
         "data_description": {
-          "enable_mqtt": "Publishes TV availability, normalized state JSON, and device capabilities to your Home Assistant MQTT broker.",
-          "mqtt_topic_prefix": "Base topic path for this TV (e.g. vidaa/living_room_tv). Must not contain MQTT wildcards (+ or #).",
-          "mqtt_allow_commands": "Subscribes to the prefix/set and prefix/set/action topics so external tools (such as Node-RED or scripts) can control the TV.",
-          "mqtt_individual_topics": "In addition to the JSON state topic, also publish individual retained topics for power, volume, muted, source, app, channel, picture_mode, and sound_mode."
+          "enable_mqtt": "Објављује доступност ТВ-а, нормализовани JSON статус и могућности уређаја на ваш Home Assistant MQTT брокер.",
+          "mqtt_topic_prefix": "Основна путања теме за овај ТВ (нпр. vidaa/living_room_tv). Не сме садржати MQTT џокере (+ или #).",
+          "mqtt_allow_commands": "Претплаћује се на теме prefix/set и prefix/set/action како би спољни алати (као што су Node-RED или скрипте) могли да управљају ТВ-ом.",
+          "mqtt_individual_topics": "Поред JSON теме стања, објављује појединачне сачуване теме за power, volume, muted, source, app, channel, picture_mode и sound_mode."
         }
       }
     },
@@ -205,7 +205,8 @@
       "no_p12_found": "У отпремљеној архиви није пронађено компатибилно VIDAA PKCS#12 складиште кључева.",
       "p12_decrypt_failed": "Дешифровање складишта сертификата није успело. Лозинка архиве није могла бити потврђена.",
       "invalid_pem_bundle": "Отпремљена PEM/CRT датотека мора да садржи и сертификат и нешифровани приватни кључ.",
-      "invalid_mqtt_topic": "Invalid MQTT topic prefix. Use a non-empty topic path without spaces, '//', or wildcards (+ or #)."
+      "invalid_mqtt_topic": "Неисправан префикс MQTT теме. Користите непразну путању без размака, \"//\" или џокера (+ или #).",
+      "duplicate_mqtt_topic": "Овај префикс MQTT теме већ користи други VIDAA TV унос. Изаберите јединствен префикс за сваки ТВ."
     }
   },
   "entity": {

@@ -261,7 +261,11 @@ def test_translations_exceptions_and_icons_compliance() -> None:
         assert "cannot_connect" in data["exceptions"], f"{path.name} missing cannot_connect"
         assert "missing_credentials" in data["exceptions"], f"{path.name} missing missing_credentials"
         assert "mqtt" in data["options"]["step"], f"{path.name} missing options.step.mqtt"
+        assert "{mqtt_status}" in data["options"]["step"]["mqtt"]["description"], (
+            f"{path.name} missing {{mqtt_status}} placeholder"
+        )
         assert "invalid_mqtt_topic" in data["options"]["error"], f"{path.name} missing invalid_mqtt_topic"
+        assert "duplicate_mqtt_topic" in data["options"]["error"], f"{path.name} missing duplicate_mqtt_topic"
         assert set(data["entity"]["sensor"]["session_status"]["state"].keys()) == {
             "active",
             "standby",

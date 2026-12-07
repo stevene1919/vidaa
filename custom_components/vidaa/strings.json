@@ -181,7 +181,7 @@
       },
       "mqtt": {
         "title": "Home Assistant MQTT Bridge",
-        "description": "Optionally publish normalized TV state to Home Assistant's MQTT broker and accept MQTT control commands.",
+        "description": "Optionally publish normalized TV state to Home Assistant's MQTT broker and accept MQTT control commands. {mqtt_status}",
         "data": {
           "enable_mqtt": "Enable MQTT Bridge",
           "mqtt_topic_prefix": "Base Topic Prefix",
@@ -198,6 +198,7 @@
     },
     "error": {
       "invalid_mqtt_topic": "Invalid MQTT topic prefix. Use a non-empty topic path without spaces, '//', or wildcards (+ or #).",
+      "duplicate_mqtt_topic": "This MQTT topic prefix is already used by another VIDAA TV entry. Choose a unique prefix for each TV.",
       "certs_not_found": "Certificate or private key file was not found at the specified path. Please check the file location and permissions.",
       "invalid_ssl_cert": "SSL certificate or private key failed validation. Verify that the files are in valid unencrypted PEM or supported PKCS#12 format and match each other.",
       "invalid_mac": "Invalid MAC address. Must be a 12-digit hexadecimal address (e.g. AA:BB:CC:DD:EE:FF).",

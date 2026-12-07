@@ -5,7 +5,10 @@ from __future__ import annotations
 import logging
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from .mqtt import VidaaMqttBridge
 
 try:
     from homeassistant.components import persistent_notification
@@ -75,7 +78,6 @@ from .migration import (
     _check_and_manage_legacy_repair,
     async_migrate_entry,
 )
-from .mqtt import VidaaMqttBridge
 from .protocol import resolve_ca_certificate, resolve_certificates
 from .services import async_setup_services
 
@@ -286,7 +288,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: VidaaConfigEntry) -> boo
 
     mqtt_bridge: VidaaMqttBridge | None = None
     if entry.options.get(CONF_ENABLE_MQTT, DEFAULT_ENABLE_MQTT):
-        mqtt_bridge = VidaaMqttBridge(hass, entry, client)
+        from .mqtt import VidaaMqttBridge as _VidaaMqttBridge
+
+        mqtt_bridge = _VidaaMqttBridge(hass, entry, client)
 
     entry.runtime_data = VidaaData(
         client=client,

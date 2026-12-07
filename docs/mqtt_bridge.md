@@ -16,7 +16,7 @@ The **VIDAA Smart TV** integration includes an optional, built-in **MQTT Bridge*
 | Option | Default | Description |
 | :--- | :--- | :--- |
 | **Enable MQTT Bridge** (`enable_mqtt`) | `false` | Enables publishing TV availability, normalized state JSON, and device capabilities to your Home Assistant MQTT broker. |
-| **Base Topic Prefix** (`mqtt_topic_prefix`) | `vidaa/<tv_slug>` | Base MQTT topic prefix for this TV (for example, `vidaa/living_room_tv`). Must not contain spaces, `//`, or MQTT wildcards (`+` or `#`). |
+| **Base Topic Prefix** (`mqtt_topic_prefix`) | `vidaa/<tv_slug>` | Base MQTT topic prefix for this TV (for example, `vidaa/living_room_tv`). Must be unique across all configured VIDAA TVs and must not contain spaces, `//`, or MQTT wildcards (`+` or `#`). |
 | **Allow Remote Control via MQTT** (`mqtt_allow_commands`) | `false` | Subscribes to `<prefix>/set` and `<prefix>/set/<action>` so external tools can control the TV. |
 | **Publish Individual State Topics** (`mqtt_individual_topics`) | `false` | In addition to `<prefix>/state` JSON, publishes scalar retained topics for `power`, `volume`, `muted`, `source`, `app`, `channel`, `picture_mode`, and `sound_mode`. |
 
@@ -33,6 +33,10 @@ All state topics are **retained** and deduplicated so unchanged updates are not 
 | `<prefix>/info` | Yes | JSON metadata containing `name`, `manufacturer`, `model`, `firmware`, `brand`, `ip`, `sources` (available inputs), and `apps` (installed apps). |
 | `<prefix>/<key>` *(optional)* | Yes | Scalar values for `power`, `volume`, `muted`, `source`, `app`, `channel`, `picture_mode`, and `sound_mode` when **Publish Individual State Topics** is enabled. |
 | `<prefix>/command_result` | No | Command feedback JSON (`{"command":"volume","status":"ok"}` or `{"command":"source","status":"error","error":"..."}`) when **Allow Remote Control via MQTT** is enabled. |
+| `<prefix>/get` *(subscribed)* | No | Read-only trigger topic: publishing any non-retained message to `<prefix>/get` immediately re-publishes `availability`, `state`, `info`, and (if enabled) individual scalar topics. |
+
+> [!TIP]
+> **Automatic Broker Reconnect Sync:** When Home Assistant reconnects to your MQTT broker (for example after a Mosquitto restart), the bridge automatically clears its deduplication cache and re-publishes `availability`, `state`, and `info`.
 
 ---
 
@@ -47,6 +51,7 @@ When **Allow Remote Control via MQTT** is enabled, the bridge subscribes to `<pr
 | `power` | `on`, `off`, `toggle` | `on` uses your configured Wake-on-LAN / custom Turn-On trigger. |
 | `volume` | `25`, `up`, `down`, `+5`, `-5` | Absolute `0`–`100` or relative step. |
 | `mute` | `on`, `off`, `toggle` | Idempotent `on`/`off`. |
+| `media` | `play`, `pause`, `stop`, `next`, `previous` | Transport controls (`next`/`previous` step channels on Live TV or skip tracks in apps). |
 | `source` | `HDMI 1`, `TV` | Automatically wakes the TV first if it is off. |
 | `app` | `YouTube` or `{"app_id":"...","url":"..."}` | Matches by name, ID, or deep-link URL; wakes TV first if off. |
 | `key` | `home`, `KEY_OK`, `up`, `back` | Supports all VIDAA key aliases. |
@@ -59,7 +64,7 @@ When **Allow Remote Control via MQTT** is enabled, the bridge subscribes to `<pr
 
 ### Batch JSON Commands (`<prefix>/set`)
 
-Send a JSON object to `<prefix>/set` to execute multiple actions in deterministic order (`power` first, then `source`/`app`/`channel`/`volume`/`mute`/settings/keys):
+Send a JSON object to `<prefix>/set` to execute multiple actions in deterministic order (`power` first, then `source`/`app`/`channel`/`volume`/`mute`/`media`/settings/keys). When `power: "on"` is combined with other keys while the TV is off, the bridge waits for the TV to finish waking before running the remaining commands:
 
 ```json
 {"power": "on", "source": "HDMI 1", "volume": 20}

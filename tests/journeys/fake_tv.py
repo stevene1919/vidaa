@@ -250,6 +250,14 @@ class FakeVidaaTV:
             )
             return
 
+        if topic.endswith("/actions/changevolume"):
+            self.volume = int(str(payload).strip())
+            self.push(
+                f"{broadcast}platform_service/actions/volumechange",
+                {"volume_type": 0, "volume_value": self.volume, "is_mute": self.muted},
+            )
+            return
+
         if topic.endswith("/actions/sendkey") and payload == "KEY_POWER":
             self.in_standby = not self.in_standby
             self.is_awake = not self.in_standby

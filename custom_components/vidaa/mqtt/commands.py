@@ -13,6 +13,7 @@ from homeassistant.exceptions import HomeAssistantError
 
 from ..const import CONF_KEY_DELAY, DEFAULT_KEY_DELAY, POWER_KEYS
 from ..helpers import async_ensure_tv_on, async_turn_on_entry, check_client_command_readiness
+from ..tv.media import is_live_tv_source
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -23,6 +24,7 @@ COMMAND_ORDER: tuple[str, ...] = (
     "channel",
     "volume",
     "mute",
+    "media",
     "picture_mode",
     "sound_mode",
     "backlight",
@@ -115,6 +117,24 @@ async def _handle_mute(client: Any, payload: Any) -> bool:
     if mode == "toggle" or (mode == "on" and not is_muted) or (mode == "off" and is_muted):
         return bool(await client.async_send_key("KEY_MUTE"))
     return True
+
+
+async def _handle_media(client: Any, payload: Any) -> bool:
+    check_client_command_readiness(client, require_on=True)
+    action = str(payload).strip().lower()
+    live_tv = is_live_tv_source(getattr(client, "current_source", None), getattr(client, "current_app", None))
+    key_map = {
+        "play": "KEY_PLAY",
+        "pause": "KEY_PAUSE",
+        "stop": "KEY_STOP",
+        "next": "KEY_CHANNELUP" if live_tv else "KEY_FORWARDS",
+        "previous": "KEY_CHANNELDOWN" if live_tv else "KEY_BACK",
+        "prev": "KEY_CHANNELDOWN" if live_tv else "KEY_BACK",
+    }
+    key = key_map.get(action)
+    if key is None:
+        raise ValueError(f"Invalid media payload: {payload!r}")
+    return bool(await client.async_send_key(key))
 
 
 async def _handle_app(hass: HomeAssistant, entry: Any, client: Any, payload: Any) -> bool:
@@ -232,6 +252,8 @@ async def _dispatch_command(hass: HomeAssistant, entry: Any, client: Any, cmd: s
         return await _handle_volume(client, payload)
     if cmd == "mute":
         return await _handle_mute(client, payload)
+    if cmd == "media":
+        return await _handle_media(client, payload)
     if cmd == "source":
         target = str(payload).strip()
         if not target:
@@ -289,8 +311,25 @@ async def async_execute_mqtt_json_commands(
             normalized[key] = value
 
     for cmd in COMMAND_ORDER:
-        if cmd in normalized:
-            ok, err = await async_execute_mqtt_command(hass, entry, client, cmd, normalized[cmd])
-            results.append((cmd, ok, err))
+        if cmd not in normalized:
+            continue
+        if cmd == "power" and len(normalized) > 1:
+            mode = _parse_bool_toggle(normalized["power"])
+            waking = mode == "on" or (mode == "toggle" and not getattr(client, "is_on", False))
+            if waking:
+                try:
+                    await async_ensure_tv_on(
+                        client,
+                        turn_on_coro=_turn_on_coro(hass, entry, client),
+                        action_description="executing batch MQTT commands",
+                    )
+                    results.append(("power", True, None))
+                except (HomeAssistantError, ValueError, TypeError) as wake_err:
+                    results.append(("power", False, str(wake_err)))
+                except Exception as wake_err:
+                    results.append(("power", False, str(wake_err)))
+                continue
+        ok, err = await async_execute_mqtt_command(hass, entry, client, cmd, normalized[cmd])
+        results.append((cmd, ok, err))
 
     return results

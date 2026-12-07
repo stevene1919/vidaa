@@ -150,12 +150,14 @@ async def test_batch_json_ordering_and_errors(mock_client, mock_entry) -> None:
     hass = MagicMock()
     mock_client.connected = True
     mock_client.auth_failed = False
-    mock_client.is_on = True
+    mock_client.is_on = False
+    mock_client.async_wait_until_awake = AsyncMock(return_value=True)
 
     call_order: list[str] = []
 
     async def _turn_on(*_args, **_kwargs):
         call_order.append("power")
+        mock_client.is_on = True
 
     async def _change_source(target):
         call_order.append(f"source:{target}")
@@ -188,3 +190,48 @@ async def test_batch_json_ordering_and_errors(mock_client, mock_entry) -> None:
     mock_client.is_on = False
     ok, err = await async_execute_mqtt_command(hass, mock_entry, mock_client, "volume", 10)
     assert ok is False and "turned off" in (err or "").lower()
+
+
+@pytest.mark.anyio
+async def test_media_transport_and_batch_wake_race(mock_client, mock_entry) -> None:
+    """Media transport dispatches Live TV vs app keys, and batch power-on awaits wake before volume."""
+    hass = MagicMock()
+    mock_client.connected = True
+    mock_client.auth_failed = False
+    mock_client.is_on = True
+    mock_client.current_source = "TV"
+    mock_client.current_app = None
+    mock_client.async_send_key = AsyncMock(return_value=True)
+
+    assert (await async_execute_mqtt_command(hass, mock_entry, mock_client, "media", "play")) == (True, None)
+    mock_client.async_send_key.assert_awaited_with("KEY_PLAY")
+
+    assert (await async_execute_mqtt_command(hass, mock_entry, mock_client, "media", "next")) == (True, None)
+    mock_client.async_send_key.assert_awaited_with("KEY_CHANNELUP")
+
+    mock_client.current_source = "HDMI 1"
+    mock_client.current_app = "YouTube"
+    assert (await async_execute_mqtt_command(hass, mock_entry, mock_client, "media", "previous")) == (True, None)
+    mock_client.async_send_key.assert_awaited_with("KEY_BACK")
+
+    ok, err = await async_execute_mqtt_command(hass, mock_entry, mock_client, "media", "rewind_fast")
+    assert ok is False and "Invalid media payload" in (err or "")
+
+    # Standby batch {"power": "on", "volume": 20} must wake TV before running volume
+    mock_client.is_on = False
+    mock_client.async_set_volume = AsyncMock(return_value=True)
+
+    async def _wake_tv(client, **_kwargs):
+        client.is_on = True
+
+    with patch("custom_components.vidaa.mqtt.commands.async_ensure_tv_on", side_effect=_wake_tv) as mock_wake:
+        results = await async_execute_mqtt_json_commands(
+            hass,
+            mock_entry,
+            mock_client,
+            '{"power": "on", "volume": 20}',
+        )
+
+    mock_wake.assert_awaited_once()
+    assert results == [("power", True, None), ("volume", True, None)]
+    mock_client.async_set_volume.assert_awaited_once_with(20)

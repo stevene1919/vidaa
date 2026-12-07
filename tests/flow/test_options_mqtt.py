@@ -93,3 +93,34 @@ async def test_mqtt_options_form_validation_and_save() -> None:
     assert saved["data"][CONF_MQTT_TOPIC_PREFIX] == "vidaa/bedroom_tv"
     assert saved["data"][CONF_MQTT_ALLOW_COMMANDS] is True
     assert saved["data"][CONF_MQTT_INDIVIDUAL_TOPICS] is True
+
+
+@pytest.mark.anyio
+async def test_mqtt_options_duplicate_prefix_and_status_placeholder() -> None:
+    """MQTT options rejects duplicate topic prefixes across TVs and sets mqtt_status placeholder."""
+    other_entry = _make_entry(options={CONF_ENABLE_MQTT: True, CONF_MQTT_TOPIC_PREFIX: "vidaa/bedroom_tv"})
+    other_entry.entry_id = "entry_2"
+    own_entry = _make_entry()
+
+    handler = VidaaOptionsFlowHandler(own_entry)
+    handler.hass = MagicMock()
+    handler.hass.config = SimpleNamespace(components=set())
+    handler.hass.config_entries.async_entries = MagicMock(return_value=[own_entry, other_entry])
+
+    form_warn = await handler.async_step_mqtt()
+    assert "Warning:" in form_warn["description_placeholders"]["mqtt_status"]
+
+    handler.hass.config = SimpleNamespace(components={"mqtt"})
+    form_ok = await handler.async_step_mqtt()
+    assert "active" in form_ok["description_placeholders"]["mqtt_status"]
+
+    dup = await handler.async_step_mqtt(
+        user_input={
+            CONF_ENABLE_MQTT: True,
+            CONF_MQTT_TOPIC_PREFIX: "vidaa/bedroom_tv",
+            CONF_MQTT_ALLOW_COMMANDS: False,
+            CONF_MQTT_INDIVIDUAL_TOPICS: False,
+        }
+    )
+    assert dup["type"] == "form"
+    assert dup["errors"] == {CONF_MQTT_TOPIC_PREFIX: "duplicate_mqtt_topic"}

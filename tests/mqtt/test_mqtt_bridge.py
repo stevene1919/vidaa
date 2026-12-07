@@ -82,11 +82,15 @@ async def test_bridge_publish_dedup_individual_and_stop(mock_client, mock_entry)
     with (
         patch("custom_components.vidaa.mqtt.bridge.mqtt.async_wait_for_mqtt_client", AsyncMock(return_value=True)),
         patch("custom_components.vidaa.mqtt.bridge.mqtt.async_publish", side_effect=_fake_publish),
-        patch("custom_components.vidaa.mqtt.bridge.mqtt.async_subscribe", AsyncMock()) as mock_sub,
+        patch(
+            "custom_components.vidaa.mqtt.bridge.mqtt.async_subscribe", AsyncMock(return_value=MagicMock())
+        ) as mock_sub,
     ):
         bridge = VidaaMqttBridge(hass, mock_entry, mock_client)
         assert await bridge.async_start() is True
-        mock_sub.assert_not_awaited()
+        # Only <prefix>/get is subscribed when allow_commands=False
+        mock_sub.assert_awaited_once()
+        assert mock_sub.call_args.args[1] == "vidaa/test_tv/get"
 
         topics = [t for t, _, _ in published]
         assert "vidaa/test_tv/availability" in topics
@@ -152,7 +156,83 @@ async def test_bridge_commands_ignore_retained_and_publish_result(mock_client, m
         assert json.loads(published[-1][1]) == {"command": "volume", "status": "ok"}
 
         await bridge.async_stop()
-        assert unsub_mock.call_count == 2
+        assert unsub_mock.call_count == 3
+
+
+@pytest.mark.anyio
+async def test_bridge_get_refresh_reconnect_republish_and_command_lock(mock_client, mock_entry) -> None:
+    """<prefix>/get and broker reconnect re-publish state; concurrent commands serialize via lock."""
+    import asyncio
+
+    hass = _make_hass(mqtt_loaded=True)
+    mock_entry.options = {
+        CONF_ENABLE_MQTT: True,
+        CONF_MQTT_TOPIC_PREFIX: "vidaa/test_tv",
+        CONF_MQTT_ALLOW_COMMANDS: True,
+    }
+    mock_client.connected = True
+    mock_client.auth_failed = False
+    mock_client.is_on = True
+    mock_client.state = "on"
+    mock_client.volume = 10
+
+    published: list[tuple[str, str, bool]] = []
+    status_cbs: list = []
+
+    async def _fake_publish(_hass, topic, payload, qos=0, retain=False, **_kwargs):
+        published.append((topic, payload, retain))
+
+    def _fake_sub_status(_hass, cb):
+        status_cbs.append(cb)
+        return MagicMock()
+
+    in_flight = 0
+    max_concurrent = 0
+
+    async def _slow_set_volume(_vol):
+        nonlocal in_flight, max_concurrent
+        in_flight += 1
+        max_concurrent = max(max_concurrent, in_flight)
+        await asyncio.sleep(0.02)
+        in_flight -= 1
+        return True
+
+    mock_client.async_set_volume = AsyncMock(side_effect=_slow_set_volume)
+
+    with (
+        patch("custom_components.vidaa.mqtt.bridge.mqtt.async_wait_for_mqtt_client", AsyncMock(return_value=True)),
+        patch("custom_components.vidaa.mqtt.bridge.mqtt.async_publish", side_effect=_fake_publish),
+        patch("custom_components.vidaa.mqtt.bridge.mqtt.async_subscribe", AsyncMock(return_value=MagicMock())),
+        patch(
+            "custom_components.vidaa.mqtt.bridge.mqtt.async_subscribe_connection_status", side_effect=_fake_sub_status
+        ),
+    ):
+        bridge = VidaaMqttBridge(hass, mock_entry, mock_client)
+        assert await bridge.async_start() is True
+        count_initial = len(published)
+
+        # Retained /get is ignored
+        await bridge._on_get_message(ReceiveMessage("vidaa/test_tv/get", b"", retain=True))
+        assert len(published) == count_initial
+
+        # Live /get resets cache and re-publishes availability, state, info
+        await bridge._on_get_message(ReceiveMessage("vidaa/test_tv/get", b"", retain=False))
+        repub_topics = [t for t, _, _ in published[count_initial:]]
+        assert repub_topics == ["vidaa/test_tv/availability", "vidaa/test_tv/state", "vidaa/test_tv/info"]
+
+        # Broker reconnect callback spawns _async_republish_all
+        assert len(status_cbs) == 1
+        status_cbs[0](True)
+        assert hass.async_create_background_task.called
+
+        # Concurrent commands serialize cleanly through _command_lock
+        await asyncio.gather(
+            bridge._on_command_message(ReceiveMessage("vidaa/test_tv/set/volume", b"20", retain=False)),
+            bridge._on_command_message(ReceiveMessage("vidaa/test_tv/set/volume", b"30", retain=False)),
+        )
+        assert max_concurrent == 1
+
+        await bridge.async_stop()
 
 
 @pytest.mark.anyio

@@ -102,7 +102,7 @@
           "playback_sources": "📺 Riproduzione e sorgenti",
           "features_remote": "🎛️ Entità e telecomando",
           "security": "🔒 Connessione e sicurezza",
-          "mqtt": "📡 MQTT Bridge"
+          "mqtt": "📡 Bridge MQTT"
         }
       },
       "power_network": {
@@ -180,19 +180,19 @@
         }
       },
       "mqtt": {
-        "title": "Home Assistant MQTT Bridge",
-        "description": "Optionally publish normalized TV state to Home Assistant's MQTT broker and accept MQTT control commands.",
+        "title": "Bridge MQTT di Home Assistant",
+        "description": "Pubblica facoltativamente lo stato normalizzato del TV sul broker MQTT di Home Assistant e accetta comandi di controllo MQTT. {mqtt_status}",
         "data": {
-          "enable_mqtt": "Enable MQTT Bridge",
-          "mqtt_topic_prefix": "Base Topic Prefix",
-          "mqtt_allow_commands": "Allow Remote Control via MQTT",
-          "mqtt_individual_topics": "Publish Individual State Topics"
+          "enable_mqtt": "Abilita bridge MQTT",
+          "mqtt_topic_prefix": "Prefisso topic di base",
+          "mqtt_allow_commands": "Consenti controllo remoto via MQTT",
+          "mqtt_individual_topics": "Pubblica topic di stato individuali"
         },
         "data_description": {
-          "enable_mqtt": "Publishes TV availability, normalized state JSON, and device capabilities to your Home Assistant MQTT broker.",
-          "mqtt_topic_prefix": "Base topic path for this TV (e.g. vidaa/living_room_tv). Must not contain MQTT wildcards (+ or #).",
-          "mqtt_allow_commands": "Subscribes to the prefix/set and prefix/set/action topics so external tools (such as Node-RED or scripts) can control the TV.",
-          "mqtt_individual_topics": "In addition to the JSON state topic, also publish individual retained topics for power, volume, muted, source, app, channel, picture_mode, and sound_mode."
+          "enable_mqtt": "Pubblica disponibilità del TV, stato JSON normalizzato e funzionalità del dispositivo sul broker MQTT di Home Assistant.",
+          "mqtt_topic_prefix": "Percorso topic di base per questo TV (es. vidaa/living_room_tv). Non deve contenere caratteri jolly MQTT (+ o #).",
+          "mqtt_allow_commands": "Si iscrive ai topic prefix/set e prefix/set/action così strumenti esterni (come Node-RED o script) possono controllare il TV.",
+          "mqtt_individual_topics": "Oltre al topic di stato JSON, pubblica singoli topic retained per power, volume, muted, source, app, channel, picture_mode e sound_mode."
         }
       }
     },
@@ -205,7 +205,8 @@
       "no_p12_found": "Nessun keystore PKCS#12 VIDAA compatibile trovato nell'archivio caricato.",
       "p12_decrypt_failed": "Impossibile decrittografare il keystore dei certificati. La password dell'archivio non è corretta.",
       "invalid_pem_bundle": "Il file PEM/CRT caricato deve contenere sia un certificato sia una chiave privata non crittografata.",
-      "invalid_mqtt_topic": "Invalid MQTT topic prefix. Use a non-empty topic path without spaces, '//', or wildcards (+ or #)."
+      "invalid_mqtt_topic": "Prefisso topic MQTT non valido. Usa un percorso non vuoto senza spazi, \"//\" o caratteri jolly (+ o #).",
+      "duplicate_mqtt_topic": "Questo prefisso topic MQTT è già utilizzato da un altra voce VIDAA TV. Scegli un prefisso univoco per ciascun TV."
     }
   },
   "entity": {

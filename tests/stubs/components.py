@@ -456,10 +456,15 @@ async def mqtt_async_wait_for_mqtt_client(hass):
     return True
 
 
+def mqtt_async_subscribe_connection_status(hass, connection_status_callback):
+    return lambda: None
+
+
 mqtt.ReceiveMessage = ReceiveMessage
 mqtt.async_publish = mqtt_async_publish
 mqtt.async_subscribe = mqtt_async_subscribe
 mqtt.async_wait_for_mqtt_client = mqtt_async_wait_for_mqtt_client
+mqtt.async_subscribe_connection_status = mqtt_async_subscribe_connection_status
 components.mqtt = mqtt
 sys.modules["homeassistant.components.mqtt"] = mqtt
 

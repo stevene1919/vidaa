@@ -169,7 +169,7 @@
         "data_description": {
           "auth_profile": "Select the encryption and pairing protocol. 'Auto Detect' automatically negotiates based on TV model and firmware version.",
           "brand": "Select the TV manufacturer brand to load OEM-specific MQTT topics and client IDs. Use 'Auto Detect' unless pairing fails.",
-          "use_ssl": "Enables TLS/SSL encryption on port 36669. Required for all modern VIDAA TVs (VIDAA U4+). Only disable for older pre-2022 firmware on port 3160.",
+          "use_ssl": "Active le chiffrement TLS/SSL sur le port 36669. Requis pour tous les téléviseurs VIDAA modernes (VIDAA U4+). À désactiver uniquement pour les anciens firmwares antérieurs à 2022 (protocole 3160).",
           "cert_file": "Upload an updated VIDAA APK, XAPK, or .p12 keystore to extract and install new certificates into Home Assistant storage."
         },
         "sections": {

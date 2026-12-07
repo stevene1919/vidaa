@@ -53,6 +53,14 @@ class VidaaBaseButton(VidaaEntity, ButtonEntity):
 
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
+    def _notification_device_name(self) -> str:
+        return str(
+            getattr(self._entry, "title", None)
+            or getattr(self._client, "device_name", None)
+            or getattr(self._client, "name", None)
+            or "VIDAA TV"
+        )
+
 
 class VidaaForceReconnectButton(VidaaBaseButton):
     """Button to force reconnect the MQTT client."""
@@ -162,11 +170,13 @@ class VidaaProbeCapabilitiesButton(VidaaBaseButton):
         """Register connection callbacks when added."""
         self._client.register_connected_callback(self._handle_connection_change)
         self._client.register_disconnected_callback(self._handle_connection_change)
+        self._client.register_auth_failed_callback(self._handle_connection_change)
 
     async def async_will_remove_from_hass(self) -> None:
         """Unregister connection callbacks."""
         self._client.unregister_connected_callback(self._handle_connection_change)
         self._client.unregister_disconnected_callback(self._handle_connection_change)
+        self._client.unregister_auth_failed_callback(self._handle_connection_change)
 
     def _handle_connection_change(self, *args: object) -> None:
         self._schedule_ha_update()
@@ -209,7 +219,7 @@ class VidaaProbeCapabilitiesButton(VidaaBaseButton):
         else:
             summary = "This TV did not report any picture or sound menu items over MQTT."
 
-        device_name = getattr(self._client, "name", None) or "VIDAA TV"
+        device_name = self._notification_device_name()
         persistent_notification.async_create(
             self.hass,
             message=(
@@ -237,14 +247,15 @@ class VidaaTriggerReauthButton(VidaaBaseButton):
         _LOGGER.info("[%s] Manually triggering re-pairing flow for TV", self._client.ip)
         if hasattr(self._client, "_dispatch_auth_failed"):
             self._client._dispatch_auth_failed()
-        self._entry.async_start_reauth(self.hass)
-        device_name = getattr(self._client, "name", None) or "VIDAA TV"
+        else:
+            self._entry.async_start_reauth(self.hass)
+        device_name = self._notification_device_name()
         persistent_notification.async_create(
             self.hass,
             message=(
                 f"Re-authentication requested for **{device_name}** (`{self._client.ip}`).\n\n"
                 f"Open [Settings > System > Repairs](/config/repairs) or "
-                f"[Settings > Devices & Services](/config/integrations) and click **Reconfigure** "
+                f"[Settings > Devices & Services](/config/integrations) and click **Re-authenticate** "
                 f"to display the 4-digit PIN on your TV and complete pairing."
             ),
             title=f"{device_name}: Re-authentication Requested",

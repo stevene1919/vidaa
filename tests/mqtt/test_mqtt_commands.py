@@ -217,6 +217,19 @@ async def test_media_transport_and_batch_wake_race(mock_client, mock_entry) -> N
     ok, err = await async_execute_mqtt_command(hass, mock_entry, mock_client, "media", "rewind_fast")
     assert ok is False and "Invalid media payload" in (err or "")
 
+    # Audio-only on/off/invalid
+    mock_client.async_send_key.reset_mock()
+    with patch("custom_components.vidaa.mqtt.commands.asyncio.sleep", new_callable=AsyncMock):
+        assert (await async_execute_mqtt_command(hass, mock_entry, mock_client, "audio_only", "on")) == (True, None)
+        assert [c.args[0] for c in mock_client.async_send_key.await_args_list] == ["KEY_INFO", "KEY_AUDIO"]
+
+        mock_client.async_send_key.reset_mock()
+        assert (await async_execute_mqtt_command(hass, mock_entry, mock_client, "audio_only", "off")) == (True, None)
+        mock_client.async_send_key.assert_awaited_once_with("KEY_INFO")
+
+    ok, err = await async_execute_mqtt_command(hass, mock_entry, mock_client, "audio_only", "toggle")
+    assert ok is False and "Invalid audio_only payload" in (err or "")
+
     # Standby batch {"power": "on", "volume": 20} must wake TV before running volume
     mock_client.is_on = False
     mock_client.async_set_volume = AsyncMock(return_value=True)

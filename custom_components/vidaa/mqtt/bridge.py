@@ -10,7 +10,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components import mqtt
-from homeassistant.const import EVENT_HOMEASSISTANT_STOP
+from homeassistant.const import EVENT_COMPONENT_LOADED, EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import HomeAssistant
 
 from ..const import (
@@ -63,6 +63,7 @@ class VidaaMqttBridge:
         self._logged_publish_error = False
         self._unsubscribes: list[Callable[[], Any]] = []
         self._stop_listener_unsub: Callable[[], Any] | None = None
+        self._component_listener_unsub: Callable[[], Any] | None = None
         self._registered_callbacks: list[tuple[Callable[[Callable[..., Any]], None], Callable[..., Any]]] = []
         self._timers: dict[str, asyncio.TimerHandle] = {}
         self._command_lock = asyncio.Lock()
@@ -78,8 +79,12 @@ class VidaaMqttBridge:
             return True
 
         if not is_mqtt_available(self.hass):
+            bus = getattr(self.hass, "bus", None)
+            if self._component_listener_unsub is None and bus is not None and hasattr(bus, "async_listen"):
+                with contextlib.suppress(Exception):
+                    self._component_listener_unsub = bus.async_listen(EVENT_COMPONENT_LOADED, self._on_component_loaded)
             _LOGGER.warning(
-                "[%s] MQTT bridge enabled but Home Assistant MQTT integration is not configured",
+                "[%s] MQTT bridge enabled but Home Assistant MQTT integration is not configured yet",
                 self.client.ip,
             )
             return False
@@ -138,6 +143,11 @@ class VidaaMqttBridge:
                 self._stop_listener_unsub()
             self._stop_listener_unsub = None
 
+        if self._component_listener_unsub is not None:
+            with contextlib.suppress(Exception):
+                self._component_listener_unsub()
+            self._component_listener_unsub = None
+
         for unregister_fn, cb in self._registered_callbacks:
             with contextlib.suppress(Exception):
                 unregister_fn(cb)
@@ -180,6 +190,15 @@ class VidaaMqttBridge:
 
     async def _on_hass_stop(self, _event: Any = None) -> None:
         await self.async_stop()
+
+    def _on_component_loaded(self, event: Any) -> None:
+        data = getattr(event, "data", None)
+        if isinstance(data, dict) and data.get("component") == "mqtt" and not self._active:
+            if self._component_listener_unsub is not None:
+                with contextlib.suppress(Exception):
+                    self._component_listener_unsub()
+                self._component_listener_unsub = None
+            self._spawn_task(self.async_start(), "late_mqtt_start")
 
     def _reset_publish_cache(self) -> None:
         self._last_availability = None
@@ -300,6 +319,17 @@ class VidaaMqttBridge:
     async def _on_get_message(self, msg: mqtt.ReceiveMessage) -> None:
         if not self._active or getattr(msg, "retain", False):
             return
+        raw_payload = msg.payload
+        payload_str = (
+            raw_payload.decode("utf-8", errors="replace") if isinstance(raw_payload, bytes) else str(raw_payload)
+        )
+        if (
+            payload_str.strip().lower() in ("poll", "refresh")
+            and getattr(self.client, "connected", False)
+            and hasattr(self.client, "async_query_initial_state")
+        ):
+            with contextlib.suppress(Exception):
+                await self.client.async_query_initial_state(min_interval=0.0)
         await self._async_republish_all()
 
     async def _on_command_message(self, msg: mqtt.ReceiveMessage) -> None:

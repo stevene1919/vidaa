@@ -64,6 +64,34 @@ def test_wake_on_lan_utilities() -> None:
         assert res_multi is True
 
 
+def test_wake_on_lan_isolates_per_target_errors() -> None:
+    """Failure on 255.255.255.255 does not prevent subnet broadcast and unicast WoL sends."""
+    attempted_targets: list[str] = []
+
+    class _FakeSock:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def setsockopt(self, *_args):
+            pass
+
+        def sendto(self, _data, addr):
+            target, _port = addr
+            attempted_targets.append(target)
+            if target == "255.255.255.255":
+                raise OSError("Network unreachable")
+
+    with patch("socket.socket", return_value=_FakeSock()):
+        assert send_wake_on_lan("E8:51:77:AA:BB:CC", ip="192.168.1.100", num_packets=1) is True
+
+    assert "255.255.255.255" in attempted_targets
+    assert "192.168.1.255" in attempted_targets
+    assert "192.168.1.100" in attempted_targets
+
+
 def test_token_expiration_logic() -> None:
     # 0 or None duration/time
     assert is_token_expired(None, None) is False

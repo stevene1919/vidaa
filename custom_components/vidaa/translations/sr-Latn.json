@@ -169,7 +169,7 @@
         "data_description": {
           "auth_profile": "Izaberite protokol šifrovanja i uparivanja. 'Automatsko otkrivanje' automatski prilagođava protokol na osnovu modela TV-a i verzije firmvera.",
           "brand": "Izaberite brend proizvođača TV-a za učitavanje specifičnih MQTT tema i ID-jeva klijenta. Koristite 'Automatsko otkrivanje' osim ako uparivanje ne uspe.",
-          "use_ssl": "Omogućava TLS/SSL šifrovanje na portu 36669. Obavezno za sve moderne VIDAA televizore (VIDAA U4+). Onemogućite samo za stariji firmver pre 2022. godine na portu 3160.",
+          "use_ssl": "Omogućava TLS/SSL šifrovanje na portu 36669. Obavezno za sve moderne VIDAA televizore (VIDAA U4+). Onemogućite samo za stariji firmver pre 2022. godine (protokol 3160).",
           "cert_file": "Otpremite ažurirani VIDAA APK, XAPK ili .p12 skladište ključeva da biste izdvojili i instalirali nove sertifikate u skladište Home Assistant-a."
         },
         "sections": {

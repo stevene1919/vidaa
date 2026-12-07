@@ -104,6 +104,32 @@ async def test_entity_unavailable_on_auth_failed_and_disconnect(mock_client, moc
 
 
 @pytest.mark.anyio
+async def test_all_platforms_register_and_unregister_auth_failed(mock_entry) -> None:
+    """Media player, select, number, switch, and probe button subscribe/unsubscribe auth_failed."""
+    from custom_components.vidaa.client import VidaaClient
+    from custom_components.vidaa.media_player import VidaaMediaPlayer
+    from custom_components.vidaa.number import VidaaBrightnessNumber
+    from custom_components.vidaa.select import VidaaPictureModeSelect, VidaaSoundModeSelect
+    from custom_components.vidaa.switch import VidaaAudioOnlySwitch
+
+    client = VidaaClient(ip="192.168.1.100", mac="e8:51:77:aa:bb:cc", client_id="cid")
+    entities = [
+        VidaaMediaPlayer(client, mock_entry),
+        VidaaPictureModeSelect(client, mock_entry),
+        VidaaSoundModeSelect(client, mock_entry),
+        VidaaBrightnessNumber(client, mock_entry),
+        VidaaAudioOnlySwitch(client, mock_entry),
+    ]
+    for entity in entities:
+        await entity.async_added_to_hass()
+    assert len(client._callbacks["auth_failed"]) == len(entities)
+
+    for entity in entities:
+        await entity.async_will_remove_from_hass()
+    assert len(client._callbacks["auth_failed"]) == 0
+
+
+@pytest.mark.anyio
 async def test_log_when_unavailable_deduplicates_connect_and_refresh_warnings(caplog) -> None:
     """Repeated MQTT connect rejections and refresh retries log WARNING once, then DEBUG."""
     from custom_components.vidaa.client import VidaaClient

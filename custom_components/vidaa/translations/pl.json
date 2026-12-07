@@ -169,7 +169,7 @@
         "data_description": {
           "auth_profile": "Wybierz protokół szyfrowania i parowania. Opcja „Automatyczne wykrywanie” negocjuje parametry na podstawie modelu i wersji oprogramowania telewizora.",
           "brand": "Wybierz markę producenta telewizora, aby załadować specyficzne dla OEM tematy MQTT i identyfikatory klienta. Używaj „Automatyczne wykrywanie”, chyba że parowanie się nie powiedzie.",
-          "use_ssl": "Włącza szyfrowanie TLS/SSL na porcie 36669. Wymagane dla wszystkich nowoczesnych telewizorów VIDAA (VIDAA U4+). Wyłączaj tylko dla starszego oprogramowania sprzed 2022 roku na porcie 3160.",
+          "use_ssl": "Włącza szyfrowanie TLS/SSL na porcie 36669. Wymagane dla wszystkich nowoczesnych telewizorów VIDAA (VIDAA U4+). Wyłączaj tylko dla starszego oprogramowania sprzed 2022 roku (protokół 3160).",
           "cert_file": "Prześlij zaktualizowany pakiet APK, XAPK lub magazyn kluczy .p12, aby wyodrębnić i zainstalować nowe certyfikaty w pamięci Home Assistant."
         },
         "sections": {

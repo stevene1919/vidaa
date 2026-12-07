@@ -65,11 +65,13 @@ class VidaaPictureModeSelect(VidaaEntity, SelectEntity):
         self._client.register_picture_callback(self._handle_picture_update)
         self._client.register_connected_callback(self._handle_connection_change)
         self._client.register_disconnected_callback(self._handle_connection_change)
+        self._client.register_auth_failed_callback(self._handle_connection_change)
 
     async def async_will_remove_from_hass(self) -> None:
         self._client.unregister_picture_callback(self._handle_picture_update)
         self._client.unregister_connected_callback(self._handle_connection_change)
         self._client.unregister_disconnected_callback(self._handle_connection_change)
+        self._client.unregister_auth_failed_callback(self._handle_connection_change)
 
     def _handle_connection_change(self, *args: Any) -> None:
         self._schedule_ha_update()
@@ -134,11 +136,13 @@ class VidaaSoundModeSelect(VidaaEntity, SelectEntity):
         self._client.register_sound_callback(self._handle_sound_update)
         self._client.register_connected_callback(self._handle_connection_change)
         self._client.register_disconnected_callback(self._handle_connection_change)
+        self._client.register_auth_failed_callback(self._handle_connection_change)
 
     async def async_will_remove_from_hass(self) -> None:
         self._client.unregister_sound_callback(self._handle_sound_update)
         self._client.unregister_connected_callback(self._handle_connection_change)
         self._client.unregister_disconnected_callback(self._handle_connection_change)
+        self._client.unregister_auth_failed_callback(self._handle_connection_change)
 
     def _handle_connection_change(self, *args: Any) -> None:
         self._schedule_ha_update()

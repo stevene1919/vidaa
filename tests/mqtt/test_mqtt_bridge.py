@@ -225,6 +225,11 @@ async def test_bridge_get_refresh_reconnect_republish_and_command_lock(mock_clie
         status_cbs[0](True)
         assert hass.async_create_background_task.called
 
+        # Live /get with "poll" queries live TV state before re-publishing
+        mock_client.async_query_initial_state = AsyncMock()
+        await bridge._on_get_message(ReceiveMessage("vidaa/test_tv/get", b"poll", retain=False))
+        mock_client.async_query_initial_state.assert_awaited_once_with(min_interval=0.0)
+
         # Concurrent commands serialize cleanly through _command_lock
         await asyncio.gather(
             bridge._on_command_message(ReceiveMessage("vidaa/test_tv/set/volume", b"20", retain=False)),
@@ -233,6 +238,28 @@ async def test_bridge_get_refresh_reconnect_republish_and_command_lock(mock_clie
         assert max_concurrent == 1
 
         await bridge.async_stop()
+
+
+@pytest.mark.anyio
+async def test_bridge_auto_starts_when_mqtt_loads_late(mock_client, mock_entry) -> None:
+    """Bridge listens for EVENT_COMPONENT_LOADED and auto-starts when 'mqtt' loads later."""
+    hass = _make_hass(mqtt_loaded=False)
+    unsub_comp = MagicMock()
+    hass.bus.async_listen = MagicMock(return_value=unsub_comp)
+
+    bridge = VidaaMqttBridge(hass, mock_entry, mock_client)
+    assert await bridge.async_start() is False
+    hass.bus.async_listen.assert_called_once()
+
+    # Non-mqtt component load is ignored
+    bridge._on_component_loaded(SimpleNamespace(data={"component": "hue"}))
+    hass.async_create_background_task.assert_not_called()
+
+    # mqtt component load unsubscribes listener and spawns async_start
+    bridge._on_component_loaded(SimpleNamespace(data={"component": "mqtt"}))
+    unsub_comp.assert_called_once()
+    hass.async_create_background_task.assert_called_once()
+    await bridge.async_stop()
 
 
 @pytest.mark.anyio

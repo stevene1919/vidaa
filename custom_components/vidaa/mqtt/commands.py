@@ -25,6 +25,7 @@ COMMAND_ORDER: tuple[str, ...] = (
     "volume",
     "mute",
     "media",
+    "audio_only",
     "picture_mode",
     "sound_mode",
     "backlight",
@@ -135,6 +136,19 @@ async def _handle_media(client: Any, payload: Any) -> bool:
     if key is None:
         raise ValueError(f"Invalid media payload: {payload!r}")
     return bool(await client.async_send_key(key))
+
+
+async def _handle_audio_only(client: Any, payload: Any) -> bool:
+    check_client_command_readiness(client, require_on=True)
+    mode = _parse_bool_toggle(payload)
+    if mode not in ("on", "off") or str(payload).strip().lower() in ("wake", "standby"):
+        raise ValueError(f"Invalid audio_only payload: {payload!r}")
+    if mode == "on":
+        if not await client.async_send_key("KEY_INFO"):
+            return False
+        await asyncio.sleep(0.5)
+        return bool(await client.async_send_key("KEY_AUDIO"))
+    return bool(await client.async_send_key("KEY_INFO"))
 
 
 async def _handle_app(hass: HomeAssistant, entry: Any, client: Any, payload: Any) -> bool:
@@ -254,6 +268,8 @@ async def _dispatch_command(hass: HomeAssistant, entry: Any, client: Any, cmd: s
         return await _handle_mute(client, payload)
     if cmd == "media":
         return await _handle_media(client, payload)
+    if cmd == "audio_only":
+        return await _handle_audio_only(client, payload)
     if cmd == "source":
         target = str(payload).strip()
         if not target:

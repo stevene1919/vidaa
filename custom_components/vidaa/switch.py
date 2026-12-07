@@ -69,11 +69,13 @@ class VidaaAudioOnlySwitch(VidaaEntity, SwitchEntity):
         self._client.register_connected_callback(self._handle_connected)
         self._client.register_disconnected_callback(self._handle_disconnected)
         self._client.register_state_callback(self._handle_state_update)
+        self._client.register_auth_failed_callback(self._handle_disconnected)
 
     async def async_will_remove_from_hass(self) -> None:
         self._client.unregister_connected_callback(self._handle_connected)
         self._client.unregister_disconnected_callback(self._handle_disconnected)
         self._client.unregister_state_callback(self._handle_state_update)
+        self._client.unregister_auth_failed_callback(self._handle_disconnected)
 
     def _handle_connected(self, *args: Any) -> None:
         self._schedule_ha_update()

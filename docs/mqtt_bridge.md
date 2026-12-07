@@ -6,7 +6,7 @@ The **VIDAA Smart TV** integration includes an optional, built-in **MQTT Bridge*
 
 ## ✅ Prerequisites
 
-1. Home Assistant's built-in **MQTT** integration (`mqtt`) must be configured and connected to your broker (for example, Mosquitto).
+1. Home Assistant's built-in **MQTT** integration (`mqtt`) must be configured and connected to your broker (for example, Mosquitto). If `vidaa` loads before `mqtt` finishes starting, the bridge automatically starts as soon as `mqtt` loads.
 2. In **Settings → Devices & Services → VIDAA Smart TV → Configure**, open **📡 MQTT Bridge** (the menu item is hidden automatically when Home Assistant's MQTT integration is not set up).
 
 ---
@@ -33,7 +33,7 @@ All state topics are **retained** and deduplicated so unchanged updates are not 
 | `<prefix>/info` | Yes | JSON metadata containing `name`, `manufacturer`, `model`, `firmware`, `brand`, `ip`, `sources` (available inputs), and `apps` (installed apps). |
 | `<prefix>/<key>` *(optional)* | Yes | Scalar values for `power`, `volume`, `muted`, `source`, `app`, `channel`, `picture_mode`, and `sound_mode` when **Publish Individual State Topics** is enabled. |
 | `<prefix>/command_result` | No | Command feedback JSON (`{"command":"volume","status":"ok"}` or `{"command":"source","status":"error","error":"..."}`) when **Allow Remote Control via MQTT** is enabled. |
-| `<prefix>/get` *(subscribed)* | No | Read-only trigger topic: publishing any non-retained message to `<prefix>/get` immediately re-publishes `availability`, `state`, `info`, and (if enabled) individual scalar topics. |
+| `<prefix>/get` *(subscribed)* | No | Read-only trigger topic: publishing any non-retained message immediately re-publishes `availability`, `state`, `info`, and (if enabled) individual scalar topics. Send `"poll"` or `"refresh"` to also query live TV state first when connected. |
 
 > [!TIP]
 > **Automatic Broker Reconnect Sync:** When Home Assistant reconnects to your MQTT broker (for example after a Mosquitto restart), the bridge automatically clears its deduplication cache and re-publishes `availability`, `state`, and `info`.
@@ -52,6 +52,7 @@ When **Allow Remote Control via MQTT** is enabled, the bridge subscribes to `<pr
 | `volume` | `25`, `up`, `down`, `+5`, `-5` | Absolute `0`–`100` or relative step. |
 | `mute` | `on`, `off`, `toggle` | Idempotent `on`/`off`. |
 | `media` | `play`, `pause`, `stop`, `next`, `previous` | Transport controls (`next`/`previous` step channels on Live TV or skip tracks in apps). |
+| `audio_only` | `on`, `off` | Toggles Audio-Only (screen off) mode on supported TVs. |
 | `source` | `HDMI 1`, `TV` | Automatically wakes the TV first if it is off. |
 | `app` | `YouTube` or `{"app_id":"...","url":"..."}` | Matches by name, ID, or deep-link URL; wakes TV first if off. |
 | `key` | `home`, `KEY_OK`, `up`, `back` | Supports all VIDAA key aliases. |

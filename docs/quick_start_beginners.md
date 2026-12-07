@@ -11,7 +11,7 @@ Welcome! This guide is designed for **first-time users and beginners**. Starting
 ## 🎯 What You Will Need
 
 1. **A web browser** connected to your Home Assistant dashboard.
-2. **The free companion app archive** (`.apk`, `.xapk`, or `.p12`).
+2. **The free companion app `.apk` file** (recommended, under **100 MB**) — or an extracted `.p12` certificate file.
 3. **Your TV turned on and connected to the same Wi-Fi / home network** as Home Assistant.
 
 > [!IMPORTANT]
@@ -24,7 +24,7 @@ Welcome! This guide is designed for **first-time users and beginners**. Starting
 
 ```mermaid
 flowchart LR
-    Step1["Step 1: Download App<br/>(Free .apk or .xapk)"] --> Step2["Step 2: Add Integration<br/>(Upload in Browser)"] --> Step3["Step 3: Pair with PIN<br/>(4-Digit TV Code)"]
+    Step1["Step 1: Download App<br/>(Free .apk under 100 MB)"] --> Step2["Step 2: Add Integration<br/>(Upload in Browser)"] --> Step3["Step 3: Pair with PIN<br/>(4-Digit TV Code)"]
 ```
 
 ---
@@ -33,11 +33,13 @@ flowchart LR
 
 1. On your computer or phone browser, open a trusted public mirror (such as [APKMirror](https://www.apkmirror.com/apk/vidaa-usa-inc/vidaa-smart-tv/)).
 2. Search for: **VIDAA Smart TV** (by *VIDAA USA, Inc.*, package `com.universal.remote.multi`).
-3. Download the free `.apk` or `.xapk` file to your computer or phone.
+3. Download the standard **`.apk`** file (recommended — make sure the file is **under 100 MB**, as Home Assistant's built-in file uploader caps uploads at **100 MB**).
 4. *(That's it! **Do not unzip or rename it**—Home Assistant will handle it directly).*
 
 > [!TIP]
-> If you already extracted `client_mobile_android.p12` or `El.p12` previously, you can upload that directly too!
+> - If a download page offers both a smaller `.apk` and a large multi-architecture `.xapk` / bundle over **100 MB**, choose the smaller **`.apk`** (often ~9–90 MB depending on version).
+> - If your file is over **100 MB** (e.g. a large `.xapk` bundle), you can open it as a `.zip`, pull out just `res/raw/client_mobile_android.p12` (or `res/El.p12`), and upload that tiny `.p12` file directly instead.
+> - If you already extracted `client_mobile_android.p12` or `El.p12` previously, you can upload that directly too!
 
 ---
 
@@ -48,7 +50,7 @@ flowchart LR
 3. Search for **VIDAA Smart TV** and select it.
 4. **Certificate Upload Form**:
    - If certificates are not already present on your system, Home Assistant will prompt: **"Upload VIDAA App or Certificate Archive"**.
-   - Click the file selector and choose your downloaded `.apk`, `.xapk`, or `.p12` file (or drag and drop it into the box).
+   - Click the file selector and choose your downloaded **`.apk`** (under 100 MB) or `.p12` file (or drag and drop it into the box).
    - Click **Submit**.
    - *Home Assistant will instantly decrypt the keypair in memory and securely store the certificates for you!*
 

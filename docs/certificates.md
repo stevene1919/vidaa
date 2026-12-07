@@ -65,9 +65,9 @@ Starting in version **3.6.1**, the configuration flow includes a native file upl
 
 1. Go to **Settings → Devices & Services → Add Integration → VIDAA Smart TV**.
 2. If no certificates exist on disk, Home Assistant presents the **Upload VIDAA App or Certificate Archive** form.
-3. Select or drag & drop any supported archive:
-   - Android APK: `com.universal.remote.multi.apk`
-   - Android XAPK bundle: `VIDAA Smart TV.xapk`
+3. Select or drag & drop any supported archive (**under Home Assistant's 100 MB UI upload limit**):
+   - **Android APK (Recommended):** `com.universal.remote.multi.apk` (choose a standalone `.apk` under 100 MB; avoid fat multi-arch bundles over 100 MB)
+   - Android XAPK bundle: `VIDAA Smart TV.xapk` *(only if under 100 MB; for larger bundles, extract the `.p12` inside and upload that instead)*
    - PKCS#12 keystore: `client_mobile_android.p12`, `El.p12`, `3R.p12`, or `toshiba.p12`
    - Combined PEM bundle: `hisense_bundle.pem` (a single `.pem` containing both `-----BEGIN CERTIFICATE-----` and `-----BEGIN PRIVATE KEY-----`)
 4. **In-Memory Extraction Pipeline**:

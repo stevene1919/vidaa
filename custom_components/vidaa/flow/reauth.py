@@ -6,8 +6,9 @@ import asyncio
 import contextlib
 import logging
 import time
+from collections.abc import Mapping
 from functools import partial
-from typing import TYPE_CHECKING, Any
+from typing import Any, cast
 
 import voluptuous as vol
 from homeassistant import config_entries
@@ -35,11 +36,9 @@ from ..const import (
     DOMAIN,
 )
 from ..protocol import wol
-from .helpers import async_resolve_mac
+from ._types import _FlowAttrBase
+from .helpers import async_resolve_mac, normalize_ip_address
 from .isolation import find_conflicting_entry
-
-if TYPE_CHECKING:
-    from ..config_flow import VidaaConfigFlow
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -47,12 +46,10 @@ REAUTH_WAKE_TIMEOUT = 20.0
 REAUTH_BROKER_SETTLE = 3.0
 
 
-class ReauthFlowMixin:
+class ReauthFlowMixin(_FlowAttrBase):
     """Mixin for reauthentication and reconfiguration flow steps."""
 
-    async def _async_finish_reauth(
-        self: VidaaConfigFlow, reason: str = "reauth_successful"
-    ) -> config_entries.ConfigFlowResult:
+    async def _async_finish_reauth(self, reason: str = "reauth_successful") -> config_entries.ConfigFlowResult:
         """Update existing config entry with new credentials and reload."""
         if self._reauth_entry:
             auth_data = self._get_client_auth_data()
@@ -64,7 +61,7 @@ class ReauthFlowMixin:
             # auth profile, or SSL settings do not diverge from the newly paired credentials.
             orig_options = (
                 dict(self._reauth_entry.options)
-                if isinstance(getattr(self._reauth_entry, "options", None), dict)
+                if isinstance(getattr(self._reauth_entry, "options", None), Mapping)
                 else {}
             )
             new_options = dict(orig_options)
@@ -92,7 +89,7 @@ class ReauthFlowMixin:
         return self.async_abort(reason=reason)
 
     def _async_mac_is_configured_elsewhere(
-        self: VidaaConfigFlow,
+        self,
     ) -> bool:
         """Check whether the resolved MAC or IP already belongs to another entry.
 
@@ -110,13 +107,13 @@ class ReauthFlowMixin:
         )
         return existing is not None
 
-    async def async_step_reauth(self: VidaaConfigFlow, entry_data: dict[str, Any]) -> config_entries.ConfigFlowResult:
+    async def async_step_reauth(self, entry_data: dict[str, Any]) -> config_entries.ConfigFlowResult:
         """Handle reauthorization initiated by Home Assistant."""
         self._reauth_entry = self._get_reauth_entry()
         self._reauth_reason = "reauth_successful"
         current_options = (
             dict(self._reauth_entry.options)
-            if self._reauth_entry and isinstance(getattr(self._reauth_entry, "options", None), dict)
+            if self._reauth_entry and isinstance(getattr(self._reauth_entry, "options", None), Mapping)
             else {}
         )
         self.ip_address = entry_data[CONF_IP_ADDRESS]
@@ -147,7 +144,7 @@ class ReauthFlowMixin:
         except Exception:
             return False
 
-    async def _async_wake_tv_for_pairing(self: VidaaConfigFlow) -> bool:
+    async def _async_wake_tv_for_pairing(self) -> bool:
         """Ensure the TV is awake enough to display a PIN. Returns True when reachable."""
         if not self.ip_address:
             return False
@@ -180,7 +177,7 @@ class ReauthFlowMixin:
         return False
 
     async def async_step_reauth_confirm(
-        self: VidaaConfigFlow, user_input: dict[str, Any] | None = None
+        self, user_input: dict[str, Any] | None = None
     ) -> config_entries.ConfigFlowResult:
         """Dialog to confirm reauth and trigger PIN."""
         errors: dict[str, str] = {}
@@ -202,7 +199,7 @@ class ReauthFlowMixin:
 
             session = async_get_clientsession(self.hass) if self.hass else None
             self.client = VidaaClient(
-                self.ip_address,
+                self.ip_address or "",
                 self.mac_address,
                 auth_profile=self.auth_profile,
                 certfile=self.certfile if self.use_ssl else None,
@@ -234,16 +231,14 @@ class ReauthFlowMixin:
             errors=errors,
         )
 
-    async def async_step_reconfigure(
-        self: VidaaConfigFlow, user_input: dict[str, Any] | None = None
-    ) -> config_entries.ConfigFlowResult:
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> config_entries.ConfigFlowResult:
         """Handle reconfigure initiated from 3-dots menu in HA UI."""
         self._reauth_entry = self._get_reconfigure_entry()
         self._reauth_reason = "reconfigure_successful"
         errors: dict[str, str] = {}
         entry = self._reauth_entry
-        current_data = dict(entry.data) if entry and isinstance(getattr(entry, "data", None), dict) else {}
-        current_options = dict(entry.options) if entry and isinstance(getattr(entry, "options", None), dict) else {}
+        current_data = dict(entry.data) if entry and isinstance(getattr(entry, "data", None), Mapping) else {}
+        current_options = dict(entry.options) if entry and isinstance(getattr(entry, "options", None), Mapping) else {}
         self.brand = current_options.get(CONF_BRAND, current_data.get(CONF_BRAND, DEFAULT_BRAND_OPTION))
         self.use_ssl = current_options.get(CONF_USE_SSL, current_data.get(CONF_USE_SSL, DEFAULT_USE_SSL))
         self.certfile = current_options.get(CONF_CERTFILE, current_data.get(CONF_CERTFILE))
@@ -255,58 +250,67 @@ class ReauthFlowMixin:
         default_brand = self.brand
 
         if user_input is not None:
-            self.ip_address = user_input[CONF_IP_ADDRESS]
-            self.auth_profile = user_input.get(CONF_AUTH_PROFILE, DEFAULT_AUTH_PROFILE)
-            self.brand = user_input.get(CONF_BRAND, default_brand)
-            # [F7-leg6]: the entry may be repointed at a different TV, so the MAC
-            # must be resolved for the *new* IP before the target is re-paired.
-            self.mac_address = await async_resolve_mac(self.hass, self.ip_address)
-            if not self.mac_address and self.ip_address == current_data.get(CONF_IP_ADDRESS):
-                self.mac_address = current_data.get(CONF_MAC_ADDRESS)
+            normalized_ip = normalize_ip_address(user_input.get(CONF_IP_ADDRESS))
+            if not normalized_ip:
+                errors[CONF_IP_ADDRESS] = "invalid_ip"
+            else:
+                self.ip_address = normalized_ip
+                self.auth_profile = user_input.get(CONF_AUTH_PROFILE, DEFAULT_AUTH_PROFILE)
+                self.brand = user_input.get(CONF_BRAND, default_brand)
+                # [F7-leg6]: the entry may be repointed at a different TV, so the MAC
+                # must be resolved for the *new* IP before the target is re-paired.
+                self.mac_address = await async_resolve_mac(self.hass, self.ip_address)
+                if not self.mac_address and self.ip_address == current_data.get(CONF_IP_ADDRESS):
+                    self.mac_address = current_data.get(CONF_MAC_ADDRESS)
 
-            # [F7-leg6]: only the entry being reconfigured may keep this MAC or IP.
-            if self._async_mac_is_configured_elsewhere():
-                return self.async_abort(reason="already_configured")
+                # [F7-leg6]: only the entry being reconfigured may keep this MAC or IP.
+                if self._async_mac_is_configured_elsewhere():
+                    return self.async_abort(reason="already_configured")
 
-            if self.mac_address and entry is not None:
-                entry_uid = getattr(entry, "unique_id", None)
-                sec_mac = current_data.get(CONF_SECONDARY_MAC_ADDRESS)
-                uid_clean = str(entry_uid or "").replace(":", "").replace("-", "")
-                if (
-                    len(uid_clean) == 12
-                    and all(c in "0123456789abcdefABCDEF" for c in uid_clean)
-                    and self.mac_address.lower() not in {str(entry_uid).lower(), str(sec_mac or "").lower()}
-                ):
-                    await self.async_set_unique_id(self.mac_address)
-                    self._abort_if_unique_id_mismatch(reason="unique_id_mismatch")
+                if self.mac_address and entry is not None:
+                    entry_uid = getattr(entry, "unique_id", None)
+                    sec_mac = current_data.get(CONF_SECONDARY_MAC_ADDRESS)
+                    uid_clean = str(entry_uid or "").replace(":", "").replace("-", "")
+                    if (
+                        len(uid_clean) == 12
+                        and all(c in "0123456789abcdefABCDEF" for c in uid_clean)
+                        and self.mac_address.lower() not in {str(entry_uid).lower(), str(sec_mac or "").lower()}
+                    ):
+                        await self.async_set_unique_id(self.mac_address)
+                        self._abort_if_unique_id_mismatch(reason="unique_id_mismatch")
 
-            if not self.mac_address:
-                self.mac_address = current_data.get(CONF_MAC_ADDRESS)
+                if not self.mac_address:
+                    self.mac_address = current_data.get(CONF_MAC_ADDRESS)
 
-            if self.auth_profile in ("legacy", "static"):
-                has_certs = await self._async_resolve_ssl_certs()
-                if not has_certs:
-                    self.certfile = None
-                    self.keyfile = None
-            elif not await self._async_resolve_ssl_certs():
-                return await self.async_step_upload()
+                if self.auth_profile in ("legacy", "static"):
+                    has_certs = await self._async_resolve_ssl_certs()
+                    if not has_certs:
+                        self.certfile = None
+                        self.keyfile = None
+                elif not await self._async_resolve_ssl_certs():
+                    return await self.async_step_upload()
 
-            try:
-                return await self._async_init_client_and_auth(is_reauth=True, reauth_reason="reconfigure_successful")
-            except AbortFlow:
-                raise
-            except Exception as e:
-                _LOGGER.warning("[%s] Failed to initiate reconfigure pairing: %s", self.ip_address, e)
-                errors["base"] = "cannot_connect"
+                try:
+                    return await self._async_init_client_and_auth(
+                        is_reauth=True, reauth_reason="reconfigure_successful"
+                    )
+                except AbortFlow:
+                    raise
+                except Exception as e:
+                    _LOGGER.warning("[%s] Failed to initiate reconfigure pairing: %s", self.ip_address, e)
+                    errors["base"] = "cannot_connect"
 
         return self.async_show_form(
             step_id="reconfigure",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(CONF_IP_ADDRESS, default=default_ip): str,
-                    vol.Optional(CONF_AUTH_PROFILE, default=default_profile): AUTH_PROFILE_SELECTOR,
-                    vol.Optional(CONF_BRAND, default=default_brand): BRAND_SELECTOR,
-                }
+            data_schema=cast(
+                Any,
+                vol.Schema(
+                    {
+                        vol.Required(CONF_IP_ADDRESS, default=default_ip): str,
+                        vol.Optional(CONF_AUTH_PROFILE, default=default_profile): AUTH_PROFILE_SELECTOR,
+                        vol.Optional(CONF_BRAND, default=default_brand): BRAND_SELECTOR,
+                    }
+                ),
             ),
             errors=errors,
         )

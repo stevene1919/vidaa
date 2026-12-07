@@ -54,6 +54,7 @@ class VidaaConfigFlow(
         """Initialize config flow state."""
         self.ip_address: str | None = None
         self.mac_address: str | None = None
+        self.secondary_mac_address: str | None = None
         self.auth_profile: str = DEFAULT_AUTH_PROFILE
         self.certfile: str | None = None
         self.keyfile: str | None = None

@@ -4,22 +4,26 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any, cast
 
 import voluptuous as vol
-from homeassistant import data_entry_flow
 from homeassistant.components.repairs import RepairsFlow
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import selector
 
+if TYPE_CHECKING:
+    from homeassistant.components.repairs import RepairsFlowResult
+
 try:
     from homeassistant.components.file_upload import process_uploaded_file
 except ImportError:
+    from collections.abc import Iterator
     from contextlib import contextmanager
 
     @contextmanager
-    def process_uploaded_file(hass, file_id):
+    def process_uploaded_file(hass: Any, file_id: str) -> Iterator[Path]:
         yield Path(file_id)
 
 
@@ -27,7 +31,6 @@ from .const import CONF_AUTH_PROFILE, CONF_CERT_FILE, CONF_CERTFILE, CONF_IP_ADD
 from .flow.helpers import (
     UploadedCertProcessingError,
     async_process_uploaded_cert_file,
-    process_uploaded_file,  # noqa: F401
 )
 from .protocol import (
     check_certs_exist,
@@ -46,11 +49,11 @@ class CertificateMissingRepairFlow(RepairsFlow):
         super().__init__()
         self._entry_id = entry_id
 
-    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> data_entry_flow.FlowResult:
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> RepairsFlowResult:
         """Handle the first step of the fix flow."""
         return await self.async_step_confirm(user_input)
 
-    async def async_step_confirm(self, user_input: dict[str, Any] | None = None) -> data_entry_flow.FlowResult:
+    async def async_step_confirm(self, user_input: dict[str, Any] | None = None) -> RepairsFlowResult:
         """Handle the confirmation step."""
         errors: dict[str, str] = {}
         if user_input is not None:
@@ -66,7 +69,7 @@ class CertificateMissingRepairFlow(RepairsFlow):
                         new_opts[CONF_CERTFILE] = extracted[0]
                         new_opts[CONF_KEYFILE] = extracted[1]
                         self.hass.config_entries.async_update_entry(entry, options=new_opts)
-                        reload_res = self.hass.config_entries.async_reload(entry.entry_id)
+                        reload_res: Any = self.hass.config_entries.async_reload(entry.entry_id)
                         if asyncio.iscoroutine(reload_res) or isinstance(reload_res, asyncio.Future):
                             await reload_res
                     return self.async_create_entry(data={})
@@ -101,9 +104,9 @@ class CertificateMissingRepairFlow(RepairsFlow):
 
                     if await self.hass.async_add_executor_job(_verify_resolved_certs):
                         if entry is not None:
-                            reload_res = self.hass.config_entries.async_reload(entry.entry_id)
-                            if asyncio.iscoroutine(reload_res) or isinstance(reload_res, asyncio.Future):
-                                await reload_res
+                            reload_res2: Any = self.hass.config_entries.async_reload(entry.entry_id)
+                            if asyncio.iscoroutine(reload_res2) or isinstance(reload_res2, asyncio.Future):
+                                await reload_res2
                         return self.async_create_entry(data={})
                 except Exception as err:
                     _LOGGER.debug("Certificate verification failed during repair: %s", err)
@@ -111,12 +114,15 @@ class CertificateMissingRepairFlow(RepairsFlow):
 
         return self.async_show_form(
             step_id="confirm",
-            data_schema=vol.Schema(
-                {
-                    vol.Optional(CONF_CERT_FILE): selector.FileSelector(
-                        selector.FileSelectorConfig(accept=".apk,.xapk,.p12,.pfx,.pem,.crt")
-                    ),
-                }
+            data_schema=cast(
+                Any,
+                vol.Schema(
+                    {
+                        vol.Optional(CONF_CERT_FILE): selector.FileSelector(
+                            selector.FileSelectorConfig(accept=".apk,.xapk,.p12,.pfx,.pem,.crt")
+                        ),
+                    }
+                ),
             ),
             description_placeholders=_entry_placeholders(self.hass, self._entry_id),
             errors=errors,
@@ -136,11 +142,11 @@ class AuthTokenInvalidatedRepairFlow(RepairsFlow):
         super().__init__()
         self._entry_id = entry_id
 
-    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> data_entry_flow.FlowResult:
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> RepairsFlowResult:
         """Handle the first step."""
         return await self.async_step_confirm(user_input)
 
-    async def async_step_confirm(self, user_input: dict[str, Any] | None = None) -> data_entry_flow.FlowResult:
+    async def async_step_confirm(self, user_input: dict[str, Any] | None = None) -> RepairsFlowResult:
         """Prompt the user to reconfigure the integration."""
         if user_input is not None:
             # [F5-leg2/F6-leg6]: dismissing the card alone hides a still-broken
@@ -153,7 +159,7 @@ class AuthTokenInvalidatedRepairFlow(RepairsFlow):
 
         return self.async_show_form(
             step_id="confirm",
-            data_schema=vol.Schema({}),
+            data_schema=cast(Any, vol.Schema({})),
             description_placeholders=_entry_placeholders(self.hass, self._entry_id),
         )
 
@@ -165,15 +171,15 @@ def _entry_placeholders(hass: Any, entry_id: str | None) -> dict[str, str]:
     if entry_id and config_entries is not None and hasattr(config_entries, "async_get_entry"):
         entry = config_entries.async_get_entry(entry_id)
     data = getattr(entry, "data", None)
-    ip = str(data.get(CONF_IP_ADDRESS, "")) if isinstance(data, dict) else ""
+    ip = str(data.get(CONF_IP_ADDRESS, "")) if isinstance(data, Mapping) else ""
     title = getattr(entry, "title", None)
     name = str(title) if isinstance(title, str) and title else (ip or "VIDAA TV")
     return {"name": name, "ip_address": ip}
 
 
-def _entry_id_for_issue(issue_id: str, data: dict[str, Any] | None) -> str | None:
+def _entry_id_for_issue(issue_id: str, data: Mapping[str, Any] | None) -> str | None:
     """Return the config entry id a persistent issue belongs to."""
-    if isinstance(data, dict) and data.get("entry_id"):
+    if isinstance(data, Mapping) and data.get("entry_id"):
         return str(data["entry_id"])
     for prefix in ("auth_token_invalidated_", "certificate_missing_"):
         if issue_id.startswith(prefix):

@@ -164,7 +164,7 @@ An MQTT return code of `rc: 5` (MQTT 3.1.1) or `rc: 135` (MQTT 5.0) indicates th
   * Many models (including newer MediaTek MTK9602/MTK9603 boards and VIDAA U6/U7 firmwares) omit MQTT picture/sound handlers entirely. On these models, publishing MQTT packets succeeds at the network layer, but the TV OS drops the command without adjusting the physical display panel.
 * **How to Verify Support:**
   * Enable and press the diagnostic button **Probe Capabilities** (`button.<tv_name>_probe_capabilities`).
-  * Check the Home Assistant log for the capability report:
+  * Check the Home Assistant persistent notification (or the Home Assistant log) for the capability report:
     ```text
     [192.168.1.100] Capability probe complete: Picture Menu: Unsupported (0 items), Sound Menu: Unsupported (0 items)
     ```

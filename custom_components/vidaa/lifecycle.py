@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import ipaddress
 import logging
 import os
 from collections.abc import Callable
@@ -10,12 +11,10 @@ from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
 try:
-    from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers import device_registry as dr, entity_registry as er, issue_registry as ir
     from homeassistant.helpers.event import async_track_time_interval
 except ImportError:  # pragma: no cover - non-HA unit test fallback
-    ConfigEntry = Any  # type: ignore[misc,assignment]
     HomeAssistant = Any  # type: ignore[misc,assignment]
     dr = Any  # type: ignore[assignment]
     er = Any  # type: ignore[assignment]
@@ -36,6 +35,7 @@ from .const import (
 )
 
 if TYPE_CHECKING:
+    from . import VidaaConfigEntry
     from .client import VidaaClient
 
 _LOGGER = logging.getLogger(__name__)
@@ -50,14 +50,15 @@ __all__ = [
     "prune_retired_entities",
     "register_clock_sync_hooks",
     "register_device_info_enrichment",
+    "sync_hostname_repair_issue",
 ]
 
 
-async def async_ensure_entry_mac(hass: HomeAssistant, entry: ConfigEntry) -> str | None:
+async def async_ensure_entry_mac(hass: HomeAssistant, entry: VidaaConfigEntry) -> str | None:
     """Return the entry MAC address, resolving via ARP and persisting if missing."""
     data = entry.data
     mac = data.get(CONF_MAC_ADDRESS)
-    if mac:
+    if isinstance(mac, str) and mac:
         return mac
     with contextlib.suppress(Exception):
         from .tv.fingerprint import get_arp_mac
@@ -65,7 +66,7 @@ async def async_ensure_entry_mac(hass: HomeAssistant, entry: ConfigEntry) -> str
         raw_mac = await hass.async_add_executor_job(get_arp_mac, data[CONF_IP_ADDRESS])
         if raw_mac:
             mac = dr.format_mac(raw_mac)
-            new_unique_id = entry.unique_id or mac
+            new_unique_id: str | None = entry.unique_id or mac
             if (
                 not entry.unique_id
                 and hasattr(hass, "config_entries")
@@ -91,7 +92,7 @@ async def async_ensure_entry_mac(hass: HomeAssistant, entry: ConfigEntry) -> str
 
 async def async_resolve_entry_tls(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: VidaaConfigEntry,
     auth_profile: str,
     use_ssl: bool,
     *,
@@ -124,7 +125,7 @@ async def async_resolve_entry_tls(
 
 async def async_sync_certificate_repair_issue(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: VidaaConfigEntry,
     client: VidaaClient,
     *,
     use_ssl: bool,
@@ -164,6 +165,38 @@ async def async_sync_certificate_repair_issue(
         ir.async_delete_issue(hass, DOMAIN, issue_id)
 
 
+def sync_hostname_repair_issue(hass: HomeAssistant, entry: VidaaConfigEntry) -> None:
+    """Log a warning and raise/clear a repair issue when CONF_IP_ADDRESS is not an IP literal."""
+    raw_host = str(entry.data.get(CONF_IP_ADDRESS, "")).strip()
+    issue_id = f"hostname_not_supported_{entry.entry_id}"
+    is_valid_ip = False
+    if raw_host:
+        with contextlib.suppress(ValueError):
+            ipaddress.ip_address(raw_host)
+            is_valid_ip = True
+
+    if raw_host and not is_valid_ip:
+        _LOGGER.warning(
+            "[%s] Configured host '%s' is not an IP address. DNS hostnames are unsupported and may break "
+            "MAC resolution, Wake-on-LAN, and discovery; please update to an IP address via Reconfigure.",
+            raw_host,
+            raw_host,
+        )
+        tv_name = str(entry.title or raw_host or "VIDAA TV")
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=False,
+            is_persistent=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="hostname_not_supported",
+            translation_placeholders={"name": tv_name, "ip_address": raw_host},
+        )
+    else:
+        ir.async_delete_issue(hass, DOMAIN, issue_id)
+
+
 def _remove_legacy_entity_if_present(entity_reg: Any, platform: str, unique_id: str) -> None:
     """Remove an obsolete entity across current and legacy domains if registered."""
     for domain in (DOMAIN, LEGACY_DOMAIN):
@@ -173,7 +206,7 @@ def _remove_legacy_entity_if_present(entity_reg: Any, platform: str, unique_id: 
 
 def prune_retired_entities(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: VidaaConfigEntry,
     *,
     enable_picture_controls: bool,
 ) -> None:
@@ -193,7 +226,7 @@ def prune_retired_entities(
 
 def register_clock_sync_hooks(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: VidaaConfigEntry,
     client: VidaaClient,
     *,
     track_time_interval: Any = None,
@@ -227,7 +260,7 @@ def register_clock_sync_hooks(
     entry.async_on_unload(lambda: client.unregister_state_callback(_on_state_change))
 
 
-def register_device_info_enrichment(hass: HomeAssistant, entry: ConfigEntry, client: VidaaClient) -> None:
+def register_device_info_enrichment(hass: HomeAssistant, entry: VidaaConfigEntry, client: VidaaClient) -> None:
     """Attach live MQTT device registry and dual-MAC config entry enrichment callback."""
 
     def _on_device_info_update(_data: dict[str, Any]) -> None:

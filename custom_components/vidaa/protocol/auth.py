@@ -37,6 +37,8 @@ def extract_connect_rc(err: Any) -> int:
     if rc is None:
         rc = getattr(err, "reason_code", None)
     val = getattr(rc, "value", rc)
+    if val is None:
+        return -1
     try:
         return int(val)
     except (TypeError, ValueError):
@@ -297,7 +299,20 @@ async def async_probe_tv_auth_methods(
 
     brand = (brand or "his").strip().lower() or "his"
     probe_timestamp = int(time.time()) if timestamp is None else timestamp
-    has_cert = bool(certfile and keyfile and os.path.isfile(certfile) and os.path.isfile(keyfile))
+
+    def _prepare_probe_ssl() -> tuple[bool, Any]:
+        cert_ok = bool(certfile and keyfile and os.path.isfile(certfile) and os.path.isfile(keyfile))
+        ctx = build_mqtt_ssl_context(
+            certfile if cert_ok else None,
+            keyfile if cert_ok else None,
+            ca_cert,
+            verify_ssl,
+            True,
+        )
+        return cert_ok, ctx
+
+    loop = asyncio.get_running_loop()
+    has_cert, ssl_ctx = await loop.run_in_executor(None, _prepare_probe_ssl)
     results: dict[str, Any] = {
         "legacy_static": {"rc": None, "supported": False},
         "standard_dynamic": {"rc": None, "supported": False},
@@ -307,17 +322,6 @@ async def async_probe_tv_auth_methods(
         "brand": brand,
         "timestamp": probe_timestamp,
     }
-
-    loop = asyncio.get_running_loop()
-    ssl_ctx = await loop.run_in_executor(
-        None,
-        build_mqtt_ssl_context,
-        certfile if has_cert else None,
-        keyfile if has_cert else None,
-        ca_cert,
-        verify_ssl,
-        True,
-    )
 
     async def _probe_single(client_id: str, u: str, p: str) -> tuple[int | None, bool]:
         try:

@@ -46,6 +46,61 @@ Please report any issues or feedback on [GitHub Issues](https://github.com/steve
 
 ---
 
+## [3.6.2] - 2026-12-07
+
+### ☕ Support the Project
+
+If this integration makes controlling your smart home entertainment a breeze, consider supporting continued open-source development and reverse-engineering:
+
+[![Support on Ko-fi](https://img.shields.io/badge/Support%20on-Ko--fi-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/stevene_)
+
+---
+
+Hey everyone! 👋
+
+Welcome to **v3.6.2**! 🎉 This release polishes day-to-day playback reliability, adds clearer IP validation and capability-probe notifications, updates Serbian translations, and documents tested TVs and projectors in a new Compatibility Matrix.
+
+---
+
+### 🌟 What's New & Highlights
+
+- **Clearer IP Validation & Hostname Repair Notice**:
+  - Setup and reconfiguration now validate that you enter a direct IP address (preventing silent connection issues from hostnames or URLs).
+  - Existing setups configured with a hostname now display a non-blocking Home Assistant repair notice guiding you to switch to a static IP address.
+- **Capability Probe Persistent Notification**:
+  - Pressing **Probe Capabilities** now posts a Home Assistant notification summarizing whether your TV supports Picture and Sound menus over MQTT and whether those controls were automatically enabled.
+- **Playback State & Standby Fixes**:
+  - Switching apps or physical inputs cleanly clears any stale `paused` state instead of getting stuck on `paused`.
+  - Redundant TV broadcasts no longer overwrite an active `paused` state back to `playing`.
+  - Standby volume broadcasts no longer falsely mark a sleeping TV as awake, and the **Audio Only** switch documentation now matches its default state.
+- **Reliability, Pairing & Brand Preservation**:
+  - Fixed session token refresh races so long-running connections stay authenticated smoothly.
+  - Preserved your chosen TV brand during auto-discovery, hardened certificate key writes, and improved remote command sequence handling.
+- **Documentation, Compatibility Matrix & Serbian Translations ([#79](https://github.com/stevene1919/vidaa/pull/79), [#82](https://github.com/stevene1919/vidaa/issues/82), [#84](https://github.com/stevene1919/vidaa/issues/84))**:
+  - Updated Serbian Cyrillic (`sr`) and Serbian Latin (`sr-Latn`) translations ([#79](https://github.com/stevene1919/vidaa/pull/79)).
+  - Added a [TV & Projector Compatibility Matrix](docs/compatibility_matrix.md) summarizing community-tested models, firmwares, chipsets, and known limitations.
+  - Clarified setup docs to recommend standalone `.apk` downloads under Home Assistant's 100 MB browser upload limit (or extracting the `.p12` from larger `.xapk` bundles) ([#84](https://github.com/stevene1919/vidaa/issues/84)).
+  - Expanded the standalone CLI diagnostic script (`scripts/test_client.py`) with `publish`, `set-picture`, `set-sound`, `send-key --wait`, and `--apk`/`--xapk` certificate extraction ([#82](https://github.com/stevene1919/vidaa/issues/82)).
+
+---
+
+<details>
+<summary>🛠️ <b>Full Technical Details & Refactoring</b> (Click to expand)</summary>
+
+- **Quality Scale & Strict Typing**: Enabled `mypy` strict mode across `custom_components/vidaa` and `scripts/test_client.py` (0 errors), removed legacy synchronous action wrappers in favor of async `VidaaClient` methods, ensured UPnP `aiohttp` sessions close cleanly, and enforced `manifest.json` key ordering in unit tests.
+- **Flow & Protocol Hardening**: Split `protocol/connection_ops.py` and `flow/helpers.py`, added `normalize_ip_address()` and `sync_hostname_repair_issue()`, fixed `MappingProxyType` handling in `repairs.py`, prevented token refresh self-cancellation, captured early token issuance, and preserved explicit brand hints across discovery.
+- **Test Suite Reorganization & End-to-End Journeys**: Reorganized tests into modular subdirectories (`tests/flow/`, `tests/platforms/`, `tests/protocol/`, `tests/services/`, `tests/tv/`, `tests/journeys/`) and added `FakeVidaaTV` end-to-end onboarding, daily usage, and recovery tests (**579 passing tests**).
+- **CI & Repo Hygiene**: Updated GitHub issue templates for 1-click UI certificate uploads and bumped `astral-sh/setup-uv` to `10.4.2` ([#81](https://github.com/stevene1919/vidaa/pull/81)).
+
+</details>
+
+---
+
+### 💬 Feedback & Bug Reports
+Please report any issues or feedback on [GitHub Issues](https://github.com/stevene1919/vidaa/issues) or Discussions!
+
+---
+
 ## [3.6.1] - 2026-11-27
 
 ### ☕ Support the Project

@@ -5,7 +5,6 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -81,7 +80,7 @@ async def async_setup_entry(
 class VidaaMqttTrackingSensor(VidaaBaseSensor):
     """Base class for sensors tracking live MQTT state and connection events."""
 
-    def __init__(self, client: VidaaClient, entry: ConfigEntry, default_on: str, default_off: str = "Off") -> None:
+    def __init__(self, client: VidaaClient, entry: VidaaConfigEntry, default_on: str, default_off: str = "Off") -> None:
         super().__init__(client, entry)
         self._default_on = default_on
         self._default_off = default_off
@@ -157,7 +156,7 @@ class VidaaActiveAppSensor(VidaaMqttTrackingSensor):
 
     _attr_translation_key = "active_app"
 
-    def __init__(self, client: VidaaClient, entry: ConfigEntry) -> None:
+    def __init__(self, client: VidaaClient, entry: VidaaConfigEntry) -> None:
         super().__init__(client, entry, default_on="Standby", default_off="Off")
         self._attr_unique_id = f"{self._entry_id}_active_app"
         self._app_dict: dict[str, str] = {}
@@ -227,7 +226,7 @@ class VidaaActiveAppSensor(VidaaMqttTrackingSensor):
                     self._last_known_app = "Live TV"
                 self._schedule_state_update()
 
-    def _handle_state_update(self, state: dict[str, Any]) -> None:
+    def _handle_state_update(self, state: Any) -> None:
         if not isinstance(state, dict):
             return
         statetype = state.get("statetype")
@@ -285,12 +284,14 @@ class VidaaActiveAppSensor(VidaaMqttTrackingSensor):
         """Return dynamic app icon artwork."""
         if not should_use_app_artwork(self._entry):
             return None
-        return self._app_icons.get(self._attr_native_value) if self._attr_native_value else None
+        val = self._attr_native_value
+        return self._app_icons.get(val) if isinstance(val, str) and val else None
 
     @property
     def icon(self) -> str:
         """Return dynamic MDI icon for the active app or state."""
-        return get_app_icon(self._attr_native_value)
+        val = self._attr_native_value
+        return get_app_icon(val if isinstance(val, str) else None)
 
 
 class VidaaActiveSourceSensor(VidaaMqttTrackingSensor):
@@ -298,7 +299,7 @@ class VidaaActiveSourceSensor(VidaaMqttTrackingSensor):
 
     _attr_translation_key = "active_source"
 
-    def __init__(self, client: VidaaClient, entry: ConfigEntry) -> None:
+    def __init__(self, client: VidaaClient, entry: VidaaConfigEntry) -> None:
         super().__init__(client, entry, default_on="Standby", default_off="Off")
         self._attr_unique_id = f"{self._entry_id}_active_source"
         self._available_sources: list[str] = []
@@ -381,12 +382,12 @@ class VidaaActiveSourceSensor(VidaaMqttTrackingSensor):
             self._attr_native_value = "Home Launcher"
             self._connected_device = None
         elif state.get("sourcename") or state.get("sourceName"):
-            self._attr_native_value = state.get("sourcename") or state.get("sourceName")
-            self._last_known_source = self._attr_native_value
+            raw_src = state.get("sourcename") or state.get("sourceName")
+            src_name = str(raw_src) if raw_src else "HDMI"
+            self._attr_native_value = src_name
+            self._last_known_source = src_name
             self._connected_device = (
-                state.get("displayname2")
-                or state.get("source_detail")
-                or self._custom_labels.get(self._attr_native_value)
+                state.get("displayname2") or state.get("source_detail") or self._custom_labels.get(src_name)
             )
         self._schedule_state_update()
 
@@ -399,12 +400,9 @@ class VidaaActiveSourceSensor(VidaaMqttTrackingSensor):
                 self._last_known_source = active_src
                 if self._client.connected and self._client.is_on:
                     self._attr_native_value = active_src
-            if (
-                self._attr_native_value
-                and self._attr_native_value in self._custom_labels
-                and not self._connected_device
-            ):
-                self._connected_device = self._custom_labels[self._attr_native_value]
+            val = self._attr_native_value
+            if isinstance(val, str) and val and val in self._custom_labels and not self._connected_device:
+                self._connected_device = self._custom_labels[val]
             self._schedule_state_update()
 
     @property
@@ -436,7 +434,8 @@ class VidaaActiveSourceSensor(VidaaMqttTrackingSensor):
     @property
     def icon(self) -> str:
         """Return dynamic MDI icon based on active input source."""
-        return get_source_icon(self._attr_native_value)
+        val = self._attr_native_value
+        return get_source_icon(val if isinstance(val, str) else None)
 
 
 # Backwards-compatible aliases during migration

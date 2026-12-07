@@ -16,10 +16,10 @@ from .settings import (
 )
 
 if TYPE_CHECKING:
-    from ..client import VidaaClient
+    from ..protocol._types import _ClientAttrBase
 
 
-def apply_state_update(client: VidaaClient, data: Any) -> None:
+def apply_state_update(client: _ClientAttrBase, data: Any) -> None:
     """Updates client runtime state attributes from TV state payload."""
     if not isinstance(data, dict):
         return
@@ -144,7 +144,7 @@ def apply_state_update(client: VidaaClient, data: Any) -> None:
         client._update_wake_event()
 
 
-def apply_device_info_update(client: VidaaClient, data: Any) -> None:
+def apply_device_info_update(client: _ClientAttrBase, data: Any) -> None:
     """Updates client device information attributes from TV device info payload."""
     if not isinstance(data, dict):
         return
@@ -220,7 +220,7 @@ def apply_device_info_update(client: VidaaClient, data: Any) -> None:
         client._update_wake_event()
 
 
-def apply_volume_update(client: VidaaClient, data: Any) -> None:
+def apply_volume_update(client: _ClientAttrBase, data: Any) -> None:
     """Updates client volume and mute attributes from TV volume payload."""
     if not isinstance(data, dict):
         return
@@ -281,7 +281,7 @@ def _upsert_setting_item(settings_store: dict[int, Any] | list[Any], item: Any) 
     return item
 
 
-def apply_picture_update(client: VidaaClient, data: Any) -> None:
+def apply_picture_update(client: _ClientAttrBase, data: Any) -> None:
     """Updates client picture settings from TV picture settings payload."""
     for item in parse_settings_payload(data):
         target_item = _upsert_setting_item(client.picture_settings, item)
@@ -300,7 +300,7 @@ def apply_picture_update(client: VidaaClient, data: Any) -> None:
                 client.contrast = int(target_item.value)
 
 
-def apply_sound_update(client: VidaaClient, data: Any) -> None:
+def apply_sound_update(client: _ClientAttrBase, data: Any) -> None:
     """Updates client sound settings from TV sound settings payload."""
     for item in parse_settings_payload(data):
         target_item = _upsert_setting_item(client.sound_settings, item)

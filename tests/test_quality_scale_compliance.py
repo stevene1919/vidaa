@@ -210,7 +210,9 @@ async def test_async_perform_token_refresh_log_warnings_flag(caplog) -> None:
             log_warnings=False,
         )
     assert res is None
-    assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
+    assert not [
+        r for r in caplog.records if r.name.startswith("custom_components.vidaa") and r.levelno >= logging.WARNING
+    ]
 
 
 @pytest.mark.anyio
@@ -253,6 +255,8 @@ def test_translations_exceptions_and_icons_compliance() -> None:
     assert len(translation_files) == 13
     for path in translation_files:
         data = json.loads(path.read_text(encoding="utf-8"))
+        assert "invalid_ip" in data["config"]["error"], f"{path.name} missing invalid_ip"
+        assert "hostname_not_supported" in data["issues"], f"{path.name} missing hostname_not_supported"
         assert "unique_id_mismatch" in data["config"]["abort"], f"{path.name} missing unique_id_mismatch"
         assert "cannot_connect" in data["exceptions"], f"{path.name} missing cannot_connect"
         assert "missing_credentials" in data["exceptions"], f"{path.name} missing missing_credentials"
@@ -305,3 +309,132 @@ def test_manifest_keys_sorted_for_hassfest() -> None:
     assert keys[:2] == ["domain", "name"]
     assert keys[2:] == sorted(keys[2:]), f"Manifest keys not sorted: {keys}"
     assert isinstance(manifest.get("version"), str) and manifest["version"]
+
+
+def test_platinum_quality_scale_compliance() -> None:
+    """Verify Platinum criteria: py.typed, quality_scale.yaml, async runtime, and websession injection."""
+    import yaml
+
+    assert (INTEGRATION_DIR / "py.typed").is_file()
+
+    qs = yaml.safe_load((INTEGRATION_DIR / "quality_scale.yaml").read_text(encoding="utf-8"))
+    rules = qs["rules"]
+    for rule in ("async-dependency", "inject-websession", "strict-typing"):
+        assert rules[rule] == "done", f"Platinum rule {rule} is {rules.get(rule)!r}"
+
+    import tomllib
+
+    pyproject = tomllib.loads((INTEGRATION_DIR.parent.parent / "pyproject.toml").read_text(encoding="utf-8"))
+    assert "ASYNC240" not in pyproject["tool"]["ruff"]["lint"].get("ignore", [])
+    assert pyproject["tool"]["mypy"].get("ignore_missing_imports") is not True
+
+    ha_runtime_files = [
+        *(INTEGRATION_DIR.glob("*.py")),
+        *(INTEGRATION_DIR / "flow").glob("*.py"),
+        *(INTEGRATION_DIR / "media_player").glob("*.py"),
+        *(INTEGRATION_DIR / "protocol").glob("*.py"),
+        *(INTEGRATION_DIR / "sensor").glob("*.py"),
+        *(INTEGRATION_DIR / "services").glob("*.py"),
+        *(INTEGRATION_DIR / "triggers").glob("*.py"),
+    ]
+    for py_path in sorted(ha_runtime_files):
+        tree = ast.parse(py_path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    assert alias.name not in {"urllib.request", "urllib.error"}, (
+                        f"{py_path.name}:{node.lineno} imports blocking {alias.name}"
+                    )
+            elif isinstance(node, ast.ImportFrom):
+                assert node.module not in {"urllib.request", "urllib.error"}, (
+                    f"{py_path.name}:{node.lineno} imports from blocking {node.module}"
+                )
+            elif isinstance(node, ast.Call):
+                if (
+                    isinstance(node.func, ast.Attribute)
+                    and node.func.attr == "sleep"
+                    and isinstance(node.func.value, ast.Name)
+                    and node.func.value.id == "time"
+                ):
+                    raise AssertionError(f"{py_path.name}:{node.lineno} calls blocking time.sleep")
+                fn_name = (
+                    node.func.id
+                    if isinstance(node.func, ast.Name)
+                    else (node.func.attr if isinstance(node.func, ast.Attribute) else "")
+                )
+                if fn_name in {"VidaaClient", "client_cls"}:
+                    kw_names = {kw.arg for kw in node.keywords}
+                    assert "session" in kw_names, (
+                        f"{py_path.name}:{node.lineno} instantiates {fn_name} without session="
+                    )
+
+
+def test_mapping_proxy_type_config_entry_compatibility(mock_client) -> None:
+    """Real HA ConfigEntry.data and ConfigEntry.options are MappingProxyType, not dict."""
+    from types import MappingProxyType
+
+    from custom_components.vidaa.artwork import should_use_app_artwork
+    from custom_components.vidaa.const import (
+        AUTH_PROFILES,
+        CONF_AUTH_PROFILE,
+        CONF_BRAND,
+        CONF_ENABLE_APP_ICONS,
+        CONF_ENABLE_WOL,
+        CONF_IP_ADDRESS,
+        CONF_MAC_ADDRESS,
+        CONF_SECONDARY_MAC_ADDRESS,
+    )
+    from custom_components.vidaa.flow.isolation import entry_mac_addresses, find_conflicting_entry
+    from custom_components.vidaa.helpers import resolve_wol_mac_targets
+
+    entry = MagicMock()
+    entry.entry_id = "mp_entry"
+    entry.unique_id = "aa:bb:cc:dd:ee:ff"
+    entry.runtime_data = None
+    entry.data = MappingProxyType(
+        {
+            CONF_IP_ADDRESS: "192.168.1.200",
+            CONF_MAC_ADDRESS: "aa:bb:cc:dd:ee:ff",
+            CONF_AUTH_PROFILE: "modern",
+            CONF_BRAND: "his",
+        }
+    )
+    entry.options = MappingProxyType(
+        {
+            CONF_ENABLE_APP_ICONS: False,
+            CONF_ENABLE_WOL: True,
+            CONF_SECONDARY_MAC_ADDRESS: "11:22:33:44:55:66",
+            CONF_AUTH_PROFILE: "middle",
+        }
+    )
+
+    assert should_use_app_artwork(entry) is False
+    assert resolve_wol_mac_targets(entry) == ["aa:bb:cc:dd:ee:ff", "11:22:33:44:55:66"]
+
+    sensor = VidaaSessionStatusSensor(mock_client, entry)
+    attrs = sensor.extra_state_attributes
+    assert attrs["configured_auth_profile"] == AUTH_PROFILES["middle"]
+    assert attrs["brand_profile"] == "Hisense"
+
+    macs = entry_mac_addresses(entry)
+    assert {"aa:bb:cc:dd:ee:ff", "11:22:33:44:55:66"} <= macs
+    conflict, reason = find_conflicting_entry([entry], ip_address="192.168.1.200")
+    assert conflict is entry
+    assert reason == "ip"
+
+    from custom_components.vidaa.repairs import _entry_id_for_issue, _entry_placeholders
+
+    entry.title = "Living Room TV"
+    mock_hass = MagicMock()
+    mock_hass.config_entries.async_get_entry.return_value = entry
+    assert _entry_placeholders(mock_hass, "mp_entry") == {
+        "name": "Living Room TV",
+        "ip_address": "192.168.1.200",
+    }
+    assert (
+        _entry_id_for_issue(
+            "certificate_missing_mp_entry",
+            MappingProxyType({"entry_id": "mp_entry"}),
+        )
+        == "mp_entry"
+    )

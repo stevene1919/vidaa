@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import ipaddress
 import logging
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import voluptuous as vol
 from homeassistant.core import HomeAssistant
@@ -16,10 +17,11 @@ from homeassistant.helpers.device_registry import format_mac
 try:
     from homeassistant.components.file_upload import process_uploaded_file
 except ImportError:
+    from collections.abc import Iterator
     from contextlib import contextmanager
 
     @contextmanager
-    def process_uploaded_file(hass, file_id):
+    def process_uploaded_file(hass: Any, file_id: str) -> Iterator[Path]:
         yield Path(file_id)
 
 
@@ -120,9 +122,9 @@ async def async_process_uploaded_cert_file(
 
     try:
         if hasattr(hass, "async_add_executor_job") and callable(hass.async_add_executor_job):
-            res = hass.async_add_executor_job(_extract)
+            res: Any = hass.async_add_executor_job(_extract)
             if asyncio.iscoroutine(res) or isinstance(res, asyncio.Future):
-                return await res
+                return cast(tuple[str, str, str | None], await res)
             # If hass is a MagicMock whose async_add_executor_job returns a MagicMock
             # that is not awaitable and not a tuple, fall back to executing _extract()
             if isinstance(res, tuple):
@@ -254,9 +256,10 @@ async def async_discover_device_details(
         discovered_name = fp.get("friendly_name") or fp.get("model_code")
         if discovered_name and discovered_name.strip() and discovered_name.strip() != "Renderer":
             details["title"] = discovered_name.strip()
+        model_name = fp.get("model_name")
         candidate_model = (
             fp.get("model_code")
-            or (fp.get("model_name") if fp.get("model_name") and fp.get("model_name").strip() != "Renderer" else None)
+            or (model_name if isinstance(model_name, str) and model_name.strip() != "Renderer" else None)
             or fp.get("model_number")
             or fp.get("model")
         )
@@ -339,6 +342,19 @@ async def async_disconnect_existing_client(
                 _LOGGER.debug("Disconnecting existing running client for %s during pairing flow", ip_address)
                 with contextlib.suppress(Exception):
                     await client.async_disconnect()
+
+
+def normalize_ip_address(value: Any) -> str | None:
+    """Validate and normalize an IPv4 or IPv6 literal, rejecting DNS hostnames."""
+    if not isinstance(value, str):
+        return None
+    stripped = value.strip()
+    if not stripped:
+        return None
+    try:
+        return str(ipaddress.ip_address(stripped))
+    except ValueError:
+        return None
 
 
 async def async_resolve_mac(hass: HomeAssistant, ip_address: str | None) -> str | None:

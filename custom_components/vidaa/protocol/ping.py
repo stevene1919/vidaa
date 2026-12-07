@@ -16,6 +16,8 @@ from .auth import (
 )
 
 if TYPE_CHECKING:
+    import aiohttp
+
     from .upnp import VidaaUpnpClient
 
 _LOGGER = logging.getLogger(__name__)
@@ -37,6 +39,7 @@ async def async_ping_tv(
     upnp: VidaaUpnpClient | None = None,
     brand: str = "his",
     use_ssl: bool = True,
+    session: aiohttp.ClientSession | None = None,
 ) -> dict[str, Any]:
     """Quickly tests if TV broker is listening, accepting TLS, and responding to MQTT packets."""
     results: dict[str, Any] = {
@@ -151,7 +154,7 @@ async def async_ping_tv(
         else:
             from .upnp import VidaaUpnpClient
 
-            upnp_client = VidaaUpnpClient(ip)
+            upnp_client = VidaaUpnpClient(ip, session=session)
             try:
                 results["device_info"] = await upnp_client.async_get_device_fingerprint(timeout=1.5)
             finally:

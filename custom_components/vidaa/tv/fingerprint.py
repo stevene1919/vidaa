@@ -240,7 +240,7 @@ def get_arp_mac(ip: str) -> str | None:
         from getmac import get_mac_address
 
         mac = get_mac_address(ip=ip)
-        if mac:
+        if isinstance(mac, str) and mac:
             return mac.lower()
 
     with contextlib.suppress(Exception):
@@ -306,12 +306,12 @@ def query_mdns_fingerprint(ip: str, timeout: float = 2.0, zc: Zeroconf | None = 
     }
 
     try:
-        from zeroconf import ServiceBrowser
+        from zeroconf import ServiceBrowser, ServiceListener
 
         discovered: dict[str, Any] = {}
         target_ip = ip
 
-        class MDNSListener:
+        class MDNSListener(ServiceListener):
             def add_service(self, zc_inst: Zeroconf, type_: str, name: str) -> None:
                 with contextlib.suppress(Exception):
                     s_info = zc_inst.get_service_info(type_, name)

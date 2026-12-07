@@ -72,6 +72,7 @@
     },
     "error": {
       "cannot_connect": "Povezivanje sa TV-om nije uspelo.",
+      "invalid_ip": "Unesite važeću IP adresu (DNS imena hostova nisu podržana).",
       "tv_not_awake": "TV nije odgovorio. Uključite ga daljinskim upravljačem, sačekajte da se pojavi slika, a zatim ponovo pritisnite Potvrdi.",
       "invalid_auth": "Neispravan PIN kod. Pokušajte ponovo.",
       "certs_not_found": "Datoteka sertifikata ili privatnog ključa nije pronađena na navedenoj putanji. Proverite lokaciju datoteke i dozvole.",
@@ -491,6 +492,10 @@
     "legacy_folder_detected": {
       "title": "Otkriven je stari folder integracije",
       "description": "Integracija je uspešno nadograđena na VIDAA Smart TV (`{new_domain}`). Stari folder `custom_components/{legacy_domain}` je i dalje prisutan na vašem skladištu. Uklonite `custom_components/{legacy_domain}` i ponovo pokrenite Home Assistant kako biste izbegli moguće konflikte komponenti."
+    },
+    "hostname_not_supported": {
+      "title": "Podešeno je ime hosta umesto IP adrese ({name})",
+      "description": "Stavka za VIDAA Smart TV `{name}` podešena je sa `{ip_address}`, što nije IP adresa. DNS imena hostova nisu podržana i mogu narušiti ARP otkrivanje MAC adrese, Wake-on-LAN i uparivanje pri automatskom otkrivanju. Koristite **Ponovo konfiguriši** na ovoj stavci integracije da biste prešli na IP adresu televizora."
     },
     "certificate_missing": {
       "title": "Nedostaju VIDAA klijentski sertifikati ({name})",

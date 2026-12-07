@@ -72,6 +72,7 @@
     },
     "error": {
       "cannot_connect": "Failed to connect to the TV.",
+      "invalid_ip": "Enter a valid IP address (DNS hostnames are not supported).",
       "tv_not_awake": "The TV did not respond. Turn it on with the remote, wait until the picture appears, then press Submit again.",
       "invalid_auth": "Invalid PIN code. Please try again.",
       "certs_not_found": "Certificate or private key file was not found at the specified path. Please check the file location and permissions.",
@@ -491,6 +492,10 @@
     "legacy_folder_detected": {
       "title": "Legacy integration folder detected",
       "description": "The integration has successfully upgraded to VIDAA Smart TV (`{new_domain}`). The old folder `custom_components/{legacy_domain}` is still present on your storage. Please remove `custom_components/{legacy_domain}` and restart Home Assistant to avoid potential component collisions."
+    },
+    "hostname_not_supported": {
+      "title": "Hostname configured instead of IP address ({name})",
+      "description": "VIDAA Smart TV entry `{name}` is configured with `{ip_address}`, which is not an IP address. DNS hostnames are not supported and can break ARP MAC detection, Wake-on-LAN, and auto-discovery matching. Use **Reconfigure** on this integration entry to switch to the TV's IP address."
     },
     "certificate_missing": {
       "title": "Missing VIDAA Client Certificates ({name})",

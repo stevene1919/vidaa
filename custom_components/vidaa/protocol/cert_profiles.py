@@ -109,7 +109,7 @@ def resolve_certificates(
     keyfile: str | None = None,
     search_dirs: list[str] | None = None,
     config_dir: str | None = None,
-) -> tuple[str, str]:
+) -> tuple[str | None, str | None]:
     """Resolves certificate and private key paths based on profile and candidate locations."""
     if search_dirs is None:
         search_dirs = _get_default_search_dirs(config_dir)
@@ -225,7 +225,7 @@ def get_profile_default_cert_paths(
     from .certs import check_certs_exist
 
     resolved_cert, resolved_key = resolve_certificates(auth_profile, config_dir=config_dir)
-    if check_certs_exist(resolved_cert, resolved_key):
+    if resolved_cert and resolved_key and check_certs_exist(resolved_cert, resolved_key):
         default_cert_path = resolved_cert
         default_key_path = resolved_key
     else:

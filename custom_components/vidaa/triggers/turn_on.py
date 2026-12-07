@@ -83,7 +83,7 @@ class TurnOnTrigger(Trigger):
     @classmethod
     async def async_validate_complete_config(cls, hass: HomeAssistant, complete_config: ConfigType) -> ConfigType:
         """Validate complete config, moving legacy fields to options."""
-        complete_config = move_top_level_schema_fields_to_options(complete_config, _OPTIONS_SCHEMA_DICT)
+        complete_config = move_top_level_schema_fields_to_options(complete_config, cast(Any, _OPTIONS_SCHEMA_DICT))
         return await super().async_validate_complete_config(hass, complete_config)
 
     @classmethod

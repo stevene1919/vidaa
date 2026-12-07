@@ -8,9 +8,11 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant import config_entries
 from homeassistant.data_entry_flow import AbortFlow
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from ..const import CONF_IP_ADDRESS
 from ..protocol import DiscoveredTvInfo, parse_ssdp_discovery, parse_zeroconf_discovery
+from ._types import _FlowAttrBase
 from .helpers import async_resolve_mac
 from .isolation import find_conflicting_entry
 
@@ -18,17 +20,13 @@ if TYPE_CHECKING:
     from homeassistant.helpers.service_info.ssdp import SsdpServiceInfo
     from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
-    from ..config_flow import VidaaConfigFlow
-
 _LOGGER = logging.getLogger(__name__)
 
 
-class DiscoveryFlowMixin:
+class DiscoveryFlowMixin(_FlowAttrBase):
     """Mixin for SSDP and Zeroconf device discovery steps."""
 
-    async def _async_handle_discovery(
-        self: VidaaConfigFlow, parsed: DiscoveredTvInfo | None
-    ) -> config_entries.ConfigFlowResult:
+    async def _async_handle_discovery(self, parsed: DiscoveredTvInfo | None) -> config_entries.ConfigFlowResult:
         """Handle common SSDP and Zeroconf device resolution and flow routing."""
         if not parsed or not parsed.host:
             return self.async_abort(reason="not_vidaa_tv" if parsed is None else "cannot_connect")
@@ -69,22 +67,18 @@ class DiscoveryFlowMixin:
 
         return await self.async_step_discovery_confirm()
 
-    async def async_step_ssdp(
-        self: VidaaConfigFlow, discovery_info: SsdpServiceInfo
-    ) -> config_entries.ConfigFlowResult:
+    async def async_step_ssdp(self, discovery_info: SsdpServiceInfo) -> config_entries.ConfigFlowResult:
         """Handle SSDP discovery."""
         parsed = await self.hass.async_add_executor_job(parse_ssdp_discovery, discovery_info)
         return await self._async_handle_discovery(parsed)
 
-    async def async_step_zeroconf(
-        self: VidaaConfigFlow, discovery_info: ZeroconfServiceInfo
-    ) -> config_entries.ConfigFlowResult:
+    async def async_step_zeroconf(self, discovery_info: ZeroconfServiceInfo) -> config_entries.ConfigFlowResult:
         """Handle Zeroconf / mDNS discovery."""
         parsed = await self.hass.async_add_executor_job(parse_zeroconf_discovery, discovery_info)
         return await self._async_handle_discovery(parsed)
 
     async def async_step_discovery_confirm(
-        self: VidaaConfigFlow, user_input: dict[str, Any] | None = None
+        self, user_input: dict[str, Any] | None = None
     ) -> config_entries.ConfigFlowResult:
         """Confirm discovery setup with user."""
         errors: dict[str, str] = {}
@@ -101,6 +95,7 @@ class DiscoveryFlowMixin:
                         auth_profile="legacy",
                         brand=self.brand,
                         use_ssl=True,
+                        session=async_get_clientsession(self.hass) if self.hass else None,
                     )
                     probe = await probe_client.async_probe_auth_methods(1.5)
                     if probe.get("legacy_static", {}).get("supported"):

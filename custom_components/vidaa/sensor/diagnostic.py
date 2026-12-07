@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory, UnitOfTime
 
 from ..const import (
@@ -24,6 +24,7 @@ from ..entity import VidaaEntity
 from ..tv.fingerprint import format_drift_human
 
 if TYPE_CHECKING:
+    from .. import VidaaConfigEntry
     from ..client import VidaaClient
 
 _LOGGER = logging.getLogger(__name__)
@@ -44,7 +45,7 @@ class VidaaSessionStatusSensor(VidaaBaseSensor):
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
-    def __init__(self, client: VidaaClient, entry: ConfigEntry) -> None:
+    def __init__(self, client: VidaaClient, entry: VidaaConfigEntry) -> None:
         super().__init__(client, entry)
         self._attr_options = ["active", "standby", "reauth_required"]
         self._attr_unique_id = f"{self._entry_id}_session_status"
@@ -102,8 +103,8 @@ class VidaaSessionStatusSensor(VidaaBaseSensor):
         raw_cid = self._client.client_id or ""
         masked_cid = f"{raw_cid[:8]}...{raw_cid[-4:]}" if len(raw_cid) > 12 else raw_cid
         entry_data = getattr(self._entry, "data", None)
-        data_dict = entry_data if isinstance(entry_data, dict) else {}
-        opts_dict = self._options if isinstance(self._options, dict) else {}
+        data_dict: Mapping[str, Any] = entry_data if isinstance(entry_data, Mapping) else {}
+        opts_dict: Mapping[str, Any] = self._options if isinstance(self._options, Mapping) else {}
 
         auth_key = opts_dict.get(
             CONF_AUTH_PROFILE,
@@ -147,7 +148,7 @@ class VidaaReportedNameSensor(VidaaBaseSensor):
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_entity_registry_enabled_default = False
 
-    def __init__(self, client: VidaaClient, entry: ConfigEntry) -> None:
+    def __init__(self, client: VidaaClient, entry: VidaaConfigEntry) -> None:
         super().__init__(client, entry)
         self._attr_unique_id = f"{self._entry_id}_reported_name"
         self._update_value()
@@ -220,7 +221,7 @@ class VidaaClockDriftSensor(VidaaBaseSensor):
     _attr_device_class = SensorDeviceClass.DURATION
     _attr_entity_registry_enabled_default = False
 
-    def __init__(self, client: VidaaClient, entry: ConfigEntry) -> None:
+    def __init__(self, client: VidaaClient, entry: VidaaConfigEntry) -> None:
         super().__init__(client, entry)
         self._attr_unique_id = f"{self._entry_id}_clock_drift"
         self._update_state()

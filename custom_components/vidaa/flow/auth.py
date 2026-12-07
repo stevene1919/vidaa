@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import logging
 import sys
-from typing import TYPE_CHECKING, Any
+from collections.abc import Mapping
+from typing import Any, cast
 
 import voluptuous as vol
 from homeassistant import config_entries
@@ -22,12 +23,11 @@ from ..const import (
     CONF_USE_SSL,
     DEFAULT_AUTH_PROFILE,
     DEFAULT_BRAND,
+    DEFAULT_BRAND_OPTION,
     DEFAULT_USE_SSL,
 )
 from ..protocol.pairing import PairingStatusError, async_probe_pairing_challenge
-
-if TYPE_CHECKING:
-    from ..config_flow import VidaaConfigFlow
+from ._types import _FlowAttrBase
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -39,7 +39,7 @@ def _get_client_class() -> type[VidaaClient]:
         "custom_components.hisense_vidaa.config_flow"
     )
     if cf and hasattr(cf, "VidaaClient"):
-        return cf.VidaaClient
+        return cast(type[VidaaClient], cf.VidaaClient)
     return VidaaClient
 
 
@@ -52,12 +52,10 @@ def _get_probe_challenge_fn() -> Any:
     return async_probe_pairing_challenge
 
 
-class AuthFlowMixin:
+class AuthFlowMixin(_FlowAttrBase):
     """Mixin for TV PIN challenge authentication and static pairing steps."""
 
-    async def _async_static_pairing_step(
-        self: VidaaConfigFlow, is_reauth: bool, reauth_reason: str
-    ) -> config_entries.ConfigFlowResult:
+    async def _async_static_pairing_step(self, is_reauth: bool, reauth_reason: str) -> config_entries.ConfigFlowResult:
         """Probe a static session for a PIN challenge before continuing as before."""
         probe_fn = _get_probe_challenge_fn()
         try:
@@ -70,16 +68,15 @@ class AuthFlowMixin:
         if challenged:
             return await self.async_step_auth()
 
-        await self.client.async_disconnect()
+        if self.client is not None:
+            await self.client.async_disconnect()
         if is_reauth and self._reauth_entry:
             return await self._async_finish_reauth(reason=reauth_reason)
         await self._async_discover_device_name()
         await self._async_probe_device_capabilities()
         return await self.async_step_options()
 
-    async def async_step_auth(
-        self: VidaaConfigFlow, user_input: dict[str, Any] | None = None
-    ) -> config_entries.ConfigFlowResult:
+    async def async_step_auth(self, user_input: dict[str, Any] | None = None) -> config_entries.ConfigFlowResult:
         """Handle PIN code entry step."""
         errors: dict[str, str] = {}
         if self._pairing_error:
@@ -90,11 +87,13 @@ class AuthFlowMixin:
             if not self.ip_address and self._reauth_entry:
                 opts = (
                     dict(self._reauth_entry.options)
-                    if isinstance(getattr(self._reauth_entry, "options", None), dict)
+                    if isinstance(getattr(self._reauth_entry, "options", None), Mapping)
                     else {}
                 )
                 data = (
-                    dict(self._reauth_entry.data) if isinstance(getattr(self._reauth_entry, "data", None), dict) else {}
+                    dict(self._reauth_entry.data)
+                    if isinstance(getattr(self._reauth_entry, "data", None), Mapping)
+                    else {}
                 )
                 self.ip_address = data.get(CONF_IP_ADDRESS)
                 self.mac_address = data.get(CONF_MAC_ADDRESS)
@@ -107,7 +106,7 @@ class AuthFlowMixin:
             if self.ip_address:
                 session = async_get_clientsession(self.hass) if self.hass else None
                 client_cls = _get_client_class()
-                self.client = client_cls(
+                client = client_cls(
                     self.ip_address,
                     self.mac_address,
                     auth_profile=self.auth_profile,
@@ -117,11 +116,12 @@ class AuthFlowMixin:
                     keyfile=self.keyfile,
                     use_ssl=self.use_ssl,
                 )
-                self.client._loop = self.hass.loop
+                client._loop = self.hass.loop
+                self.client = client
                 try:
-                    await self.client.async_start_auth()
-                    if self.client.brand and self.client.brand != self.brand:
-                        self.brand = self.client.brand
+                    await client.async_start_auth()
+                    if client.brand and client.brand != self.brand:
+                        self.brand = client.brand
                         if self.brand in BRAND_MAP:
                             self.manufacturer = BRAND_MAP[self.brand]
                 except Exception as e:
@@ -148,7 +148,7 @@ class AuthFlowMixin:
                     self.client
                     and self.client.brand
                     and self.client.brand != DEFAULT_BRAND
-                    and self.brand == DEFAULT_BRAND
+                    and self.brand in (DEFAULT_BRAND, DEFAULT_BRAND_OPTION)
                 ):
                     self.brand = self.client.brand
                 return await self.async_step_options()
@@ -163,10 +163,13 @@ class AuthFlowMixin:
         )
         return self.async_show_form(
             step_id="auth",
-            data_schema=vol.Schema(
-                {
-                    vol.Required("pin_code"): str,
-                }
+            data_schema=cast(
+                Any,
+                vol.Schema(
+                    {
+                        vol.Required("pin_code"): str,
+                    }
+                ),
             ),
             description_placeholders={
                 "name": str(tv_name),

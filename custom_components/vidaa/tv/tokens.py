@@ -7,13 +7,12 @@ import inspect
 import logging
 import sys
 import time
-from typing import TYPE_CHECKING, Any
+from collections.abc import Coroutine
+from typing import Any
 
+from ..protocol._types import _ClientAttrBase
 from ..protocol.auth import async_perform_token_refresh, is_token_expired
 from ..tv.fingerprint import get_tv_timestamp
-
-if TYPE_CHECKING:
-    from ..client import VidaaClient
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -39,7 +38,7 @@ def _get_tv_timestamp_fn() -> Any:
     return get_tv_timestamp
 
 
-def _run_sync(coro: Any) -> Any:
+def _run_sync[T](coro: Coroutine[Any, Any, T]) -> T:
     """Runs a coroutine to completion from synchronous (CLI) code."""
     try:
         asyncio.get_running_loop()
@@ -49,101 +48,101 @@ def _run_sync(coro: Any) -> Any:
     raise RuntimeError("Synchronous client API called from a running event loop; use the async_* variant")
 
 
-class TvTokenLifecycleMixin:
+class TvTokenLifecycleMixin(_ClientAttrBase):
     """Delegator properties and methods for token lifecycle and TV clock sync."""
 
     # --------------------------------------------------------------------------
     # Backward compatibility properties for TokenLifecycleManager
     # --------------------------------------------------------------------------
     @property
-    def _refresh_lock(self: VidaaClient) -> asyncio.Lock:
+    def _refresh_lock(self) -> asyncio.Lock:
         return self._token_manager.refresh_lock
 
     @property
-    def _refreshing_token(self: VidaaClient) -> bool:
+    def _refreshing_token(self) -> bool:
         return self._token_manager.refreshing_token
 
     @_refreshing_token.setter
-    def _refreshing_token(self: VidaaClient, value: bool) -> None:
+    def _refreshing_token(self, value: bool) -> None:
         self._token_manager.refreshing_token = value
 
     @property
-    def _last_refresh_attempt(self: VidaaClient) -> float:
+    def _last_refresh_attempt(self) -> float:
         return self._token_manager.last_refresh_attempt
 
     @_last_refresh_attempt.setter
-    def _last_refresh_attempt(self: VidaaClient, value: float) -> None:
+    def _last_refresh_attempt(self, value: float) -> None:
         self._token_manager.last_refresh_attempt = value
 
     @property
-    def _last_awake_refresh_attempt(self: VidaaClient) -> float:
+    def _last_awake_refresh_attempt(self) -> float:
         return self._token_manager.last_awake_refresh_attempt
 
     @_last_awake_refresh_attempt.setter
-    def _last_awake_refresh_attempt(self: VidaaClient, value: float) -> None:
+    def _last_awake_refresh_attempt(self, value: float) -> None:
         self._token_manager.last_awake_refresh_attempt = value
 
     @property
-    def _rejected_refresh_failures(self: VidaaClient) -> int:
+    def _rejected_refresh_failures(self) -> int:
         return self._token_manager.rejected_refresh_failures
 
     @_rejected_refresh_failures.setter
-    def _rejected_refresh_failures(self: VidaaClient, value: int) -> None:
+    def _rejected_refresh_failures(self, value: int) -> None:
         self._token_manager.rejected_refresh_failures = value
 
     @property
-    def _broker_rejection_failures(self: VidaaClient) -> int:
+    def _broker_rejection_failures(self) -> int:
         return self._token_manager.broker_rejection_failures
 
     @_broker_rejection_failures.setter
-    def _broker_rejection_failures(self: VidaaClient, value: int) -> None:
+    def _broker_rejection_failures(self, value: int) -> None:
         self._token_manager.broker_rejection_failures = value
 
     @property
-    def _last_refresh_connect_rc(self: VidaaClient) -> int | None:
+    def _last_refresh_connect_rc(self) -> int | None:
         return self._token_manager.last_refresh_connect_rc
 
     @_last_refresh_connect_rc.setter
-    def _last_refresh_connect_rc(self: VidaaClient, value: int | None) -> None:
+    def _last_refresh_connect_rc(self, value: int | None) -> None:
         self._token_manager.last_refresh_connect_rc = value
 
     @property
-    def _token_watch(self: VidaaClient) -> asyncio.Task | None:
+    def _token_watch(self) -> asyncio.Task[Any] | None:
         return self._token_manager.token_watch_task
 
     @property
-    def _token_watch_closed(self: VidaaClient) -> bool:
+    def _token_watch_closed(self) -> bool:
         return self._token_manager.token_watch_closed
 
     @_token_watch_closed.setter
-    def _token_watch_closed(self: VidaaClient, value: bool) -> None:
+    def _token_watch_closed(self, value: bool) -> None:
         self._token_manager.token_watch_closed = value
 
-    def _start_token_watch(self: VidaaClient) -> None:
+    def _start_token_watch(self) -> None:
         self._token_manager.start_token_watch()
 
-    def _stop_token_watch(self: VidaaClient) -> None:
+    def _stop_token_watch(self) -> None:
         self._token_manager.stop_token_watch()
 
-    def _token_watch_tick(self: VidaaClient) -> None:
+    def _token_watch_tick(self) -> None:
         self._token_manager._token_watch_tick()
 
-    def _maybe_refresh_while_awake(self: VidaaClient) -> None:
+    def _maybe_refresh_while_awake(self) -> None:
         self._token_manager.maybe_refresh_while_awake()
 
-    def _proactive_token_refresh(self: VidaaClient) -> None:
+    def _proactive_token_refresh(self) -> None:
         self._token_manager.proactive_token_refresh()
 
-    def _schedule_rejected_retry(self: VidaaClient, delay: float) -> None:
+    def _schedule_rejected_retry(self, delay: float) -> None:
         self._token_manager.schedule_rejected_retry(delay)
 
-    def _rejected_retry_fire(self: VidaaClient) -> None:
+    def _rejected_retry_fire(self) -> None:
         self._token_manager._rejected_retry_fire()
 
-    def _cancel_rejected_retry(self: VidaaClient) -> None:
+    def _cancel_rejected_retry(self) -> None:
         self._token_manager.cancel_rejected_retry()
 
-    def _refresh_token_and_update_creds(self: VidaaClient) -> None:
+    def _refresh_token_and_update_creds(self) -> None:
         self._token_manager.refresh_token_and_update_creds()
 
     # --------------------------------------------------------------------------
@@ -151,14 +150,15 @@ class TvTokenLifecycleMixin:
     # --------------------------------------------------------------------------
     CLOCK_SYNC_COOLDOWN_SECONDS = 5.0
 
-    async def async_sync_clock(self: VidaaClient, timeout: float = 2.0, force: bool = False) -> int | None:
+    async def async_sync_clock(self, timeout: float = 2.0, force: bool = False) -> int | None:
         """Queries TV UPnP HTTP header to synchronize system clocks and calculate drift offset."""
         sync_fn = self.__dict__.get("sync_clock")
         if sync_fn is not None and callable(sync_fn):
             res = sync_fn(timeout=timeout)
             if inspect.iscoroutine(res):
-                return await res
-            return res
+                val = await res
+                return int(val) if val is not None else None
+            return int(res) if res is not None else None
 
         now = time.monotonic()
         if not force:
@@ -212,12 +212,12 @@ class TvTokenLifecycleMixin:
             if getattr(self, "_clock_sync_task", None) is task:
                 self._clock_sync_task = None
 
-    def sync_clock(self: VidaaClient, timeout: float = 2.0, force: bool = False) -> int | None:
+    def sync_clock(self, timeout: float = 2.0, force: bool = False) -> int | None:
         """Synchronous (CLI) wrapper for async_sync_clock."""
         return _run_sync(self.async_sync_clock(timeout, force=force))
 
     async def async_check_and_refresh_token(
-        self: VidaaClient,
+        self,
         force: bool = False,
         margin_seconds: int = 0,
         clock_offset: int | None = None,
@@ -227,7 +227,7 @@ class TvTokenLifecycleMixin:
         if sync_fn is not None and callable(sync_fn):
             res = sync_fn(force=force, margin_seconds=margin_seconds, clock_offset=clock_offset)
             if asyncio.iscoroutine(res):
-                return await res
+                return bool(await res)
             return bool(res)
 
         if not self.refresh_token:
@@ -253,7 +253,7 @@ class TvTokenLifecycleMixin:
         return await self.async_refresh_tokens()
 
     def check_and_refresh_token(
-        self: VidaaClient,
+        self,
         force: bool = False,
         margin_seconds: int = 0,
         clock_offset: int | None = None,
@@ -263,20 +263,19 @@ class TvTokenLifecycleMixin:
             return False
         return _run_sync(self.async_check_and_refresh_token(force, margin_seconds, clock_offset))
 
-    async def async_refresh_tokens(self: VidaaClient) -> bool:
+    async def async_refresh_tokens(self) -> bool:
         """Connects with the refresh token to obtain a fresh access token."""
         sync_fn = self.__dict__.get("refresh_tokens")
         if sync_fn is not None and callable(sync_fn):
             res = sync_fn()
             if asyncio.iscoroutine(res):
-                return await res
+                return bool(await res)
             return bool(res)
 
         await self.async_sync_clock(timeout=2.0)
 
-        had_session = self.mqtt_client is not None or (
-            getattr(self, "_mqtt_task", None) is not None and not self._mqtt_task.done()
-        )
+        mqtt_task = getattr(self, "_mqtt_task", None)
+        had_session = self.mqtt_client is not None or (mqtt_task is not None and not mqtt_task.done())
         if had_session:
             await self._async_stop_session()
 
@@ -318,6 +317,6 @@ class TvTokenLifecycleMixin:
             await self.async_connect_and_run()
         return False
 
-    def refresh_tokens(self: VidaaClient) -> bool:
+    def refresh_tokens(self) -> bool:
         """Synchronous (CLI) wrapper for async_refresh_tokens."""
         return _run_sync(self.async_refresh_tokens())

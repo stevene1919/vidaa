@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import functools
 import logging
-from typing import Any
+from typing import Any, cast
 
 from homeassistant.core import HomeAssistant, SupportsResponse
 
@@ -145,14 +145,14 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                 DOMAIN,
                 service_name,
                 handler,
-                schema=schema,
+                schema=cast(Any, schema),
                 supports_response=SupportsResponse.OPTIONAL,
             )
 
         # Register non-breaking alias under legacy domain (hisense_vidaa.<service>)
         if not hass.services.has_service(LEGACY_DOMAIN, service_name):
 
-            def _make_legacy_handler(name: str, target_fn: Any):
+            def _make_legacy_handler(name: str, target_fn: Any) -> Any:
                 async def _legacy_service_handler(call: Any) -> Any:
                     _LOGGER.warning(
                         "Action '%s.%s' is deprecated and will be removed in a future release. "
@@ -170,7 +170,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                 LEGACY_DOMAIN,
                 service_name,
                 _make_legacy_handler(service_name, handler),
-                schema=schema,
+                schema=cast(Any, schema),
                 supports_response=SupportsResponse.OPTIONAL,
             )
 

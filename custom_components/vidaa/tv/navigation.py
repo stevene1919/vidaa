@@ -4,24 +4,18 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from ..artwork import get_app_icon, get_source_icon
 from .aliases import KEY_ALIASES
-
-if TYPE_CHECKING:
-    from ..client import VidaaClient
 
 _LOGGER = logging.getLogger(__name__)
 
 __all__ = [
     "KEY_ALIASES",
-    "change_source_by_name_or_id",
-    "cycle_tv_source",
     "get_app_icon",
     "get_next_cycled_source",
     "get_source_icon",
-    "launch_app_by_name",
     "match_app",
     "normalize_string",
     "resolve_canonical_app",
@@ -37,7 +31,7 @@ def normalize_string(s: str) -> str:
 
 def resolve_canonical_app(
     app_name: str | None,
-    apps: list[dict[str, Any]] | None = None,
+    apps: list[Any] | None = None,
     app_id: str | None = None,
     url: str | None = None,
 ) -> tuple[str | None, str | None]:
@@ -65,8 +59,8 @@ def resolve_canonical_app(
                 continue
             cand_name = str(app.get("name") or app.get("appName") or "").strip()
             if cand_name and cand_name.lower() == target_low:
-                cand_id = str(app.get("appId") or app.get("appid") or "").strip() or clean_id
-                return cand_name, cand_id
+                matched_id: str | None = str(app.get("appId") or app.get("appid") or "").strip() or clean_id
+                return cand_name, matched_id
 
     if clean_url:
         url_low = clean_url.lower()
@@ -76,8 +70,8 @@ def resolve_canonical_app(
             cand_url = str(app.get("url") or "").strip()
             if cand_url and cand_url.lower() == url_low:
                 cand_name = str(app.get("name") or app.get("appName") or "").strip()
-                cand_id = str(app.get("appId") or app.get("appid") or "").strip() or clean_id
-                return (cand_name or clean_name), cand_id
+                matched_id = str(app.get("appId") or app.get("appid") or "").strip() or clean_id
+                return (cand_name or clean_name), matched_id
 
     return clean_name, clean_id
 
@@ -231,30 +225,3 @@ def resolve_command_key(command: str) -> str:
     """Resolves command string or alias to TV remote key code."""
     cmd_clean = command.strip().lower()
     return KEY_ALIASES.get(cmd_clean, command.strip().upper())
-
-
-def launch_app_by_name(client: VidaaClient, app_name: str) -> bool:
-    """Launches an app on the TV by searching the client's cached app registry."""
-    matched = match_app(getattr(client, "apps", []), app_name)
-    if matched:
-        client.launch_app(matched["appId"], matched["name"], matched["url"])
-        return True
-    client.launch_app("", app_name, app_name)
-    return True
-
-
-def change_source_by_name_or_id(client: VidaaClient, source_target: str) -> bool:
-    """Changes input source on the TV by matching against available sources."""
-    sid, sname = resolve_source(getattr(client, "sources", []), source_target)
-    client.change_source(sid, sname)
-    return True
-
-
-def cycle_tv_source(client: VidaaClient) -> bool:
-    """Cycles through input sources on the TV."""
-    cycled = get_next_cycled_source(getattr(client, "sources", []), getattr(client, "current_source", None))
-    if cycled:
-        sid, sname = cycled
-        client.change_source(sid, sname)
-        return True
-    return False

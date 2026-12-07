@@ -7,7 +7,6 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.switch import SwitchEntity
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
@@ -47,14 +46,14 @@ class VidaaAudioOnlySwitch(VidaaEntity, SwitchEntity):
     def __init__(
         self,
         client: VidaaClient,
-        entry: ConfigEntry,
+        entry: VidaaConfigEntry,
     ) -> None:
         super().__init__(client=client, entry=entry)
         self._attr_unique_id = f"{self._entry_id}_audio_only"
         self._is_on: bool = False
 
     @property
-    def unique_id(self) -> str:
+    def unique_id(self) -> str | None:
         return self._attr_unique_id
 
     @property
@@ -130,13 +129,13 @@ class VidaaDebugLoggingSwitch(VidaaEntity, SwitchEntity):
     def __init__(
         self,
         client: VidaaClient,
-        entry: ConfigEntry,
+        entry: VidaaConfigEntry,
     ) -> None:
         super().__init__(client=client, entry=entry)
         self._attr_unique_id = f"{self._entry_id}_debug_logging"
 
     @property
-    def unique_id(self) -> str:
+    def unique_id(self) -> str | None:
         return self._attr_unique_id
 
     async def async_added_to_hass(self) -> None:

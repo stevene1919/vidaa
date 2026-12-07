@@ -16,6 +16,13 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 
+def _get_current_task() -> asyncio.Task[Any] | None:
+    """Return the currently running asyncio task, or None outside a task."""
+    with contextlib.suppress(RuntimeError):
+        return asyncio.current_task()
+    return None
+
+
 class TokenLifecycleManager:
     """Manages proactive and reactive token renewal and exponential retry backoff."""
 
@@ -29,17 +36,18 @@ class TokenLifecycleManager:
         self.refresh_lock = asyncio.Lock()
         self.refreshing_token: bool = False
         self.last_refresh_attempt: float = 0.0
-        self.token_watch_task: asyncio.Task | None = None
+        self.token_watch_task: asyncio.Task[Any] | None = None
         self.token_watch_closed: bool = False
         self.awake_refresh_failures: int = 0
         self.last_awake_refresh_attempt: float = 0.0
         self.rejected_refresh_failures: int = 0
-        self.rejected_retry_task: asyncio.Task | None = None
+        self.rejected_retry_task: asyncio.Task[Any] | None = None
+        self.auth_refresh_task: asyncio.Task[Any] | None = None
         self.broker_rejection_failures: int = 0
         self.last_refresh_connect_rc: int | None = None
-        self._tracked_tasks: set[asyncio.Task] = set()
+        self._tracked_tasks: set[asyncio.Task[Any]] = set()
 
-    def _spawn_task(self, coro: Any) -> asyncio.Task | None:
+    def _spawn_task(self, coro: Any) -> asyncio.Task[Any] | None:
         """Helper to spawn and track an internal background asyncio task."""
         if hasattr(self.client, "_spawn"):
             task = self.client._spawn(coro)
@@ -68,17 +76,20 @@ class TokenLifecycleManager:
     def stop_token_watch(self) -> None:
         """Stop the periodic token watch loop task and cancel tracked tasks."""
         self.token_watch_closed = True
+        current = _get_current_task()
         if self.token_watch_task is not None:
-            self.token_watch_task.cancel()
+            if self.token_watch_task is not current:
+                self.token_watch_task.cancel()
             self.token_watch_task = None
         for task in list(self._tracked_tasks):
-            task.cancel()
+            if task is not current:
+                task.cancel()
 
     async def _token_watch_loop(self) -> None:
         """Runs periodic checks for token expiry while awake."""
-        while not self.token_watch_closed:
+        while not getattr(self, "token_watch_closed", False):
             await asyncio.sleep(self.TOKEN_WATCH_INTERVAL)
-            if self.token_watch_closed:
+            if getattr(self, "token_watch_closed", False):
                 break
             try:
                 await self.async_maybe_refresh_while_awake()
@@ -139,6 +150,8 @@ class TokenLifecycleManager:
         finally:
             async with self.refresh_lock:
                 self.refreshing_token = False
+            if self.auth_refresh_task is _get_current_task():
+                self.auth_refresh_task = None
 
         if ok:
             self.awake_refresh_failures = 0
@@ -299,11 +312,15 @@ class TokenLifecycleManager:
 
     def cancel_rejected_retry(self) -> None:
         """Cancels any pending rejection retry or auth refresh task."""
+        current = _get_current_task()
         if self.rejected_retry_task is not None:
-            self.rejected_retry_task.cancel()
+            if self.rejected_retry_task is not current:
+                self.rejected_retry_task.cancel()
             self.rejected_retry_task = None
-        if getattr(self, "auth_refresh_task", None) is not None:
-            self.auth_refresh_task.cancel()
+        auth_task = getattr(self, "auth_refresh_task", None)
+        if auth_task is not None:
+            if auth_task is not current:
+                auth_task.cancel()
             self.auth_refresh_task = None
 
     async def async_refresh_token_and_update_creds(self) -> None:
@@ -387,6 +404,8 @@ class TokenLifecycleManager:
         finally:
             async with self.refresh_lock:
                 self.refreshing_token = False
+            if self.auth_refresh_task is _get_current_task():
+                self.auth_refresh_task = None
 
     def refresh_token_and_update_creds(self) -> None:
         """Synchronous wrapper for async_refresh_token_and_update_creds."""

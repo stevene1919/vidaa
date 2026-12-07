@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -65,6 +66,7 @@ from .lifecycle import (
     prune_retired_entities,
     register_clock_sync_hooks,
     register_device_info_enrichment,
+    sync_hostname_repair_issue,
 )
 from .migration import (
     _async_check_and_manage_legacy_repair,
@@ -155,7 +157,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: VidaaConfigEntry) -> boo
     if isinstance(version, int) and (version < 2 or (version == 2 and minor_version < 3)):
         await async_migrate_entry(hass, entry)
 
-    data = entry.data
+    data: Mapping[str, Any] = entry.data
+    sync_hostname_repair_issue(hass, entry)
     mac = await async_ensure_entry_mac(hass, entry)
     sec_mac = entry.options.get(CONF_SECONDARY_MAC_ADDRESS) or data.get(CONF_SECONDARY_MAC_ADDRESS)
     auth_profile = entry.options.get(CONF_AUTH_PROFILE, data.get(CONF_AUTH_PROFILE, "auto"))

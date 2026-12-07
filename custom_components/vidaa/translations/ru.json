@@ -72,6 +72,7 @@
     },
     "error": {
       "cannot_connect": "Не удалось подключиться к телевизору.",
+      "invalid_ip": "Введите действительный IP-адрес (имена хостов DNS не поддерживаются).",
       "invalid_auth": "Неверный PIN-код. Пожалуйста, попробуйте снова.",
       "certs_not_found": "Файл сертификата или закрытого ключа не найден по указанному пути. Проверьте расположение и права доступа к файлам.",
       "unknown": "Произошла неизвестная ошибка.",
@@ -524,6 +525,10 @@
     "legacy_folder_detected": {
       "title": "Legacy integration folder detected",
       "description": "The integration has successfully upgraded to VIDAA Smart TV (`{new_domain}`). The old folder `custom_components/{legacy_domain}` is still present on your storage. Please remove `custom_components/{legacy_domain}` and restart Home Assistant to avoid potential component collisions."
+    },
+    "hostname_not_supported": {
+      "title": "Указано имя хоста вместо IP-адреса ({name})",
+      "description": "Запись VIDAA Smart TV `{name}` настроена с адресом `{ip_address}`, который не является IP-адресом. Имена хостов DNS не поддерживаются и могут нарушить определение MAC через ARP, Wake-on-LAN и сопоставление при автообнаружении. Нажмите **Перенастроить** в этой записи интеграции, чтобы указать IP-адрес телевизора."
     }
   },
   "device_automation": {

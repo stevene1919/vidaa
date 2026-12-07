@@ -8,7 +8,6 @@ from typing import TYPE_CHECKING
 
 from homeassistant.components import persistent_notification
 from homeassistant.components.button import ButtonEntity
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
@@ -60,7 +59,7 @@ class VidaaForceReconnectButton(VidaaBaseButton):
 
     _attr_translation_key = "force_reconnect"
 
-    def __init__(self, client: VidaaClient, entry: ConfigEntry) -> None:
+    def __init__(self, client: VidaaClient, entry: VidaaConfigEntry) -> None:
         super().__init__(client, entry)
         self._attr_unique_id = f"{self._entry_id}_force_reconnect"
 
@@ -122,7 +121,7 @@ class VidaaSyncClockButton(VidaaBaseButton):
 
     _attr_translation_key = "sync_clock"
 
-    def __init__(self, client: VidaaClient, entry: ConfigEntry) -> None:
+    def __init__(self, client: VidaaClient, entry: VidaaConfigEntry) -> None:
         super().__init__(client, entry)
         self._attr_unique_id = f"{self._entry_id}_sync_clock"
 
@@ -150,7 +149,7 @@ class VidaaProbeCapabilitiesButton(VidaaBaseButton):
     _attr_translation_key = "probe_capabilities"
     _attr_entity_registry_enabled_default = False
 
-    def __init__(self, client: VidaaClient, entry: ConfigEntry) -> None:
+    def __init__(self, client: VidaaClient, entry: VidaaConfigEntry) -> None:
         super().__init__(client, entry)
         self._attr_unique_id = f"{self._entry_id}_probe_capabilities"
 
@@ -183,14 +182,18 @@ class VidaaProbeCapabilitiesButton(VidaaBaseButton):
 
         pic_supported = bool(self._client.picture_settings)
         sound_supported = bool(self._client.sound_settings)
+        pic_count = len(self._client.picture_settings) if pic_supported else 0
+        sound_count = len(self._client.sound_settings) if sound_supported else 0
+        pic_status = f"Supported ({pic_count} items)" if pic_supported else "Unsupported (0 items)"
+        sound_status = f"Supported ({sound_count} items)" if sound_supported else "Unsupported (0 items)"
 
         _LOGGER.info(
             "[%s] Capability probe complete: Picture Menu: %s (%d items), Sound Menu: %s (%d items)",
             self._client.ip,
             "Supported" if pic_supported else "Unsupported",
-            len(self._client.picture_settings) if pic_supported else 0,
+            pic_count,
             "Supported" if sound_supported else "Unsupported",
-            len(self._client.sound_settings) if sound_supported else 0,
+            sound_count,
         )
 
         if pic_supported or sound_supported:
@@ -202,6 +205,22 @@ class VidaaProbeCapabilitiesButton(VidaaBaseButton):
                 or self._entry.options.get(CONF_ENABLE_SOUND_CONTROLS, False),
             }
             self.hass.config_entries.async_update_entry(self._entry, options=new_options)
+            summary = "Supported controls have been enabled automatically in the integration options."
+        else:
+            summary = "This TV did not report any picture or sound menu items over MQTT."
+
+        device_name = getattr(self._client, "name", None) or "VIDAA TV"
+        persistent_notification.async_create(
+            self.hass,
+            message=(
+                f"Capability probe finished for **{device_name}** (`{self._client.ip}`):\n\n"
+                f"- **Picture Menu:** {pic_status}\n"
+                f"- **Sound Menu:** {sound_status}\n\n"
+                f"{summary}"
+            ),
+            title=f"{device_name}: Capability Probe Complete",
+            notification_id=f"vidaa_probe_{self._entry_id}",
+        )
 
 
 class VidaaTriggerReauthButton(VidaaBaseButton):
@@ -209,7 +228,7 @@ class VidaaTriggerReauthButton(VidaaBaseButton):
 
     _attr_translation_key = "trigger_reauth"
 
-    def __init__(self, client: VidaaClient, entry: ConfigEntry) -> None:
+    def __init__(self, client: VidaaClient, entry: VidaaConfigEntry) -> None:
         super().__init__(client, entry)
         self._attr_unique_id = f"{self._entry_id}_trigger_reauth"
 

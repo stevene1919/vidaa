@@ -8,7 +8,6 @@ from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.remote import RemoteEntity, RemoteEntityFeature
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -54,7 +53,7 @@ class VidaaRemote(VidaaEntity, RemoteEntity):
     def __init__(
         self,
         client: VidaaClient,
-        entry: ConfigEntry,
+        entry: VidaaConfigEntry,
     ) -> None:
         super().__init__(client=client, entry=entry)
         self._attr_unique_id = f"{self._entry_id}_remote"
@@ -85,7 +84,7 @@ class VidaaRemote(VidaaEntity, RemoteEntity):
         self._client.unregister_auth_failed_callback(self._handle_update)
 
     @property
-    def unique_id(self) -> str:
+    def unique_id(self) -> str | None:
         """Return a unique ID."""
         return self._attr_unique_id
 
@@ -119,7 +118,7 @@ class VidaaRemote(VidaaEntity, RemoteEntity):
         if not self.is_on:
             return None
         current_app = getattr(self._client, "current_app", None)
-        if current_app:
+        if isinstance(current_app, str) and current_app:
             return current_app
         enable_cec = self._options.get(CONF_ENABLE_CEC_NAMES, DEFAULT_ENABLE_CEC_NAMES)
         raw_source = getattr(self._client, "current_source", None)
@@ -197,7 +196,8 @@ class VidaaRemote(VidaaEntity, RemoteEntity):
 
     async def async_send_command(self, command: Iterable[str], **kwargs: Any) -> None:
         """Send a list of commands to the TV."""
-        has_power_key = any(str(c).strip().lower() in POWER_KEYS for c in command)
+        commands = list(command)
+        has_power_key = any(str(c).strip().lower() in POWER_KEYS for c in commands)
         check_client_command_readiness(self._client, require_on=not has_power_key)
         try:
             default_delay = float(self._options.get(CONF_KEY_DELAY, DEFAULT_KEY_DELAY))
@@ -230,7 +230,7 @@ class VidaaRemote(VidaaEntity, RemoteEntity):
             hold_secs = 0.0
 
         for _ in range(num_repeats):
-            for single_cmd in command:
+            for single_cmd in commands:
                 if hold_secs and hold_secs > 0:
                     cmd_lower = single_cmd.strip().lower()
                     if cmd_lower in ("ok", "enter", "select", "key_ok"):

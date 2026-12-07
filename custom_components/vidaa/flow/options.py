@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Any
+from typing import Any, cast
 
 import voluptuous as vol
 from homeassistant import config_entries
@@ -58,7 +58,7 @@ class VidaaOptionsFlowHandler(OptionsSecurityMixin, config_entries.OptionsFlow):
     @property
     def config_entry(self) -> config_entries.ConfigEntry:
         """Return the config entry, supporting test injection or HA property."""
-        if getattr(self, "_test_config_entry", None) is not None:
+        if self._test_config_entry is not None:
             return self._test_config_entry
         return super().config_entry
 
@@ -122,17 +122,20 @@ class VidaaOptionsFlowHandler(OptionsSecurityMixin, config_entries.OptionsFlow):
 
         return self.async_show_form(
             step_id="power_network",
-            data_schema=vol.Schema(
-                {
-                    vol.Optional(
-                        CONF_ENABLE_WOL,
-                        default=options.get(CONF_ENABLE_WOL, DEFAULT_ENABLE_WOL),
-                    ): bool,
-                    vol.Optional(
-                        CONF_SECONDARY_MAC_ADDRESS,
-                        default=current_sec_mac or "",
-                    ): str,
-                }
+            data_schema=cast(
+                Any,
+                vol.Schema(
+                    {
+                        vol.Optional(
+                            CONF_ENABLE_WOL,
+                            default=options.get(CONF_ENABLE_WOL, DEFAULT_ENABLE_WOL),
+                        ): bool,
+                        vol.Optional(
+                            CONF_SECONDARY_MAC_ADDRESS,
+                            default=current_sec_mac or "",
+                        ): str,
+                    }
+                ),
             ),
             description_placeholders={"primary_mac": primary_mac or "Unknown"},
             errors=errors,
@@ -224,7 +227,7 @@ class VidaaOptionsFlowHandler(OptionsSecurityMixin, config_entries.OptionsFlow):
 
         return self.async_show_form(
             step_id="playback_sources",
-            data_schema=vol.Schema(schema_dict),
+            data_schema=cast(Any, vol.Schema(schema_dict)),
         )
 
     async def async_step_features_remote(
@@ -244,44 +247,47 @@ class VidaaOptionsFlowHandler(OptionsSecurityMixin, config_entries.OptionsFlow):
 
         return self.async_show_form(
             step_id="features_remote",
-            data_schema=vol.Schema(
-                {
-                    vol.Optional(
-                        CONF_ENABLE_PICTURE_CONTROLS,
-                        default=options.get(CONF_ENABLE_PICTURE_CONTROLS, DEFAULT_ENABLE_PICTURE_CONTROLS),
-                    ): bool,
-                    vol.Optional(
-                        CONF_ENABLE_SOUND_CONTROLS,
-                        default=options.get(CONF_ENABLE_SOUND_CONTROLS, DEFAULT_ENABLE_SOUND_CONTROLS),
-                    ): bool,
-                    vol.Optional(
-                        CONF_ENABLE_AUDIO_ONLY,
-                        default=options.get(CONF_ENABLE_AUDIO_ONLY, DEFAULT_ENABLE_AUDIO_ONLY),
-                    ): bool,
-                    vol.Optional(
-                        CONF_KEY_DELAY,
-                        default=options.get(CONF_KEY_DELAY, DEFAULT_KEY_DELAY),
-                    ): selector.NumberSelector(
-                        selector.NumberSelectorConfig(
-                            min=0.05,
-                            max=2.0,
-                            step=0.05,
-                            unit_of_measurement="s",
-                            mode=selector.NumberSelectorMode.SLIDER,
-                        )
-                    ),
-                    vol.Optional(
-                        CONF_KEY_REPEAT,
-                        default=int(options.get(CONF_KEY_REPEAT, DEFAULT_KEY_REPEAT)),
-                    ): selector.NumberSelector(
-                        selector.NumberSelectorConfig(
-                            min=1,
-                            max=10,
-                            step=1,
-                            mode=selector.NumberSelectorMode.BOX,
-                        )
-                    ),
-                }
+            data_schema=cast(
+                Any,
+                vol.Schema(
+                    {
+                        vol.Optional(
+                            CONF_ENABLE_PICTURE_CONTROLS,
+                            default=options.get(CONF_ENABLE_PICTURE_CONTROLS, DEFAULT_ENABLE_PICTURE_CONTROLS),
+                        ): bool,
+                        vol.Optional(
+                            CONF_ENABLE_SOUND_CONTROLS,
+                            default=options.get(CONF_ENABLE_SOUND_CONTROLS, DEFAULT_ENABLE_SOUND_CONTROLS),
+                        ): bool,
+                        vol.Optional(
+                            CONF_ENABLE_AUDIO_ONLY,
+                            default=options.get(CONF_ENABLE_AUDIO_ONLY, DEFAULT_ENABLE_AUDIO_ONLY),
+                        ): bool,
+                        vol.Optional(
+                            CONF_KEY_DELAY,
+                            default=options.get(CONF_KEY_DELAY, DEFAULT_KEY_DELAY),
+                        ): selector.NumberSelector(
+                            selector.NumberSelectorConfig(
+                                min=0.05,
+                                max=2.0,
+                                step=0.05,
+                                unit_of_measurement="s",
+                                mode=selector.NumberSelectorMode.SLIDER,
+                            )
+                        ),
+                        vol.Optional(
+                            CONF_KEY_REPEAT,
+                            default=int(options.get(CONF_KEY_REPEAT, DEFAULT_KEY_REPEAT)),
+                        ): selector.NumberSelector(
+                            selector.NumberSelectorConfig(
+                                min=1,
+                                max=10,
+                                step=1,
+                                mode=selector.NumberSelectorMode.BOX,
+                            )
+                        ),
+                    }
+                ),
             ),
         )
 

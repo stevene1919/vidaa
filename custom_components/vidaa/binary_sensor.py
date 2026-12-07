@@ -8,7 +8,6 @@ from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
     BinarySensorEntity,
 )
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
@@ -57,7 +56,7 @@ class VidaaMqttConnectedBinarySensor(VidaaEntity, BinarySensorEntity):
     def __init__(
         self,
         client: VidaaClient,
-        entry: ConfigEntry,
+        entry: VidaaConfigEntry,
     ) -> None:
         """Initialize the binary sensor."""
         super().__init__(client=client, entry=entry)
@@ -93,7 +92,7 @@ class VidaaInUseBinarySensor(VidaaEntity, BinarySensorEntity):
     def __init__(
         self,
         client: VidaaClient,
-        entry: ConfigEntry,
+        entry: VidaaConfigEntry,
     ) -> None:
         """Initialize the in-use binary sensor."""
         super().__init__(client=client, entry=entry)
@@ -144,7 +143,7 @@ class VidaaAuthProblemBinarySensor(VidaaEntity, BinarySensorEntity):
     def __init__(
         self,
         client: VidaaClient,
-        entry: ConfigEntry,
+        entry: VidaaConfigEntry,
     ) -> None:
         """Initialize the auth problem binary sensor."""
         super().__init__(client=client, entry=entry)

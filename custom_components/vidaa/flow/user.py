@@ -7,7 +7,7 @@ import contextlib
 import logging
 import ssl
 import sys
-from typing import TYPE_CHECKING, Any
+from typing import Any, cast
 
 import voluptuous as vol
 from homeassistant import config_entries
@@ -31,6 +31,7 @@ from ..const import (
     GENERIC_MANUFACTURERS,
 )
 from ..protocol import normalize_brand_code
+from ._types import _FlowAttrBase
 from .helpers import (
     async_disconnect_existing_client,
     async_discover_device_details,
@@ -39,12 +40,10 @@ from .helpers import (
     build_entry_options,
     build_options_schema,
     collect_client_auth_data,
+    normalize_ip_address,
     unwrap_section_data,
 )
 from .isolation import find_conflicting_entry
-
-if TYPE_CHECKING:
-    from ..config_flow import VidaaConfigFlow
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -54,14 +53,14 @@ def _get_client_class() -> type[VidaaClient]:
         "custom_components.hisense_vidaa.config_flow"
     )
     if cf and hasattr(cf, "VidaaClient"):
-        return cf.VidaaClient
+        return cast(type[VidaaClient], cf.VidaaClient)
     return VidaaClient
 
 
-class UserFlowMixin:
+class UserFlowMixin(_FlowAttrBase):
     """Mixin for user-initiated setup, authentication, and option steps."""
 
-    async def _async_discover_device_name(self: VidaaConfigFlow) -> None:
+    async def _async_discover_device_name(self) -> None:
         """Discovers friendly device name and model info from UPnP/DLNA."""
         details = await async_discover_device_details(self.hass, self.client, self.ip_address)
         self.discovered_title = details["title"]
@@ -70,10 +69,18 @@ class UserFlowMixin:
         if details.get("manufacturer"):
             self.manufacturer = details["manufacturer"]
         discovered_brand = details.get("brand")
+        is_auto_brand = getattr(self, "brand_profile", DEFAULT_BRAND_OPTION) == DEFAULT_BRAND_OPTION
         if discovered_brand:
-            if self.brand == DEFAULT_BRAND or discovered_brand != DEFAULT_BRAND:
+            if self.brand in (DEFAULT_BRAND, DEFAULT_BRAND_OPTION) or (
+                is_auto_brand and discovered_brand != DEFAULT_BRAND
+            ):
                 self.brand = discovered_brand
-        elif self.client and self.client.brand and self.client.brand != DEFAULT_BRAND:
+        elif (
+            self.client
+            and self.client.brand
+            and self.client.brand != DEFAULT_BRAND
+            and self.brand in (DEFAULT_BRAND, DEFAULT_BRAND_OPTION)
+        ):
             self.brand = self.client.brand
         if details.get("sw_version"):
             self.sw_version = details["sw_version"]
@@ -82,16 +89,16 @@ class UserFlowMixin:
         if details.get("mac_address") and not self.mac_address:
             self.mac_address = details["mac_address"]
 
-    async def _async_probe_device_capabilities(self: VidaaConfigFlow) -> None:
+    async def _async_probe_device_capabilities(self) -> None:
         """Probe TV capabilities (picture/sound menus) to set intelligent default options."""
         await async_probe_device_capabilities(self.hass, self.client, self.ip_address)
 
-    async def _async_disconnect_existing_client(self: VidaaConfigFlow) -> None:
+    async def _async_disconnect_existing_client(self) -> None:
         """Disconnect any running client for this IP/MAC to avoid MQTT session collision during pairing."""
         entry_id = self._reauth_entry.entry_id if self._reauth_entry else None
         await async_disconnect_existing_client(self.hass, self.ip_address, self.mac_address, entry_id=entry_id)
 
-    def _get_client_auth_data(self: VidaaConfigFlow) -> dict[str, Any]:
+    def _get_client_auth_data(self) -> dict[str, Any]:
         """Collect authentication credentials and device attributes dictionary."""
         return collect_client_auth_data(
             ip_address=self.ip_address,
@@ -110,7 +117,7 @@ class UserFlowMixin:
         )
 
     async def _async_init_client_and_auth(
-        self: VidaaConfigFlow,
+        self,
         is_reauth: bool = False,
         reauth_reason: str = "reauth_successful",
     ) -> config_entries.ConfigFlowResult:
@@ -139,9 +146,16 @@ class UserFlowMixin:
             and self.hass
         ):
             with contextlib.suppress(Exception):
-                from ..tv.fingerprint import query_upnp_descriptor
+                from ..protocol.upnp import VidaaUpnpClient
 
-                upnp_desc = await self.hass.async_add_executor_job(query_upnp_descriptor, self.ip_address, 1.5)
+                upnp = VidaaUpnpClient(
+                    self.ip_address,
+                    session=async_get_clientsession(self.hass),
+                )
+                try:
+                    upnp_desc = await upnp.async_get_device_fingerprint(timeout=1.5)
+                finally:
+                    await upnp.close()
                 detected = upnp_desc.get("brand") or upnp_desc.get("manufacturer")
                 if detected:
                     detected_brand = normalize_brand_code(detected)
@@ -160,8 +174,8 @@ class UserFlowMixin:
             await self._async_resolve_ssl_certs()
         session = async_get_clientsession(self.hass) if self.hass else None
         client_cls = _get_client_class()
-        self.client = client_cls(
-            self.ip_address,
+        client = client_cls(
+            self.ip_address or "",
             self.mac_address,
             auth_profile=self.auth_profile,
             certfile=self.certfile if self.use_ssl else None,
@@ -170,10 +184,11 @@ class UserFlowMixin:
             brand=effective_brand,
             session=session,
         )
-        self.client._loop = self.hass.loop
+        client._loop = self.hass.loop
+        self.client = client
 
         if self.auth_profile == "auto":
-            probe = await self.client.async_probe_auth_methods(1.5)
+            probe = await client.async_probe_auth_methods(1.5)
             if (
                 probe.get("legacy_static", {}).get("supported")
                 and not probe.get("modern_dynamic", {}).get("supported")
@@ -181,11 +196,11 @@ class UserFlowMixin:
                 and not probe.get("standard_dynamic", {}).get("supported")
             ):
                 self.auth_profile = "legacy"
-                self.client.auth_profile = "legacy"
+                client.auth_profile = "legacy"
 
-        await self.client.async_start_auth()
-        if self.client.brand and self.client.brand != effective_brand:
-            effective_brand = self.client.brand
+        await client.async_start_auth()
+        if client.brand and client.brand != effective_brand:
+            effective_brand = client.brand
             if effective_brand in BRAND_MAP:
                 self.manufacturer = BRAND_MAP[effective_brand]
         self.brand = effective_brand
@@ -195,51 +210,56 @@ class UserFlowMixin:
 
         return await self.async_step_auth()
 
-    async def async_step_user(
-        self: VidaaConfigFlow, user_input: dict[str, Any] | None = None
-    ) -> config_entries.ConfigFlowResult:
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> config_entries.ConfigFlowResult:
         """Handle manual user IP configuration step."""
         errors: dict[str, str] = {}
         if user_input is not None:
             data = unwrap_section_data(user_input)
-            self.ip_address = data[CONF_IP_ADDRESS]
-            self.auth_profile = data.get(CONF_AUTH_PROFILE, DEFAULT_AUTH_PROFILE)
-            if CONF_BRAND in data:
-                self.brand = data[CONF_BRAND]
-                if self.brand in BRAND_MAP:
-                    self.manufacturer = BRAND_MAP[self.brand]
-            self.mac_address = await async_resolve_mac(self.hass, self.ip_address)
-
-            if self.auth_profile in ("legacy", "static"):
-                # Legacy static profiles support TLS without client certificates
-                has_certs = await self._async_resolve_ssl_certs()
-                if not has_certs:
-                    self.certfile = None
-                    self.keyfile = None
-                try:
-                    return await self._async_init_client_and_auth()
-                except AbortFlow:
-                    raise
-                except Exception as e:
-                    _LOGGER.warning("[%s] Failed to connect or initiate auth with TV: %s", self.ip_address, e)
-                    errors["base"] = "cannot_connect"
+            normalized_ip = normalize_ip_address(data.get(CONF_IP_ADDRESS))
+            if not normalized_ip:
+                errors[CONF_IP_ADDRESS] = "invalid_ip"
             else:
-                if await self._async_resolve_ssl_certs():
+                self.ip_address = normalized_ip
+                self.auth_profile = data.get(CONF_AUTH_PROFILE, DEFAULT_AUTH_PROFILE)
+                if CONF_BRAND in data:
+                    self.brand_profile = data[CONF_BRAND]
+                    self.brand = data[CONF_BRAND]
+                    if self.brand in BRAND_MAP:
+                        self.manufacturer = BRAND_MAP[self.brand]
+                self.mac_address = await async_resolve_mac(self.hass, self.ip_address)
+
+                if self.auth_profile in ("legacy", "static"):
+                    # Legacy static profiles support TLS without client certificates
+                    has_certs = await self._async_resolve_ssl_certs()
+                    if not has_certs:
+                        self.certfile = None
+                        self.keyfile = None
                     try:
                         return await self._async_init_client_and_auth()
                     except AbortFlow:
                         raise
-                    except ssl.SSLError as e:
-                        _LOGGER.warning("[%s] SSL handshake failed with existing certificates: %s", self.ip_address, e)
-                        self.certfile = None
-                        self.keyfile = None
-                        self._upload_error = "invalid_ssl_cert"
-                        return await self.async_step_upload()
                     except Exception as e:
                         _LOGGER.warning("[%s] Failed to connect or initiate auth with TV: %s", self.ip_address, e)
                         errors["base"] = "cannot_connect"
                 else:
-                    return await self.async_step_upload()
+                    if await self._async_resolve_ssl_certs():
+                        try:
+                            return await self._async_init_client_and_auth()
+                        except AbortFlow:
+                            raise
+                        except ssl.SSLError as e:
+                            _LOGGER.warning(
+                                "[%s] SSL handshake failed with existing certificates: %s", self.ip_address, e
+                            )
+                            self.certfile = None
+                            self.keyfile = None
+                            self._upload_error = "invalid_ssl_cert"
+                            return await self.async_step_upload()
+                        except Exception as e:
+                            _LOGGER.warning("[%s] Failed to connect or initiate auth with TV: %s", self.ip_address, e)
+                            errors["base"] = "cannot_connect"
+                    else:
+                        return await self.async_step_upload()
 
         try:
             from homeassistant.data_entry_flow import section
@@ -248,11 +268,16 @@ class UserFlowMixin:
                 {
                     vol.Required(CONF_IP_ADDRESS): str,
                     vol.Optional("advanced_options"): section(
-                        vol.Schema(
-                            {
-                                vol.Optional(CONF_BRAND, default=DEFAULT_BRAND_OPTION): BRAND_SELECTOR,
-                                vol.Optional(CONF_AUTH_PROFILE, default=DEFAULT_AUTH_PROFILE): AUTH_PROFILE_SELECTOR,
-                            }
+                        cast(
+                            Any,
+                            vol.Schema(
+                                {
+                                    vol.Optional(CONF_BRAND, default=DEFAULT_BRAND_OPTION): BRAND_SELECTOR,
+                                    vol.Optional(
+                                        CONF_AUTH_PROFILE, default=DEFAULT_AUTH_PROFILE
+                                    ): AUTH_PROFILE_SELECTOR,
+                                }
+                            ),
                         ),
                         {"collapsed": True},
                     ),
@@ -269,13 +294,11 @@ class UserFlowMixin:
 
         return self.async_show_form(
             step_id="user",
-            data_schema=schema,
+            data_schema=cast(Any, schema),
             errors=errors,
         )
 
-    async def async_step_options(
-        self: VidaaConfigFlow, user_input: dict[str, Any] | None = None
-    ) -> config_entries.ConfigFlowResult:
+    async def async_step_options(self, user_input: dict[str, Any] | None = None) -> config_entries.ConfigFlowResult:
         """Allow configuring initial options during setup."""
         picture_supported = (
             bool(getattr(self.client, "picture_settings", None)) if self.client else DEFAULT_ENABLE_PICTURE_CONTROLS
@@ -299,11 +322,11 @@ class UserFlowMixin:
 
         return self.async_show_form(
             step_id="options",
-            data_schema=build_options_schema(picture_supported, sound_supported),
+            data_schema=cast(Any, build_options_schema(picture_supported, sound_supported)),
         )
 
     @callback
-    def async_remove(self: VidaaConfigFlow) -> None:
+    def async_remove(self) -> None:
         """Clean up running flow client when config flow is aborted or closed."""
         if self.client:
             client = self.client

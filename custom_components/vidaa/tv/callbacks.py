@@ -7,6 +7,7 @@ from collections import defaultdict
 from collections.abc import Callable
 from typing import Any
 
+from ..protocol._types import _ClientAttrBase
 from .media import parse_applist_data, parse_sourcelist_data
 from .state import (
     apply_device_info_update,
@@ -21,22 +22,22 @@ _LOGGER = logging.getLogger(__name__)
 __all__ = ["CallbackRegistryMixin"]
 
 
-class CallbackRegistryMixin:
+class CallbackRegistryMixin(_ClientAttrBase):
     """Mixin managing event subscription callbacks and dispatching for VidaaClient."""
 
-    _callbacks: dict[str, list[Callable]]
+    _callbacks: dict[str, list[Callable[..., Any]]]
 
     def _init_callbacks(self) -> None:
         """Initializes callback storage dictionary."""
         self._callbacks = defaultdict(list)
 
-    def _register_callback(self, event: str, callback: Callable) -> None:
+    def _register_callback(self, event: str, callback: Callable[..., Any]) -> None:
         if not hasattr(self, "_callbacks"):
             self._init_callbacks()
         if callback not in self._callbacks[event]:
             self._callbacks[event].append(callback)
 
-    def _unregister_callback(self, event: str, callback: Callable) -> None:
+    def _unregister_callback(self, event: str, callback: Callable[..., Any]) -> None:
         if hasattr(self, "_callbacks") and callback in self._callbacks[event]:
             self._callbacks[event].remove(callback)
 
@@ -49,88 +50,88 @@ class CallbackRegistryMixin:
             except Exception as error:
                 _LOGGER.error("Error in callback for %s: %s", event, error)
 
-    def register_state_callback(self, callback: Callable) -> None:
+    def register_state_callback(self, callback: Callable[..., Any]) -> None:
         self._register_callback("state", callback)
 
-    def unregister_state_callback(self, callback: Callable) -> None:
+    def unregister_state_callback(self, callback: Callable[..., Any]) -> None:
         self._unregister_callback("state", callback)
 
-    def register_volume_callback(self, callback: Callable) -> None:
+    def register_volume_callback(self, callback: Callable[..., Any]) -> None:
         self._register_callback("volume", callback)
 
-    def unregister_volume_callback(self, callback: Callable) -> None:
+    def unregister_volume_callback(self, callback: Callable[..., Any]) -> None:
         self._unregister_callback("volume", callback)
 
-    def register_sourcelist_callback(self, callback: Callable) -> None:
+    def register_sourcelist_callback(self, callback: Callable[..., Any]) -> None:
         self._register_callback("sourcelist", callback)
 
-    def unregister_sourcelist_callback(self, callback: Callable) -> None:
+    def unregister_sourcelist_callback(self, callback: Callable[..., Any]) -> None:
         self._unregister_callback("sourcelist", callback)
 
-    def register_applist_callback(self, callback: Callable) -> None:
+    def register_applist_callback(self, callback: Callable[..., Any]) -> None:
         self._register_callback("applist", callback)
 
-    def unregister_applist_callback(self, callback: Callable) -> None:
+    def unregister_applist_callback(self, callback: Callable[..., Any]) -> None:
         self._unregister_callback("applist", callback)
 
-    def register_connected_callback(self, callback: Callable) -> None:
+    def register_connected_callback(self, callback: Callable[..., Any]) -> None:
         self._register_callback("connected", callback)
 
-    def unregister_connected_callback(self, callback: Callable) -> None:
+    def unregister_connected_callback(self, callback: Callable[..., Any]) -> None:
         self._unregister_callback("connected", callback)
 
-    def register_disconnected_callback(self, callback: Callable) -> None:
+    def register_disconnected_callback(self, callback: Callable[..., Any]) -> None:
         self._register_callback("disconnected", callback)
 
-    def unregister_disconnected_callback(self, callback: Callable) -> None:
+    def unregister_disconnected_callback(self, callback: Callable[..., Any]) -> None:
         self._unregister_callback("disconnected", callback)
 
-    def register_token_refreshed_callback(self, callback: Callable) -> None:
+    def register_token_refreshed_callback(self, callback: Callable[..., Any]) -> None:
         self._register_callback("token_refreshed", callback)
 
-    def unregister_token_refreshed_callback(self, callback: Callable) -> None:
+    def unregister_token_refreshed_callback(self, callback: Callable[..., Any]) -> None:
         self._unregister_callback("token_refreshed", callback)
 
-    def register_auth_failed_callback(self, callback: Callable) -> None:
+    def register_auth_failed_callback(self, callback: Callable[..., Any]) -> None:
         self._register_callback("auth_failed", callback)
 
-    def unregister_auth_failed_callback(self, callback: Callable) -> None:
+    def unregister_auth_failed_callback(self, callback: Callable[..., Any]) -> None:
         self._unregister_callback("auth_failed", callback)
 
-    def register_picture_callback(self, callback: Callable) -> None:
+    def register_picture_callback(self, callback: Callable[..., Any]) -> None:
         self._register_callback("picture", callback)
 
-    def unregister_picture_callback(self, callback: Callable) -> None:
+    def unregister_picture_callback(self, callback: Callable[..., Any]) -> None:
         self._unregister_callback("picture", callback)
 
-    def register_sound_callback(self, callback: Callable) -> None:
+    def register_sound_callback(self, callback: Callable[..., Any]) -> None:
         self._register_callback("sound", callback)
 
-    def unregister_sound_callback(self, callback: Callable) -> None:
+    def unregister_sound_callback(self, callback: Callable[..., Any]) -> None:
         self._unregister_callback("sound", callback)
 
-    def register_hotel_mode_callback(self, callback: Callable) -> None:
+    def register_hotel_mode_callback(self, callback: Callable[..., Any]) -> None:
         self._register_callback("hotel_mode", callback)
 
-    def unregister_hotel_mode_callback(self, callback: Callable) -> None:
+    def unregister_hotel_mode_callback(self, callback: Callable[..., Any]) -> None:
         self._unregister_callback("hotel_mode", callback)
 
-    def register_raw_message_callback(self, callback: Callable) -> None:
+    def register_raw_message_callback(self, callback: Callable[..., Any]) -> None:
         self._register_callback("raw_message", callback)
 
-    def unregister_raw_message_callback(self, callback: Callable) -> None:
+    def unregister_raw_message_callback(self, callback: Callable[..., Any]) -> None:
         self._unregister_callback("raw_message", callback)
 
-    def register_device_info_callback(self, callback: Callable) -> None:
+    def register_device_info_callback(self, callback: Callable[..., Any]) -> None:
         self._register_callback("device_info", callback)
 
-    def unregister_device_info_callback(self, callback: Callable) -> None:
+    def unregister_device_info_callback(self, callback: Callable[..., Any]) -> None:
         self._unregister_callback("device_info", callback)
 
-    def register_clock_drift_callback(self, callback: Callable) -> None:
+    def register_clock_drift_callback(self, callback: Callable[..., Any]) -> None:
         self._register_callback("clock_drift", callback)
 
-    def unregister_clock_drift_callback(self, callback: Callable) -> None:
+    def unregister_clock_drift_callback(self, callback: Callable[..., Any]) -> None:
         self._unregister_callback("clock_drift", callback)
 
     def _dispatch_clock_drift_update(self, offset: int) -> None:

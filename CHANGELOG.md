@@ -39,7 +39,7 @@ You MUST adhere strictly to the following semantic structure for any new release
 ---
 
 ### 💬 Feedback & Bug Reports
-Please report any issues or feedback on [GitHub Issues](https://github.com/stevene1919/vidaa/issues) or Discussions!
+Please report any issues or feedback on [GitHub Issues](https://github.com/stevene1919/vidaa/issues)!
 -->
 
 ## [Unreleased]
@@ -90,7 +90,7 @@ This upcoming **v3.7.0** release introduces an optional bidirectional Home Assis
 ---
 
 ### 💬 Feedback & Bug Reports
-Please report any issues or feedback on [GitHub Issues](https://github.com/stevene1919/vidaa/issues) or Discussions!
+Please report any issues or feedback on [GitHub Issues](https://github.com/stevene1919/vidaa/issues)!
 
 ---
 
@@ -145,7 +145,7 @@ Welcome to **v3.6.2**! 🎉 This release polishes day-to-day playback reliabilit
 ---
 
 ### 💬 Feedback & Bug Reports
-Please report any issues or feedback on [GitHub Issues](https://github.com/stevene1919/vidaa/issues) or Discussions!
+Please report any issues or feedback on [GitHub Issues](https://github.com/stevene1919/vidaa/issues)!
 
 ---
 
@@ -223,7 +223,7 @@ Welcome to **v3.6.1**! 🎉 This release makes setting up and living with your V
 ---
 
 ### 💬 Feedback & Bug Reports
-Please report any issues or feedback on [GitHub Issues](https://github.com/stevene1919/vidaa/issues) or Discussions!
+Please report any issues or feedback on [GitHub Issues](https://github.com/stevene1919/vidaa/issues)!
 
 ---
 
@@ -318,7 +318,7 @@ Please give this beta a test run via HACS (toggle **"Show beta versions"** on th
 ---
 
 ### 💬 Feedback & Bug Reports
-Please report any issues or feedback on [GitHub Issues](https://github.com/stevene1919/vidaa/issues) or Discussions!
+Please report any issues or feedback on [GitHub Issues](https://github.com/stevene1919/vidaa/issues)!
 
 ---
 
@@ -423,7 +423,7 @@ You no longer need to dig through options to enable the remote entity. Starting 
 ---
 
 ### 💬 Feedback & Bug Reports
-Please report any issues or feedback on [GitHub Issues](https://github.com/stevene1919/vidaa/issues) or Discussions!
+Please report any issues or feedback on [GitHub Issues](https://github.com/stevene1919/vidaa/issues)!
 
 ## [3.5.1] - 2026-11-14
 

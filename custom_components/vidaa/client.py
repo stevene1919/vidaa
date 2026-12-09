@@ -158,6 +158,7 @@ class VidaaClient(
         self._last_clock_sync_ok: bool = False
         self._logged_connect_failure: bool = False
         self._logged_unavailable: bool = False
+        self._refresh_session_paused: bool = False
         self._wake_event = asyncio.Event()
         self._reconnect_event = asyncio.Event()
         self._init_callbacks()

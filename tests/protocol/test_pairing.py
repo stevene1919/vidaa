@@ -517,3 +517,26 @@ async def test_dynamic_pin_submit_clears_token_future_on_pin_rejection():
         await async_submit_pin_code(client, "9999")
 
     assert client._token_future is None
+
+
+@pytest.mark.anyio
+async def test_execute_pairing_attempt_clears_futures_on_timeout(monkeypatch):
+    """_async_execute_pairing_attempt clears _auth_future and _connect_ack_future on timeout."""
+    from custom_components.vidaa.protocol.pairing import _async_execute_pairing_attempt
+
+    client = VidaaClient(ip="192.168.1.100", mac="e8:51:77:aa:bb:cc", auth_profile="modern")
+    client.async_disconnect = AsyncMock()
+    client.upnp.async_get_tv_timestamp = AsyncMock(return_value=1700000000)
+    client.async_open_pairing_session = AsyncMock()
+    client.async_subscribe = AsyncMock(return_value=True)
+    client.async_publish = AsyncMock(return_value=True)
+
+    monkeypatch.setattr("custom_components.vidaa.protocol.pairing.asyncio.sleep", AsyncMock())
+    monkeypatch.setattr(
+        "custom_components.vidaa.protocol.pairing.asyncio.wait_for", AsyncMock(side_effect=TimeoutError)
+    )
+    with pytest.raises(Exception, match="timed out"):
+        await _async_execute_pairing_attempt(client, profile="modern")
+
+    assert client._auth_future is None
+    assert client._connect_ack_future is None

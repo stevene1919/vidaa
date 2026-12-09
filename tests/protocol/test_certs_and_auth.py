@@ -456,3 +456,38 @@ def test_extract_and_install_certs_atomic_key_permissions(tmp_path) -> None:
     assert Path(out_key).exists()
     assert stat.S_IMODE(Path(out_key).stat().st_mode) == 0o600
     assert not list(dest.glob("*.tmp"))
+
+
+@pytest.mark.anyio
+async def test_verify_ssl_fail_closed_and_empty_token_refresh(tmp_path):
+    """verify_ssl=True fails closed on missing CA and refresh ignores empty accesstoken / SSL errors."""
+    with pytest.raises(FileNotFoundError, match="CA Certificate"):
+        build_mqtt_ssl_context(verify_ssl=True, ca_cert=None)
+    with pytest.raises(FileNotFoundError, match="CA Certificate"):
+        build_mqtt_ssl_context(verify_ssl=True, ca_cert=str(tmp_path / "missing_ca.crt"))
+
+    async def _empty_token_msgs():
+        yield SimpleNamespace(topic="t/1", payload=b'{"accesstoken": ""}')
+
+    empty_client = MagicMock()
+    empty_client.messages = _empty_token_msgs()
+    empty_client.subscribe = AsyncMock()
+    empty_client.publish = AsyncMock()
+    empty_cm = MagicMock()
+    empty_cm.__aenter__ = AsyncMock(return_value=empty_client)
+    empty_cm.__aexit__ = AsyncMock(return_value=False)
+    with patch("aiomqtt.Client", return_value=empty_cm):
+        assert await async_perform_token_refresh("192.168.1.100", "cid", "u", "ref", use_ssl=False) is None
+
+    assert (
+        await async_perform_token_refresh(
+            "192.168.1.100",
+            "cid",
+            "u",
+            "ref",
+            certfile=str(tmp_path / "missing.crt"),
+            keyfile=str(tmp_path / "missing.key"),
+            use_ssl=True,
+        )
+        is None
+    )

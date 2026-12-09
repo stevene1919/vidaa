@@ -243,9 +243,12 @@ class VidaaUpnpClient(UpnpControlsMixin):
         action: str,
         args: str = "",
     ) -> tuple[int, str]:
-        """Dispatches a SOAP action to the active or default UPnP port."""
-        port = self._active_port or self.port
-        url = f"http://{self.host}:{port}{control_path}"
+        """Dispatches a SOAP action across candidate UPnP ports."""
+        ports = (
+            self._candidate_ports()
+            if self._active_port is not None or self.port == DEFAULT_UPNP_PORT
+            else [self.port, *(p for p in CANDIDATE_UPNP_PORTS if p != self.port)]
+        )
         headers = {
             "Content-Type": 'text/xml; charset="utf-8"',
             "SOAPAction": f'"{service}#{action}"',
@@ -253,18 +256,23 @@ class VidaaUpnpClient(UpnpControlsMixin):
         }
         data = SOAP_ENVELOPE.format(action=action, service=service, args=args).encode("utf-8")
         session = await self._get_session()
-        try:
-            async with session.post(
-                url, headers=headers, data=data, timeout=aiohttp.ClientTimeout(total=self._timeout)
-            ) as resp:
-                text = await resp.text()
-                return resp.status, text
-        except (TimeoutError, aiohttp.ClientError) as err:
-            _LOGGER.debug("UPnP SOAP error on %s (%s): %s", url, action, err)
-            return 0, str(err)
-        except Exception as err:
-            _LOGGER.warning("Unexpected UPnP error on %s (%s): %s", url, action, err)
-            return 0, str(err)
+        last_err = ""
+        for port in ports:
+            url = f"http://{self.host}:{port}{control_path}"
+            try:
+                async with session.post(
+                    url, headers=headers, data=data, timeout=aiohttp.ClientTimeout(total=self._timeout)
+                ) as resp:
+                    text = await resp.text()
+                    self._active_port = port
+                    return resp.status, text
+            except (TimeoutError, aiohttp.ClientError) as err:
+                _LOGGER.debug("UPnP SOAP error on %s (%s): %s", url, action, err)
+                last_err = str(err)
+            except Exception as err:
+                _LOGGER.warning("Unexpected UPnP error on %s (%s): %s", url, action, err)
+                return 0, str(err)
+        return 0, last_err
 
 
 # Backwards-compatible alias during migration

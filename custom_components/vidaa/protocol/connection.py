@@ -101,6 +101,7 @@ class ConnectionManagerMixin(ConnectionOperationsMixin, ConnectionLifecycleMixin
         try:
             while True:
                 adapter: MqttSessionAdapter | None = None
+                was_cancelled = False
                 try:
                     async with Client(
                         hostname=self.ip,
@@ -123,6 +124,7 @@ class ConnectionManagerMixin(ConnectionOperationsMixin, ConnectionLifecycleMixin
                         async for message in session.messages:
                             self._handle_message(str(message.topic), decode_mqtt_payload(message.payload))
                 except asyncio.CancelledError:
+                    was_cancelled = True
                     raise
                 except MqttConnectError as err:
                     rc = extract_connect_rc(err)
@@ -153,7 +155,10 @@ class ConnectionManagerMixin(ConnectionOperationsMixin, ConnectionLifecycleMixin
                         adapter.close()
                         if self.mqtt_client is adapter:
                             self.mqtt_client = None
-                    self._handle_disconnected()
+                    if was_cancelled:
+                        self._handle_disconnected(debounce=False, notify=False)
+                    else:
+                        self._handle_disconnected()
                 if not reconnect:
                     return
                 try:
@@ -182,6 +187,10 @@ class ConnectionManagerMixin(ConnectionOperationsMixin, ConnectionLifecycleMixin
             task.cancel()
             with contextlib.suppress(asyncio.CancelledError, Exception):
                 await task
+        debounce_handle = getattr(self, "_disconnect_debounce_handle", None)
+        if debounce_handle is not None:
+            debounce_handle.cancel()
+            self._disconnect_debounce_handle = None
         if self.mqtt_client is not None:
             with contextlib.suppress(Exception):
                 self.mqtt_client.close()

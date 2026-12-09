@@ -274,6 +274,17 @@ async def test_upnp_and_discovery_coverage() -> None:
     st2, msg2 = await upnp.async_send_soap("/p", "s", "a")
     assert st2 == 0 and "unexpected" in msg2
 
+    # SOAP fallback from 38400 to 18400 caches _active_port
+    ok_resp = MagicMock(status=200)
+    ok_resp.text = AsyncMock(return_value="<ok/>")
+    ok_cm = MagicMock()
+    ok_cm.__aenter__ = AsyncMock(return_value=ok_resp)
+    ok_cm.__aexit__ = AsyncMock(return_value=False)
+    session.post.side_effect = [aiohttp.ClientError("38400 closed"), ok_cm]
+    st3, msg3 = await upnp.async_send_soap("/p", "s", "a")
+    assert st3 == 200 and msg3 == "<ok/>"
+    assert upnp._active_port == 18400
+
     # Discovery
     assert normalize_brand_code("my-toshiba-tv") == "tos"
     assert normalize_brand_code("superhisensetv") == "his"

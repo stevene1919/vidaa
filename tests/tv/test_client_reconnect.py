@@ -746,4 +746,51 @@ async def test_auth_rejection_refresh_failure_schedules_retry_without_self_cance
     assert not client._token_manager.rejected_retry_task.done()
     assert client._token_manager.refreshing_token is False
     assert client._token_manager.auth_refresh_task is None
+
+    # Concurrent rejection while already refreshing must not cancel active auth_refresh_task or schedule retry
+    active_refresh = asyncio.create_task(asyncio.sleep(10))
+    client._token_manager.auth_refresh_task = active_refresh
+    client._token_manager.refreshing_token = True
+    client._token_manager.cancel_rejected_retry(include_auth_task=False)
+    assert not active_refresh.cancelled()
+    client._token_manager.schedule_rejected_retry(5.0)
+    assert not active_refresh.cancelled()
+    with patch.object(client, "async_sync_clock", AsyncMock(return_value=0)):
+        await client._token_manager.async_handle_auth_rejection(5)
+    assert not active_refresh.cancelled()
+    active_refresh.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await active_refresh
+    client._token_manager.refreshing_token = False
+    client._token_manager.auth_refresh_task = None
     await client.async_disconnect()
+
+
+@pytest.mark.anyio
+async def test_concurrent_turn_on_in_connected_standby_sends_single_key_power():
+    """Overlapping async_turn_on calls in connected standby only send KEY_POWER once."""
+    client = VidaaClient(ip="192.168.1.100", mac="e8:51:77:aa:bb:cc")
+    client.connected = True
+    client.is_on = False
+    client.send_wake_on_lan = MagicMock(return_value=True)
+
+    send_started = asyncio.Event()
+    release_send = asyncio.Event()
+    calls: list[str] = []
+
+    async def _slow_send_key(key: str) -> bool:
+        calls.append(key)
+        send_started.set()
+        await release_send.wait()
+        return True
+
+    client.async_send_key = AsyncMock(side_effect=_slow_send_key)
+    t1 = asyncio.create_task(client.async_turn_on(settle_delay=0.05))
+    await send_started.wait()
+    # Second call overlaps while first async_send_key is in-flight and client.is_on is still False
+    t2 = asyncio.create_task(client.async_turn_on(settle_delay=0.05))
+    await asyncio.sleep(0.02)
+    release_send.set()
+    r1, r2 = await asyncio.gather(t1, t2)
+    assert r1 is True and r2 is True
+    assert calls == ["KEY_POWER"]

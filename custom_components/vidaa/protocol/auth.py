@@ -65,17 +65,6 @@ async def async_perform_token_refresh(
         return None
 
     paths: TopicPaths = build_topic_paths(client_id)
-    loop = asyncio.get_running_loop()
-    ssl_ctx = await loop.run_in_executor(
-        None,
-        _get_ssl_ctx_builder(),
-        certfile,
-        keyfile,
-        ca_cert,
-        verify_ssl,
-        use_ssl,
-    )
-
     connect_rc: int | None = None
     try:
         from aiomqtt import Client, ProtocolVersion
@@ -85,6 +74,16 @@ async def async_perform_token_refresh(
         return None
 
     try:
+        loop = asyncio.get_running_loop()
+        ssl_ctx = await loop.run_in_executor(
+            None,
+            _get_ssl_ctx_builder(),
+            certfile,
+            keyfile,
+            ca_cert,
+            verify_ssl,
+            use_ssl,
+        )
         async with asyncio.timeout(timeout):
             async with Client(
                 hostname=ip,
@@ -118,7 +117,7 @@ async def async_perform_token_refresh(
                     )
                     try:
                         data = json.loads(payload_str)
-                        if isinstance(data, dict) and "accesstoken" in data:
+                        if isinstance(data, dict) and data.get("accesstoken"):
                             if out_status is not None:
                                 out_status["connect_rc"] = 0
                             return data

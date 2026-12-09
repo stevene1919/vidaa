@@ -44,6 +44,54 @@ Please report any issues or feedback on [GitHub Issues](https://github.com/steve
 
 ## [Unreleased]
 
+### ☕ Support the Project
+
+If this integration makes controlling your smart home entertainment a breeze, consider supporting continued open-source development and reverse-engineering:
+
+[![Support on Ko-fi](https://img.shields.io/badge/Support%20on-Ko--fi-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/stevene_)
+
+---
+
+This upcoming **v3.7.0** release introduces an optional bidirectional Home Assistant MQTT Bridge, streamlines initial TV setup with safe defaults, completes translations across all 12 supported languages, and hardens token refresh, TLS compatibility, Wake-on-LAN, and standby power control.
+
+---
+
+### 🌟 What's New & Highlights
+
+- **Optional Bidirectional Home Assistant MQTT Bridge**:
+  - Expose normalized TV availability, state JSON, and device capabilities directly through Home Assistant's built-in MQTT integration — no TV certificates or pairing required for external tools like Node-RED, scripts, or secondary dashboards.
+  - Opt in to remote control topics (`<prefix>/set` and `<prefix>/set/<action>`) for power, volume, mute, media transport, audio-only mode, sources, apps, keys, channels, text input, and picture/sound settings, plus optional per-attribute retained topics and a read-only `<prefix>/get` refresh/poll trigger.
+  - Automatically starts if Home Assistant's MQTT integration finishes loading after VIDAA, re-syncs state on broker reconnect, and ignores retained command messages for safety.
+- **Streamlined Onboarding**:
+  - Removed the extra post-pairing options step during initial setup and applied safe defaults automatically, getting new TVs into Home Assistant faster while keeping all advanced options available under **Configure**.
+- **Complete 12-Locale Translations & Documentation**:
+  - Completed and verified translations across all 12 supported languages and localized READMEs (`de`, `es`, `fr`, `it`, `pl`, `pt`, `pt-BR`, `ru`, `sr`, `sr-Latn`, `uk`, `zh-Hans`).
+- **Connection, Power & Compatibility Hardening**:
+  - **Token Refresh & Session Recovery**: Prevented token refresh failures or concurrent reconnects from dropping the TV connection or overwriting valid credentials, and eliminated a spurious 2-second disconnect flap during integration reloads.
+  - **Legacy Certificate & UPnP Support**: Restored compatibility for older RSA/SHA-1 client certificates under OpenSSL 3.x, added UPnP port fallback (`38400` / `18400`) for both XML queries and SOAP actions, and ensured `verify_ssl=True` fails closed if the CA file is missing.
+  - **Power & Wake-on-LAN Reliability**: Prevented overlapping turn-on calls in standby from sending duplicate power toggles, isolated per-target Wake-on-LAN errors, improved reauth brand/turn-off state handling, and consistently applied source filtering in the Media Browser.
+
+---
+
+<details>
+<summary>🛠️ <b>Full Technical Details & Refactoring</b> (Click to expand)</summary>
+
+- **MQTT Bridge (`custom_components/vidaa/mqtt/`)**:
+  - Added `VidaaMqttBridge`, `MqttPublishMixin`, schema/topic validators (`is_mqtt_loaded`, `is_mqtt_available`, `validate_topic_prefix`), and command handlers with `fallback` from `audio_output_mode` to `volume_type`, serialized availability publishing (`_availability_lock`), `_generation`/`_starting` lifecycle guards, `@callback` event listeners, and bounded `channel` (10 digits) / `key_sequence` (50 keys) limits.
+- **Protocol & TV Engine (`protocol/`, `tv/`)**:
+  - Wrapped `async_refresh_tokens()` in `try/finally` with `_refresh_session_paused` coordination, truthy `accesstoken` checks, and `or` fallbacks; prevented `async_handle_auth_rejection()` / `schedule_rejected_retry()` from cancelling an active `auth_refresh_task`.
+  - Suppressed disconnect debounce timers on intentional `_mqtt_session_loop` cancellation and cancelled/awaited `_clock_sync_task` in `async_disconnect()` before closing `upnp`.
+  - Added `DEFAULT:@SECLEVEL=1` cipher configuration in `build_mqtt_ssl_context()`, fail-closed `verify_ssl=True` CA file validation, `try/finally` cleanup of pairing futures, `async_send_soap()` candidate-port fallback, and post-settle cooldown re-checks in `async_turn_on_tv()`.
+- **Codebase Modularization & Compliance**:
+  - Modularized oversized files across `protocol/`, `tv/`, `sensor/`, `services/`, and `mqtt/` so every Python module under `custom_components/vidaa/` stays at or below 300 lines, enforced by `test_module_size_limit_compliance` and translation parity checks.
+
+</details>
+
+---
+
+### 💬 Feedback & Bug Reports
+Please report any issues or feedback on [GitHub Issues](https://github.com/stevene1919/vidaa/issues) or Discussions!
+
 ---
 
 ## [3.6.2] - 2026-12-07

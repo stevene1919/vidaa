@@ -116,13 +116,24 @@ async def async_turn_on_tv(
         if settle_delay > 0:
             await asyncio.sleep(settle_delay)
 
+        now_after = time.time()
         lw_check = getattr(client, "_last_wake_time", 0.0)
-        recent_wake = isinstance(lw_check, (int, float)) and (time.time() - lw_check < 3.0)
+        recent_wake = isinstance(lw_check, (int, float)) and (now_after - lw_check < 3.0)
         if client.is_on or recent_wake:
             client.is_on = True
             _LOGGER.debug(
                 "[%s] TV waking broadcast arrived during settle window. Skipping KEY_POWER",
                 getattr(client, "ip", "unknown"),
+            )
+            return True
+
+        last_toggle_after = getattr(client, "_last_power_toggle_time", 0.0)
+        if isinstance(last_toggle_after, (int, float)) and now_after - last_toggle_after < POWER_TOGGLE_COOLDOWN:
+            client.is_on = True
+            _LOGGER.debug(
+                "[%s] Suppressing duplicate KEY_POWER toggle within %.1fs cooldown",
+                getattr(client, "ip", "unknown"),
+                POWER_TOGGLE_COOLDOWN,
             )
             return True
 
@@ -135,6 +146,7 @@ async def async_turn_on_tv(
         if res is not False:
             client.is_on = True
             return True
+        client._last_power_toggle_time = 0.0
         return False
 
     _LOGGER.debug(

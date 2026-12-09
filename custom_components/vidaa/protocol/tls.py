@@ -37,7 +37,11 @@ def build_mqtt_ssl_context(
         return None
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     context.check_hostname = False
-    if verify_ssl and ca_cert and os.path.isfile(ca_cert):
+    with contextlib.suppress(ssl.SSLError, AttributeError):
+        context.set_ciphers("DEFAULT:@SECLEVEL=1")
+    if verify_ssl:
+        if not ca_cert or not os.path.isfile(ca_cert):
+            raise FileNotFoundError(f"SSL CA Certificate file not found: '{ca_cert}'")
         context.verify_mode = ssl.CERT_REQUIRED
         context.load_verify_locations(cafile=ca_cert)
     else:

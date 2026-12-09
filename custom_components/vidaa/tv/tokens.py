@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import inspect
 import logging
 import sys
@@ -157,46 +158,61 @@ class TvTokenLifecycleMixin(TokenCompatMixin):
 
         mqtt_task = getattr(self, "_mqtt_task", None)
         had_session = self.mqtt_client is not None or (mqtt_task is not None and not mqtt_task.done())
-        if had_session:
-            await self._async_stop_session()
-
-        refresh_status: dict[str, Any] = {}
-        perform_fn = _get_perform_token_refresh_fn()
-        updated_data = await perform_fn(
-            ip=self.ip,
-            client_id=self.client_id,
-            username=self.username,
-            refresh_token=self.refresh_token or "",
-            certfile=self.certfile,
-            keyfile=self.keyfile,
-            ca_cert=self.ca_cert,
-            verify_ssl=self.verify_ssl,
-            out_status=refresh_status,
-            use_ssl=self.use_ssl,
-        )
-        self._last_refresh_connect_rc = refresh_status.get("connect_rc")
-
-        if updated_data:
-            self.access_token = updated_data["accesstoken"]
-            self.access_token_time = int(updated_data.get("accesstoken_time", int(time.time()) + self.clock_offset))
-            self.access_token_duration = int(updated_data.get("accesstoken_duration_day", 2))
-            self.refresh_token = updated_data.get("refreshtoken", self.refresh_token)
-            self.refresh_token_time = int(updated_data.get("refreshtoken_time", int(time.time()) + self.clock_offset))
-            self.refresh_token_duration = int(
-                updated_data.get("refreshtoken_duration_day") or updated_data.get("refresh_token_duration_day", 30)
-            )
-            self._dispatch_token_refreshed()
+        self._refresh_session_paused = True
+        refreshed = False
+        cancelled = False
+        try:
             if had_session:
-                await self.async_connect_and_run()
-            return True
+                await self._async_stop_session()
 
-        if had_session:
-            _LOGGER.warning(
-                "[%s] Token refresh failed (TV in standby or unreachable); restoring MQTT connection with the current access token",
-                self.ip,
+            refresh_status: dict[str, Any] = {}
+            perform_fn = _get_perform_token_refresh_fn()
+            updated_data = await perform_fn(
+                ip=self.ip,
+                client_id=self.client_id,
+                username=self.username,
+                refresh_token=self.refresh_token or "",
+                certfile=self.certfile,
+                keyfile=self.keyfile,
+                ca_cert=self.ca_cert,
+                verify_ssl=self.verify_ssl,
+                out_status=refresh_status,
+                use_ssl=self.use_ssl,
             )
-            await self.async_connect_and_run()
-        return False
+            self._last_refresh_connect_rc = refresh_status.get("connect_rc")
+
+            new_access = updated_data.get("accesstoken") if isinstance(updated_data, dict) else None
+            if isinstance(updated_data, dict) and new_access:
+                now_tv = int(time.time()) + self.clock_offset
+                self.access_token = str(new_access)
+                self.access_token_time = int(updated_data.get("accesstoken_time") or now_tv)
+                self.access_token_duration = int(updated_data.get("accesstoken_duration_day") or 2)
+                self.refresh_token = str(updated_data.get("refreshtoken") or self.refresh_token or "") or None
+                self.refresh_token_time = int(updated_data.get("refreshtoken_time") or now_tv)
+                self.refresh_token_duration = int(
+                    updated_data.get("refreshtoken_duration_day")
+                    or updated_data.get("refresh_token_duration_day")
+                    or 30
+                )
+                self._dispatch_token_refreshed()
+                refreshed = True
+        except asyncio.CancelledError:
+            cancelled = True
+            raise
+        finally:
+            self._refresh_session_paused = False
+            if had_session and not cancelled and not getattr(self._token_manager, "token_watch_closed", False):
+                if not refreshed:
+                    _LOGGER.warning(
+                        "[%s] Token refresh failed (TV in standby or unreachable); restoring MQTT connection with the current access token",
+                        self.ip,
+                    )
+                    with contextlib.suppress(Exception):
+                        await self.async_connect_and_run()
+                else:
+                    await self.async_connect_and_run()
+
+        return refreshed
 
     def refresh_tokens(self) -> bool:
         """Synchronous (CLI) wrapper for async_refresh_tokens."""

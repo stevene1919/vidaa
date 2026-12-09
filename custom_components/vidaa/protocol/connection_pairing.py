@@ -76,6 +76,10 @@ class ConnectionLifecycleMixin(_ClientAttrBase):
         if self.connected and self.mqtt_client:
             return True
 
+        if getattr(self, "_refresh_session_paused", False) or getattr(self._token_manager, "refreshing_token", False):
+            _LOGGER.debug("[%s] Skipping reconnection attempt: token refresh in progress", self.ip)
+            return False
+
         mqtt_task = getattr(self, "_mqtt_task", None)
         if mqtt_task is not None and not mqtt_task.done():
             self.nudge_reconnect()
@@ -115,14 +119,21 @@ class ConnectionLifecycleMixin(_ClientAttrBase):
 
     async def async_disconnect(self) -> None:
         """Cleanly stops the MQTT session and all background tasks."""
-        self._token_manager.stop_token_watch()
-        self._token_manager.cancel_rejected_retry()
-        await self._async_stop_session()
-        if hasattr(self, "upnp") and self.upnp:
-            await self.upnp.close()
         current = None
         with contextlib.suppress(RuntimeError):
             current = asyncio.current_task()
+        self._token_manager.stop_token_watch()
+        self._token_manager.cancel_rejected_retry()
+        clock_task = getattr(self, "_clock_sync_task", None)
+        if clock_task is not None and clock_task is not current:
+            if not clock_task.done():
+                clock_task.cancel()
+                with contextlib.suppress(asyncio.CancelledError, Exception):
+                    await clock_task
+            self._clock_sync_task = None
+        await self._async_stop_session()
+        if hasattr(self, "upnp") and self.upnp:
+            await self.upnp.close()
         for task in list(self._background_tasks):
             if task is not current:
                 task.cancel()

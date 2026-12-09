@@ -455,3 +455,80 @@ async def test_async_sync_clock_skips_redundant_sync_urllib_fallback():
     with patch.object(client.upnp, "async_get_tv_timestamp", AsyncMock(return_value=1700000000)) as upnp_mock:
         assert await client.async_sync_clock() is None
         upnp_mock.assert_not_called()
+
+
+@pytest.mark.anyio
+async def test_refresh_tokens_restores_session_blocks_ensure_connected_and_validates_payload():
+    """async_refresh_tokens restores session on error, ignores empty tokens, and blocks concurrent reconnect."""
+    client = VidaaClient(
+        ip="192.168.1.100",
+        client_id="cid",
+        username="u",
+        access_token="orig_access",
+        refresh_token="orig_refresh",
+        use_ssl=False,
+    )
+    client.mqtt_client = MagicMock()
+    client._async_stop_session = AsyncMock()
+    client.async_connect_and_run = AsyncMock()
+
+    # 1. If perform_fn raises, session is still restored in finally and _refresh_session_paused resets
+    with (
+        patch.object(client, "async_sync_clock", AsyncMock(return_value=0)),
+        patch(
+            "custom_components.vidaa.client.async_perform_token_refresh",
+            AsyncMock(side_effect=RuntimeError("boom")),
+        ),
+        pytest.raises(RuntimeError, match="boom"),
+    ):
+        await client.async_refresh_tokens()
+    assert client._refresh_session_paused is False
+    client.async_connect_and_run.assert_awaited_once()
+
+    # 2. Empty accesstoken or None numeric fields do not overwrite valid credentials or crash
+    client.async_connect_and_run.reset_mock()
+    with (
+        patch.object(client, "async_sync_clock", AsyncMock(return_value=0)),
+        patch(
+            "custom_components.vidaa.client.async_perform_token_refresh",
+            AsyncMock(return_value={"accesstoken": ""}),
+        ),
+    ):
+        assert await client.async_refresh_tokens() is False
+    assert client.access_token == "orig_access"
+    assert client.refresh_token == "orig_refresh"
+    client.async_connect_and_run.assert_awaited_once()
+
+    # 3. None numeric/refresh fields fall back cleanly via `or`
+    with (
+        patch.object(client, "async_sync_clock", AsyncMock(return_value=0)),
+        patch(
+            "custom_components.vidaa.client.async_perform_token_refresh",
+            AsyncMock(
+                return_value={
+                    "accesstoken": "new_access",
+                    "accesstoken_time": None,
+                    "accesstoken_duration_day": None,
+                    "refreshtoken": None,
+                    "refreshtoken_time": None,
+                    "refreshtoken_duration_day": None,
+                }
+            ),
+        ),
+    ):
+        assert await client.async_refresh_tokens() is True
+    assert client.access_token == "new_access"
+    assert client.refresh_token == "orig_refresh"
+    assert client.access_token_duration == 2
+    assert client.refresh_token_duration == 30
+
+    # 4. async_ensure_connected skips while refresh is in progress
+    client.connected = False
+    client.mqtt_client = None
+    client._mqtt_task = None
+    client._refresh_session_paused = True
+    assert await client.async_ensure_connected(min_interval=0.0) is False
+    client._refresh_session_paused = False
+    client._token_manager.refreshing_token = True
+    assert await client.async_ensure_connected(min_interval=0.0) is False
+    client._token_manager.refreshing_token = False

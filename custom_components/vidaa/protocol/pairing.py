@@ -57,45 +57,46 @@ async def _async_execute_pairing_attempt(
     await client.async_open_pairing_session(client.client_id, client.username, client.password, timeout=10.0)
     client._auth_future = loop.create_future()
     client._connect_ack_future = loop.create_future()
-
-    await client.async_subscribe(
-        [
-            (f"{client.topics.ui}actions/vidaa_app_connect", 0),
-            (f"{client.topics.mobile}#", 0),
-            (f"{client.topics.mobile}ui_service/data/authentication", 0),
-            (f"{client.topics.mobile}ui_service/data/authenticationcode", 0),
-            (f"{client.topics.mobile}ui_service/data/vidaa_app_connect", 0),
-            (f"{client.topics.mobile}platform_service/data/tokenissuance", 0),
-        ]
-    )
-
-    await asyncio.sleep(0.5)
-
-    for attempt in range(3):
-        await client.async_publish(
-            f"{client.topics.ui}actions/vidaa_app_connect",
-            '{"app_version":2,"connect_result":0,"device_type":"Mobile App"}',
+    try:
+        await client.async_subscribe(
+            [
+                (f"{client.topics.ui}actions/vidaa_app_connect", 0),
+                (f"{client.topics.mobile}#", 0),
+                (f"{client.topics.mobile}ui_service/data/authentication", 0),
+                (f"{client.topics.mobile}ui_service/data/authenticationcode", 0),
+                (f"{client.topics.mobile}ui_service/data/vidaa_app_connect", 0),
+                (f"{client.topics.mobile}platform_service/data/tokenissuance", 0),
+            ]
         )
-        try:
-            await asyncio.wait_for(asyncio.shield(client._auth_future), timeout=4.0)
-            break
-        except TimeoutError:
-            if client._connect_ack_future.done():
-                # The TV accepted the request but never announced a PIN dialog.
-                # Some firmware does this even with a PIN on screen; the ACK is
-                # weaker evidence than the authentication push but is all we get.
-                _LOGGER.info("[%s] TV acknowledged vidaa_app_connect but sent no PIN notification", client.ip)
+
+        await asyncio.sleep(0.5)
+
+        for attempt in range(3):
+            await client.async_publish(
+                f"{client.topics.ui}actions/vidaa_app_connect",
+                '{"app_version":2,"connect_result":0,"device_type":"Mobile App"}',
+            )
+            try:
+                await asyncio.wait_for(asyncio.shield(client._auth_future), timeout=4.0)
                 break
-            if attempt < 2 and not client._auth_future.done():
-                _LOGGER.debug(
-                    "[%s] No response to vidaa_app_connect on attempt %d, retrying...", client.ip, attempt + 1
-                )
-                await asyncio.sleep(0.5)
-            else:
-                await client.async_disconnect()
-                raise Exception("TV authentication request timed out (TV did not show PIN)")
-    client._auth_future = None
-    client._connect_ack_future = None
+            except TimeoutError:
+                if client._connect_ack_future.done():
+                    # The TV accepted the request but never announced a PIN dialog.
+                    # Some firmware does this even with a PIN on screen; the ACK is
+                    # weaker evidence than the authentication push but is all we get.
+                    _LOGGER.info("[%s] TV acknowledged vidaa_app_connect but sent no PIN notification", client.ip)
+                    break
+                if attempt < 2 and not client._auth_future.done():
+                    _LOGGER.debug(
+                        "[%s] No response to vidaa_app_connect on attempt %d, retrying...", client.ip, attempt + 1
+                    )
+                    await asyncio.sleep(0.5)
+                else:
+                    await client.async_disconnect()
+                    raise Exception("TV authentication request timed out (TV did not show PIN)")
+    finally:
+        client._auth_future = None
+        client._connect_ack_future = None
 
 
 async def async_submit_pin_code(client: VidaaClient, pin_code: str) -> dict[str, Any]:

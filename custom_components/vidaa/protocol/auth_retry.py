@@ -48,7 +48,7 @@ class AuthRetryMixin:
 
     def schedule_rejected_retry(self, delay: float) -> None:
         """Schedules a delayed reconnection attempt after rejection."""
-        self.cancel_rejected_retry()
+        self.cancel_rejected_retry(include_auth_task=False)
         self.rejected_retry_task = self._spawn_task(self._rejected_retry_runner(delay))
         _LOGGER.debug("[%s] Next reconnect attempt in %.0f s", self.client.ip, delay)
 
@@ -94,13 +94,15 @@ class AuthRetryMixin:
             else:
                 asyncio.run(self.client.async_connect_and_run())
 
-    def cancel_rejected_retry(self) -> None:
+    def cancel_rejected_retry(self, *, include_auth_task: bool = True) -> None:
         """Cancels any pending rejection retry or auth refresh task."""
         current = _get_current_task()
         if self.rejected_retry_task is not None:
             if self.rejected_retry_task is not current:
                 self.rejected_retry_task.cancel()
             self.rejected_retry_task = None
+        if not include_auth_task:
+            return
         auth_task = getattr(self, "auth_refresh_task", None)
         if auth_task is not None:
             if auth_task is not current:

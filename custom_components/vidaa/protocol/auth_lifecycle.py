@@ -229,9 +229,11 @@ class TokenLifecycleManager(AuthRetryMixin):
                 retry_after = self.BROKER_REJECTION_DELAYS[delay_idx]
             else:
                 retry_after = float(min(60 * (2**self.rejected_refresh_failures), 1800))
+            already_refreshing = False
             should_refresh = False
             async with self.refresh_lock:
-                should_refresh = not self.refreshing_token and (current_time - self.last_refresh_attempt > retry_after)
+                already_refreshing = self.refreshing_token
+                should_refresh = not already_refreshing and (current_time - self.last_refresh_attempt > retry_after)
                 if should_refresh:
                     self.refreshing_token = True
                     self.last_refresh_attempt = current_time
@@ -241,7 +243,7 @@ class TokenLifecycleManager(AuthRetryMixin):
                 else:
                     _LOGGER.debug("[%s] Authentication failed on connect. Refreshing token in background...", client.ip)
                 self.auth_refresh_task = self._spawn_task(self.async_refresh_token_and_update_creds())
-            else:
+            elif not already_refreshing:
                 self.client._schedule_rejected_retry(max(5.0, retry_after - (current_time - self.last_refresh_attempt)))
         else:
             _LOGGER.warning(

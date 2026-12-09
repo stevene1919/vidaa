@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-import json
 import logging
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
@@ -23,12 +22,9 @@ from ..const import (
     DEFAULT_MQTT_INDIVIDUAL_TOPICS,
 )
 from .commands import async_execute_mqtt_command, async_execute_mqtt_json_commands
+from .publisher import MqttPublishMixin
 from .schema import (
-    INDIVIDUAL_STATE_KEYS,
-    build_info_payload,
-    build_state_payload,
     default_topic_prefix,
-    format_scalar_value,
     is_mqtt_available,
     validate_topic_prefix,
 )
@@ -42,7 +38,7 @@ _PUBLISH_DEBOUNCE_SECONDS = 0.05
 __all__ = ["VidaaMqttBridge", "is_mqtt_available"]
 
 
-class VidaaMqttBridge:
+class VidaaMqttBridge(MqttPublishMixin):
     """Bidirectional bridge between a VidaaClient and Home Assistant's MQTT integration."""
 
     def __init__(self, hass: HomeAssistant, entry: Any, client: VidaaClient) -> None:
@@ -200,20 +196,6 @@ class VidaaMqttBridge:
                 self._component_listener_unsub = None
             self._spawn_task(self.async_start(), "late_mqtt_start")
 
-    def _reset_publish_cache(self) -> None:
-        self._last_availability = None
-        self._last_state_json = None
-        self._last_info_json = None
-        self._last_individual_values.clear()
-
-    async def _async_republish_all(self) -> None:
-        if not self._active:
-            return
-        self._reset_publish_cache()
-        await self._async_publish_availability(online=bool(self.client.connected))
-        await self._async_publish_state()
-        await self._async_publish_info()
-
     def _on_mqtt_connection_status(self, connected: bool) -> None:
         if connected and self._active:
             self._spawn_task(self._async_republish_all(), "reconnect_republish")
@@ -252,53 +234,6 @@ class VidaaMqttBridge:
             )
         else:
             self._spawn_task(coro_factory(), kind)
-
-    async def _async_safe_publish(self, topic: str, payload: str, *, retain: bool) -> bool:
-        try:
-            await mqtt.async_publish(self.hass, topic, payload, qos=0, retain=retain)
-            self._logged_publish_error = False
-            return True
-        except Exception as err:
-            if not self._logged_publish_error:
-                _LOGGER.warning("[%s] Failed to publish MQTT message to %s: %s", self.client.ip, topic, err)
-                self._logged_publish_error = True
-            else:
-                _LOGGER.debug("[%s] Failed to publish MQTT message to %s: %s", self.client.ip, topic, err)
-            return False
-
-    async def _async_publish_availability(self, *, online: bool) -> None:
-        status = "online" if online else "offline"
-        if status == self._last_availability:
-            return
-        if await self._async_safe_publish(f"{self.prefix}/availability", status, retain=True):
-            self._last_availability = status
-
-    async def _async_publish_state(self) -> None:
-        if not self._active:
-            return
-        payload = build_state_payload(self.client)
-        encoded = json.dumps(payload, separators=(",", ":"))
-        if encoded != self._last_state_json and await self._async_safe_publish(
-            f"{self.prefix}/state", encoded, retain=True
-        ):
-            self._last_state_json = encoded
-
-        if self.individual_topics:
-            for key in INDIVIDUAL_STATE_KEYS:
-                scalar = format_scalar_value(payload.get(key))
-                if self._last_individual_values.get(key) != scalar and await self._async_safe_publish(
-                    f"{self.prefix}/{key}", scalar, retain=True
-                ):
-                    self._last_individual_values[key] = scalar
-
-    async def _async_publish_info(self) -> None:
-        if not self._active:
-            return
-        encoded = json.dumps(build_info_payload(self.client, self.entry), separators=(",", ":"))
-        if encoded != self._last_info_json and await self._async_safe_publish(
-            f"{self.prefix}/info", encoded, retain=True
-        ):
-            self._last_info_json = encoded
 
     async def _async_subscribe_topic(self, topic: str, callback: Callable[[mqtt.ReceiveMessage], Any]) -> bool:
         try:
@@ -357,13 +292,3 @@ class VidaaMqttBridge:
                 action = topic[len(prefix_set) :]
                 ok, err = await async_execute_mqtt_command(self.hass, self.entry, self.client, action, payload_str)
                 await self._async_publish_command_result(action, ok, err)
-
-    async def _async_publish_command_result(self, command: str, ok: bool, error: str | None) -> None:
-        result: dict[str, Any] = {"command": command, "status": "ok" if ok else "error"}
-        if error:
-            result["error"] = error
-        await self._async_safe_publish(
-            f"{self.prefix}/command_result",
-            json.dumps(result, separators=(",", ":")),
-            retain=False,
-        )

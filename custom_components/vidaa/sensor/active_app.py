@@ -1,0 +1,169 @@
+"""Active application sensor for VIDAA Smart TV."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+from ..artwork import ArtworkReachabilityTracker, should_use_app_artwork
+from ..client import VidaaClient
+from ..tv.media import parse_applist_payload, parse_sourcelist_payload
+from ..tv.navigation import get_app_icon, resolve_canonical_app
+from .tracking import VidaaMqttTrackingSensor
+
+if TYPE_CHECKING:
+    from .. import VidaaConfigEntry
+
+
+def _format_input_app_label(source: str | None) -> str:
+    """Return a user-friendly active_app label for a physical input source."""
+    low = (source or "").strip().lower()
+    if low == "tv":
+        return "Live TV"
+    if "hdmi" in low:
+        return "HDMI Input"
+    if "av" in low or "component" in low or "composite" in low:
+        return "AV Input"
+    return "TV Input"
+
+
+class VidaaActiveAppSensor(VidaaMqttTrackingSensor):
+    """Sensor reporting the foreground active application."""
+
+    _attr_translation_key = "active_app"
+
+    def __init__(self, client: VidaaClient, entry: VidaaConfigEntry) -> None:
+        super().__init__(client, entry, default_on="Standby", default_off="Off")
+        self._attr_unique_id = f"{self._entry_id}_active_app"
+        self._app_dict: dict[str, str] = {}
+        self._app_icons: dict[str, str] = {}
+        self._favorite_apps: list[str] = []
+        self._last_known_app: str | None = None
+        self._sync_from_client()
+
+    def _sync_from_client(self) -> None:
+        """Hydrate app catalog and foreground app state from already-received client telemetry."""
+        apps = getattr(self._client, "apps", None)
+        if isinstance(apps, list) and apps:
+            self._app_dict, self._app_icons, self._favorite_apps = parse_applist_payload(apps)
+
+        active_src: str | None = None
+        sources = getattr(self._client, "sources", None)
+        if isinstance(sources, list) and sources:
+            _, _, _, active_src = parse_sourcelist_payload(sources)
+
+        if getattr(self._client, "connected", False) is not True:
+            self._attr_native_value = self._default_off
+            return
+        if getattr(self._client, "is_on", False) is not True:
+            self._attr_native_value = "Standby"
+            return
+
+        current_app = getattr(self._client, "current_app", None)
+        if isinstance(current_app, str) and current_app:
+            self._attr_native_value = current_app
+            self._last_known_app = current_app
+            return
+
+        current_src = getattr(self._client, "current_source", None)
+        resolved_src = current_src if isinstance(current_src, str) and current_src else active_src
+        if resolved_src:
+            label = _format_input_app_label(resolved_src)
+            self._attr_native_value = label
+            if label == "Live TV":
+                self._last_known_app = "Live TV"
+
+    def _register_custom_callbacks(self) -> None:
+        self._client.register_applist_callback(self._handle_applist_update)
+        self._client.register_sourcelist_callback(self._handle_sourcelist_update)
+        tracker = getattr(getattr(self._entry, "runtime_data", None), "artwork_tracker", None)
+        if isinstance(tracker, ArtworkReachabilityTracker):
+            tracker.register_listener(self._schedule_state_update)
+
+    def _unregister_custom_callbacks(self) -> None:
+        self._client.unregister_applist_callback(self._handle_applist_update)
+        self._client.unregister_sourcelist_callback(self._handle_sourcelist_update)
+        tracker = getattr(getattr(self._entry, "runtime_data", None), "artwork_tracker", None)
+        if isinstance(tracker, ArtworkReachabilityTracker):
+            tracker.unregister_listener(self._schedule_state_update)
+
+    def _handle_applist_update(self, apps: list[dict[str, Any]]) -> None:
+        if apps:
+            self._app_dict, self._app_icons, self._favorite_apps = parse_applist_payload(apps)
+            self._schedule_state_update()
+
+    def _handle_sourcelist_update(self, sources: list[dict[str, Any]]) -> None:
+        if sources and self._client.connected and self._client.is_on:
+            _, _, _, active_src = parse_sourcelist_payload(sources)
+            if active_src and self._attr_native_value in ("Off", "Standby"):
+                label = _format_input_app_label(active_src)
+                self._attr_native_value = label
+                if label == "Live TV":
+                    self._last_known_app = "Live TV"
+                self._schedule_state_update()
+
+    def _handle_state_update(self, state: Any) -> None:
+        if not isinstance(state, dict):
+            return
+        statetype = state.get("statetype")
+        if not self._client.connected:
+            self._attr_native_value = "Off"
+        elif statetype == "fake_sleep_0" or not self._client.is_on:
+            self._attr_native_value = "Standby"
+        elif statetype == "app":
+            raw_name = state.get("name") or state.get("appName") or state.get("appname")
+            app_id = str(state.get("appId") or state.get("activeAppId") or state.get("appid") or "")
+            canonical_name, canonical_id = resolve_canonical_app(
+                str(raw_name) if raw_name else None,
+                getattr(self._client, "apps", None),
+                app_id or None,
+                state.get("url"),
+            )
+            resolved_id = canonical_id or app_id
+            self._attr_native_value = canonical_name or self._app_dict.get(resolved_id, "App")
+            self._last_known_app = self._attr_native_value
+        elif statetype == "livetv":
+            self._attr_native_value = "Live TV"
+            self._last_known_app = "Live TV"
+        elif statetype == "sourceswitch":
+            src = (
+                state.get("sourcename")
+                or state.get("sourceName")
+                or state.get("displayname")
+                or state.get("sourceid")
+                or getattr(self._client, "current_source", None)
+            )
+            label = _format_input_app_label(src if isinstance(src, str) else None)
+            self._attr_native_value = label
+            if label == "Live TV":
+                self._last_known_app = "Live TV"
+        elif statetype in ("launcher", "remote_launcher"):
+            self._attr_native_value = "Home Launcher"
+            self._last_known_app = "Home Launcher"
+        else:
+            app_id = str(state.get("appId") or state.get("activeAppId") or state.get("appid") or "")
+            if app_id:
+                self._attr_native_value = self._app_dict.get(app_id, app_id)
+                self._last_known_app = self._attr_native_value
+        self._schedule_state_update()
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return sensor attributes."""
+        attrs: dict[str, Any] = {"total_installed_apps": len(self._app_dict)}
+        if self._last_known_app:
+            attrs["last_known_app"] = self._last_known_app
+        return attrs
+
+    @property
+    def entity_picture(self) -> str | None:
+        """Return dynamic app icon artwork."""
+        if not should_use_app_artwork(self._entry):
+            return None
+        val = self._attr_native_value
+        return self._app_icons.get(val) if isinstance(val, str) and val else None
+
+    @property
+    def icon(self) -> str:
+        """Return dynamic MDI icon for the active app or state."""
+        val = self._attr_native_value
+        return get_app_icon(val if isinstance(val, str) else None)

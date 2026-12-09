@@ -88,10 +88,17 @@ ignore = [
 "custom_components/vidaa/protocol/upnp.py" = [
     "S314",     # Uses defusedxml with xml.etree fallback
 ]
+"custom_components/vidaa/protocol/upnp_controls.py" = [
+    "S314",     # Uses defusedxml with xml.etree fallback
+]
 "custom_components/vidaa/tv/upnp_desc.py" = [
     "S314",     # Uses defusedxml with xml.etree fallback
 ]
 "custom_components/vidaa/tv/fingerprint.py" = [
+    "T201",     # print in diagnostic probe CLI functions
+    "S310",     # Audit URL open for permitted schemes (local IP UPnP probes)
+]
+"custom_components/vidaa/tv/fingerprint_upnp.py" = [
     "T201",     # print in diagnostic probe CLI functions
     "S310",     # Audit URL open for permitted schemes (local IP UPnP probes)
 ]

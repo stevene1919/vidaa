@@ -7,7 +7,9 @@ import asyncio
 import contextlib
 import json
 import logging
+import re
 from pathlib import Path
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -473,3 +475,61 @@ def test_mapping_proxy_type_config_entry_compatibility(mock_client) -> None:
         )
         == "mp_entry"
     )
+
+
+def _flatten_json_leaves(data: dict[str, Any], prefix: str = "") -> dict[str, str]:
+    """Flatten a nested translation dict into dot-delimited leaf key/value pairs."""
+    out: dict[str, str] = {}
+    for key, val in data.items():
+        next_key = f"{prefix}.{key}" if prefix else key
+        if isinstance(val, dict):
+            out.update(_flatten_json_leaves(val, next_key))
+        else:
+            out[next_key] = str(val)
+    return out
+
+
+def test_module_size_limit_compliance() -> None:
+    """Every Python module in custom_components/vidaa/ must stay at or below 300 lines."""
+    oversized: list[tuple[str, int]] = []
+    for py_path in sorted(INTEGRATION_DIR.rglob("*.py")):
+        line_count = len(py_path.read_text(encoding="utf-8").splitlines())
+        if line_count > 300:
+            oversized.append((str(py_path.relative_to(INTEGRATION_DIR)), line_count))
+    assert not oversized, f"Python modules exceeding 300 lines: {oversized}"
+
+
+def test_translations_completeness_and_placeholder_parity() -> None:
+    """All non-English translations must match en.json keys, placeholders, and have no untranslated strings."""
+    en_data = json.loads((INTEGRATION_DIR / "translations" / "en.json").read_text(encoding="utf-8"))
+    en_leaves = _flatten_json_leaves(en_data)
+
+    allowed_cognates = {
+        ("de.json", "entity.sensor.session_status.state.standby"),
+        ("de.json", "services.send_text_input.fields.text.name"),
+        ("fr.json", "services.send_text_input.fields.action.name"),
+    }
+
+    translation_files = sorted((INTEGRATION_DIR / "translations").glob("*.json"))
+    assert len(translation_files) == 13
+    for path in translation_files:
+        if path.name == "en.json":
+            continue
+        locale_data = json.loads(path.read_text(encoding="utf-8"))
+        locale_leaves = _flatten_json_leaves(locale_data)
+
+        missing = set(en_leaves) - set(locale_leaves)
+        extra = set(locale_leaves) - set(en_leaves)
+        assert not missing, f"{path.name} missing translation keys: {sorted(missing)}"
+        assert not extra, f"{path.name} has unexpected extra keys: {sorted(extra)}"
+
+        for key, en_val in en_leaves.items():
+            loc_val = locale_leaves[key]
+            en_ph = set(re.findall(r"\{[a-zA-Z0-9_]+\}", en_val))
+            loc_ph = set(re.findall(r"\{[a-zA-Z0-9_]+\}", loc_val))
+            assert en_ph == loc_ph, f"{path.name} placeholder mismatch on {key}: expected {en_ph}, got {loc_ph}"
+
+            if loc_val == en_val:
+                is_brand_name = key.startswith("selector.brand.options.") and key != "selector.brand.options.auto"
+                if not is_brand_name and (path.name, key) not in allowed_cognates:
+                    raise AssertionError(f"{path.name} has untranslated key {key}: {loc_val!r}")

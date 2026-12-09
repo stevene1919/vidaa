@@ -279,9 +279,8 @@ class VidaaClockDriftSensor(VidaaBaseSensor):
         attrs: dict[str, Any] = {
             "drift_seconds": offset,
             "synchronized": abs(offset) < 60,
+            "drift_human": format_drift_human(offset),
         }
-
-        attrs["drift_human"] = format_drift_human(offset)
 
         if tv_ts:
             attrs["tv_time"] = datetime.fromtimestamp(tv_ts, tz=UTC).isoformat()

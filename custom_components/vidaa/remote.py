@@ -264,11 +264,8 @@ class VidaaRemote(VidaaEntity, RemoteEntity):
         """Handle state update from TV."""
         self._schedule_ha_update()
 
-    def _handle_connected(self, *args: Any) -> None:
-        self._handle_update()
-
-    def _handle_disconnected(self, *args: Any) -> None:
-        self._handle_update()
+    _handle_connected = _handle_update
+    _handle_disconnected = _handle_update
 
     def _handle_state_update(self, data: dict[str, Any]) -> None:
         if isinstance(data, dict) and self._client and "statetype" in data:
@@ -290,7 +287,6 @@ class VidaaRemote(VidaaEntity, RemoteEntity):
         self._handle_update()
 
 
-# Backwards-compatible alias during migration
 HisenseVidaaRemote = VidaaRemote
 
 

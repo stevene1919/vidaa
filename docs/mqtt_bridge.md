@@ -1,6 +1,19 @@
 # 📡 Home Assistant MQTT Bridge
 
-The **VIDAA Smart TV** integration includes an optional, built-in **MQTT Bridge** powered by Home Assistant's native `mqtt` integration. It lets external tools (such as Node-RED, custom dashboards, scripts, ESPHome devices, or secondary automation hubs) read normalized TV state and optionally control the TV over plain MQTT — without dealing with VIDAA's TLS client certificates, dynamic PIN pairing, or rolling tokens.
+The **VIDAA Smart TV** integration includes an optional, built-in **MQTT Bridge** powered by Home Assistant's native `mqtt` integration. It lets external tools read normalized TV state and optionally control the TV over plain MQTT — without dealing with VIDAA's TLS client certificates, dynamic PIN pairing, or rolling tokens.
+
+---
+
+## 💡 Why Use the MQTT Bridge? (And When You Don't Need It)
+
+### When you probably don't need it
+- **Standard Home Assistant usage:** If you only control your TV with Home Assistant dashboards, automations, scripts, or Voice/Assist, leave the bridge **disabled** (the default). The integration already connects directly to your TV over local push and exposes native Home Assistant entities (`media_player`, `remote`, sensors, switches, etc.).
+
+### When it is worth enabling
+- **Node-RED & external automation engines:** Subscribe directly to `vidaa/<tv>/state` or `vidaa/<tv>/volume` with standard `mqtt in` / `mqtt out` nodes—no Home Assistant API tokens or WebSocket nodes required.
+- **Wall panels & ESPHome / openHASP / NSPanel displays:** Lightweight microcontrollers and touchscreens can subscribe to retained `availability`, `power`, `volume`, and `source` topics and publish simple commands like `toggle` or `+5`.
+- **Scripts, Stream Decks & CLI tools:** Trigger TV actions (or launch apps and switch inputs in one batch JSON payload) with a single `mosquitto_pub` call from any machine on your LAN.
+- **Secondary smart home hubs:** Share normalized TV state and capabilities (`sources`, `apps`) with another hub on your network without re-implementing VIDAA's TLS certificate and PIN-pairing protocol.
 
 ---
 

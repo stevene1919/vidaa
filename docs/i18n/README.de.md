@@ -81,6 +81,7 @@ Unterstützt offiziell **alle Smart-TVs mit VIDAA OS** (Kopplung per **4-stellig
 - **Bild & Tonjustierung (`select` & `number`)**: Bildmodi (`Standard`, `Kino`, `Dynamisch`, `Sport`, `Filmmaker`) und Helligkeit/Kontrast/Hintergrundbeleuchtung einstellen; Tonmodi und Tonausgabe umschalten.
 - **Dedizierte Fernbedienung (`remote`)**: Steuerkreuz-Navigation, Zifferntasten, Menü, Farbtasten und konfigurierbare Tastenwiederholung.
 - **Einschalt-Automationen (`device_trigger`)**: Native Unterstützung für `vidaa.turn_on`-Trigger zum Schalten von Zwischensteckern oder Wake-on-LAN.
+- **Optionale bidirektionale MQTT-Brücke**: Stellt normalisierten TV-Status/Infos bereit und akzeptiert optionale Steuerbefehle über die integrierte Home Assistant MQTT-Integration für Node-RED und externe Tools ([MQTT-Brücken-Leitfaden](../mqtt_bridge.md)).
 
 ---
 
@@ -96,3 +97,4 @@ Unterstützt offiziell **alle Smart-TVs mit VIDAA OS** (Kopplung per **4-stellig
 | 🔒 **[Erweiterte SSL-Zertifikate](../certificates.md)** | Dateipfade, eigene PEM-Zertifikate und OpenSSL-Befehle. |
 | 🧪 **[CLI-Test & Diagnose-Tools](../cli_tools.md)** | Eigenständige Werkzeuge (`scripts/test_client.py`, `scripts/diag.sh`). |
 | 🩺 **[Fehlerbehebung & Problembehebung](../troubleshooting.md)** | Diagnose und Lösungen für Verbindungs- und Kopplungsfehler. |
+| 📡 **[Home Assistant MQTT-Brücke](../mqtt_bridge.md)** | Optionale bidirektionale MQTT-Statusveröffentlichung und Fernsteuerung für Node-RED und Skripte. |

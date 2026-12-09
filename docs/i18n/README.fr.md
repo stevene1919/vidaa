@@ -81,6 +81,7 @@ Prend officiellement en charge **tous les téléviseurs sous VIDAA OS** (appaira
 - **Réglages Image & Son (`select` & `number`)** : Modes d'image (`Standard`, `Cinéma`, `Dynamique`, `Sport`, `Filmmaker`), luminosité, contraste et rétroéclairage ; modes audio et sortie sonore.
 - **Télécommande Dédiée (`remote`)** : Flèches directionnelles, pavé numérique, menu, touches de couleur et répétition de touches configurable.
 - **Déclencheurs d'Allumage (`device_trigger`)** : Prise en charge native du déclencheur `vidaa.turn_on` pour activer des prises connectées ou Wake-on-LAN.
+- **Pont MQTT bidirectionnel optionnel** : Expose l’état et les informations normalisés du téléviseur ainsi que des commandes de contrôle à distance via l’intégration MQTT de Home Assistant ([Guide du pont MQTT](../mqtt_bridge.md)).
 
 ---
 
@@ -96,3 +97,4 @@ Prend officiellement en charge **tous les téléviseurs sous VIDAA OS** (appaira
 | 🔒 **[Certificats SSL Avancés](../certificates.md)** | Emplacements des fichiers, certificats PEM personnalisés et commandes OpenSSL. |
 | 🧪 **[Outils de Test et Diagnostic CLI](../cli_tools.md)** | Utilitaires autonomes (`scripts/test_client.py`, `scripts/diag.sh`). |
 | 🩺 **[Dépannage et Résolution de Problèmes](../troubleshooting.md)** | Diagnostic et solutions pour les erreurs de connexion et d'appairage. |
+| 📡 **[Pont MQTT Home Assistant](../mqtt_bridge.md)** | Publication d’état MQTT bidirectionnelle optionnelle et contrôle à distance pour Node-RED et scripts. |

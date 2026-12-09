@@ -78,6 +78,7 @@ Soporte oficial para **cualquier televisor inteligente o proyector con VIDAA OS*
 - **Control Remoto Virtual Dedicado (`remote`)**: Navegación con cruceta D-pad, teclado numérico, botones de menú/inicio, botones de colores y repetición de pulsaciones totalmente configurable.
 - **Ajustes de Imagen y Sonido (`select` y `number`)**: Modos de imagen (`Estándar`, `Cine`, `Dinámico`, `Deportes`, `Filmmaker`), controles deslizantes de brillo, contraste y luz de fondo; perfiles de ecualización y selección de salida de audio.
 - **Automatizaciones de Encendido (`device_trigger`)**: Soporte nativo para el disparador `vidaa.turn_on` para activar enchufes inteligentes o emitir paquetes Wake-on-LAN.
+- **Puente MQTT bidireccional opcional**: Expone el estado e información normalizados del TV y comandos opcionales de control remoto a través de la integración MQTT de Home Assistant ([Guía del puente MQTT](../mqtt_bridge.md)).
 
 ---
 
@@ -93,3 +94,4 @@ Soporte oficial para **cualquier televisor inteligente o proyector con VIDAA OS*
 | 🔒 **[Configuración Avanzada de SSL](../certificates.md)** | Certificados PEM personalizados, comandos OpenSSL y validación de claves. |
 | 🧪 **[Herramientas de Diagnóstico y Pruebas CLI](../cli_tools.md)** | Utilidades autónomas de línea de comandos (`scripts/test_client.py`, `scripts/diag.sh`). |
 | 🩺 **[Solución de Problemas](../troubleshooting.md)** | Diagnóstico de errores de emparejamiento, fallos de red y soluciones paso a paso. |
+| 📡 **[Puente MQTT de Home Assistant](../mqtt_bridge.md)** | Publicación de estado MQTT bidireccional opcional y control remoto para Node-RED y scripts. |

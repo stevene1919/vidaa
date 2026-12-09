@@ -81,6 +81,7 @@ Supporta ufficialmente **qualsiasi Smart TV con sistema VIDAA OS** (associazione
 - **Regolazione Immagine e Audio (`select` e `number`)**: Modalità immagine (`Standard`, `Cinema`, `Dinamica`, `Sport`, `Filmmaker`) e regolazione di Luminosità, Contrasto e Retroilluminazione; selezione modalità audio ed equalizzatore.
 - **Telecomando Dedicato (`remote`)**: Navigazione con D-pad, tasti colorati, menu e ripetizione tasti configurabile.
 - **Automazioni di Accensione (`device_trigger`)**: Supporto nativo per trigger `vidaa.turn_on` per accendere prese smart o relè.
+- **Bridge MQTT bidirezionale opzionale**: Espone stato e informazioni normalizzati del TV e comandi remoti opzionali tramite l’integrazione MQTT di Home Assistant ([Guida al bridge MQTT](../mqtt_bridge.md)).
 
 ---
 
@@ -96,3 +97,4 @@ Supporta ufficialmente **qualsiasi Smart TV con sistema VIDAA OS** (associazione
 | 🔒 **[Configurazione Avanzata SSL](../certificates.md)** | Gestione certificati PEM, directory di archiviazione e comandi OpenSSL. |
 | 🧪 **[Strumenti di Test e Diagnostica CLI](../cli_tools.md)** | Script standalone di diagnostica (`scripts/test_client.py`, `scripts/diag.sh`). |
 | 🩺 **[Risoluzione dei Problemi](../troubleshooting.md)** | Diagnosi rapida degli errori di associazione e problemi di rete. |
+| 📡 **[Bridge MQTT di Home Assistant](../mqtt_bridge.md)** | Pubblicazione stato MQTT bidirezionale opzionale e controllo remoto per Node-RED e script. |

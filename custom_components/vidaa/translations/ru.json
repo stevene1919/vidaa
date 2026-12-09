@@ -11,8 +11,8 @@
         },
         "sections": {
           "advanced_options": {
-            "name": "Advanced Connection & OEM Brand",
-            "description": "Optional: override automatic profile negotiation and OEM manufacturer brand detection."
+            "name": "Расширенное подключение и бренд OEM",
+            "description": "Необязательно: переопределить автоопределение профиля и производителя OEM."
           }
         }
       },
@@ -113,8 +113,8 @@
           "secondary_mac_address": "Второй MAC-адрес (Wi-Fi или Ethernet)"
         },
         "data_description": {
-          "enable_wol": "Broadcasts magic packets to wake the TV from deep sleep or standby when network interfaces power down.",
-          "secondary_mac_address": "Enter the TV's second physical network interface MAC (e.g. Ethernet MAC if connected via Wi-Fi, or vice-versa). WoL magic packets will be broadcast simultaneously to both MAC addresses."
+          "enable_wol": "Отправляет magic-пакеты для пробуждения ТВ из режима ожидания.",
+          "secondary_mac_address": "Укажите второй физический MAC-адрес ТВ (Ethernet или Wi-Fi). Пакеты WoL будут отправляться на оба."
         }
       },
       "playback_sources": {
@@ -122,7 +122,7 @@
         "description": "Настройте входные источники, список приложений и элементы управления воспроизведением.",
         "data": {
           "include_apps_in_sources": "Включать приложения Smart TV в список источников медиаплеера",
-          "sources": "Включенные источники и приложения (пусто для всех)",
+          "sources": "Включённые источники и приложения",
           "enable_media_controls": "Включить элементы управления воспроизведением (плей/пауза, стоп, пропуск)",
           "enable_cec_names": "Отображать имена подключенных устройств HDMI-CEC (например, «HDMI 2 (PlayStation 5)»)",
           "enable_app_icons": "Показывать логотипы приложений онлайн (img.vidaahub.com)",
@@ -130,10 +130,10 @@
         },
         "data_description": {
           "playback_debounce": "Длительность в секундах для фильтрации кратковременных скачков состояния при запуске или буферизации приложений.",
-          "include_apps_in_sources": "Displays installed streaming apps (Netflix, YouTube, Prime Video, etc.) alongside physical HDMI inputs in the Media Player source dropdown.",
-          "sources": "Select which inputs and apps appear in the source selector. Leave empty or select all to display every detected source.",
-          "enable_media_controls": "Exposes media transport controls (Play, Pause, Stop, Previous, Next) on the Media Player card for supported apps and media playback.",
-          "enable_cec_names": "Replaces generic input labels like 'HDMI 2' with active device names reported over HDMI-CEC (e.g. 'PlayStation 5', 'Apple TV').",
+          "include_apps_in_sources": "Отображает установленные приложения вместе с входами HDMI в списке источников.",
+          "sources": "Выберите, какие входы и приложения отображаются в списке источников.",
+          "enable_media_controls": "Отображает элементы управления воспроизведением на карточке медиаплеера.",
+          "enable_cec_names": "Заменяет общие метки вроде 'HDMI 2' на имена подключённых устройств HDMI-CEC.",
           "enable_app_icons": "Отображает удалённые логотипы приложений с CDN VIDAA в медиаплеере, сенсоре активного приложения и обозревателе медиа. Автоматически переключается на Material Design Icons при недоступности; отключите для полностью локальной работы."
         }
       },
@@ -150,9 +150,9 @@
         "data_description": {
           "enable_picture_controls": "Creates picture mode selector and backlight, brightness, and contrast slider entities. Disabling removes these entities from Home Assistant.",
           "enable_sound_controls": "Creates an equalizer sound preset selector entity (Standard, Theatre, Music, Speech, Late Night, Sports).",
-          "enable_audio_only": "Creates a switch entity to turn off the display panel while keeping audio streaming active (ideal for music, radio, and podcasts).",
-          "key_delay": "Delay between sequential keystrokes when sending remote button sequences or automated commands.",
-          "key_repeat": "Number of times a keystroke is transmitted per command when no explicit repeat count is specified."
+          "enable_audio_only": "Создаёт переключатель для отключения экрана при активном звуке.",
+          "key_delay": "Задержка между последовательными нажатиями клавиш пульта.",
+          "key_repeat": "Количество повторов нажатия клавиши, если оно не указано явно."
         }
       },
       "security": {
@@ -167,10 +167,10 @@
           "cert_file": "Загрузить новый сертификат или приложение (.apk / .p12 / .pem)"
         },
         "data_description": {
-          "auth_profile": "Select the encryption and pairing protocol. 'Auto Detect' automatically negotiates based on TV model and firmware version.",
-          "brand": "Select the TV manufacturer brand to load OEM-specific MQTT topics and client IDs. Use 'Auto Detect' unless pairing fails.",
+          "auth_profile": "Выберите протокол шифрования и сопряжения. 'Auto Detect' определяет автоматически.",
+          "brand": "Выберите бренд производителя ТВ для загрузки соответствующих MQTT-топиков и ID.",
           "use_ssl": "Включает шифрование TLS/SSL на порту 36669. Обязательно для всех современных ТВ VIDAA (VIDAA U4+). Отключайте только для старых прошивок до 2022 года (протокол 3160).",
-          "cert_file": "Upload an updated VIDAA APK, XAPK, or .p12 keystore to extract and install new certificates into Home Assistant storage."
+          "cert_file": "Загрузите пакет VIDAA APK, XAPK или .p12 для автоматической установки сертификатов в Home Assistant."
         },
         "sections": {
           "manual_certificates": {
@@ -215,7 +215,7 @@
         "name": "Статус сессии",
         "state": {
           "active": "Активен",
-          "standby": "Режим ожидания",
+          "standby": "Ожидание",
           "reauth_required": "Требуется повторная аутентификация"
         }
       },
@@ -240,7 +240,7 @@
         "name": "Используется"
       },
       "auth_problem": {
-        "name": "Authentication problem"
+        "name": "Проблема аутентификации"
       }
     },
     "button": {
@@ -406,61 +406,61 @@
       "message": "Интеграция VIDAA для устройства {device_id} не загружена."
     },
     "device_not_valid": {
-      "message": "Устройство {device_id} не является допустимым устройством VIDAA."
+      "message": "Устройство {device_id} не является корректным устройством VIDAA."
     },
     "invalid_entity_id": {
-      "message": "Объект {entity_id} не является допустимым объектом VIDAA."
+      "message": "Сущность {entity_id} не является корректной сущностью VIDAA."
     },
     "unhandled_trigger_type": {
       "message": "Тип триггера {trigger_type} не поддерживается."
     },
     "auth_required": {
-      "message": "Authentication required: Re-pair TV in Settings > Integrations."
+      "message": "Требуется аутентификация: выполните повторное сопряжение в Настройки > Интеграции."
     },
     "turn_on_failed": {
-      "message": "Wake-on-LAN failed: TV did not wake up."
+      "message": "Сбой Wake-on-LAN: ТВ не проснулся."
     },
     "device_off": {
       "message": "Невозможно выполнить действие: телевизор выключен."
     },
     "ambiguous_target": {
-      "message": "Multiple VIDAA Smart TVs are configured. Please specify a target TV, or use 'all' to target every TV."
+      "message": "Настроено несколько ТВ VIDAA. Укажите целевой ТВ или используйте 'all' для всех."
     },
     "no_target_device": {
-      "message": "No matching VIDAA Smart TV was found for the specified service call target."
+      "message": "Не найден подходящий ТВ VIDAA для указанной цели."
     },
     "not_connected": {
-      "message": "TV offline: Device unreachable."
+      "message": "ТВ не в сети: устройство недоступно."
     },
     "send_key_failed": {
-      "message": "Failed to send key {key}: {error}"
+      "message": "Не удалось отправить клавишу {key}: {error}"
     },
     "empty_key_sequence": {
-      "message": "Sequence must contain at least one key."
+      "message": "Последовательность должна содержать хотя бы одну клавишу."
     },
     "send_key_sequence_failed": {
-      "message": "Failed to send sequence key {key}: {error}"
+      "message": "Не удалось отправить клавишу последовательности {key}: {error}"
     },
     "invalid_channel_digits": {
-      "message": "Channel {channel} contains no valid digits."
+      "message": "Канал {channel} не содержит допустимых цифр."
     },
     "change_channel_digit_failed": {
-      "message": "Failed to send channel digit {digit}: {error}"
+      "message": "Не удалось отправить цифру канала {digit}: {error}"
     },
     "change_channel_confirm_failed": {
-      "message": "Failed to send channel confirm key: {error}"
+      "message": "Не удалось отправить клавишу подтверждения канала: {error}"
     },
     "launch_app_failed": {
-      "message": "Failed to launch app {app_name}: {error}"
+      "message": "Не удалось запустить приложение {app_name}: {error}"
     },
     "set_picture_setting_failed": {
-      "message": "Failed to set picture setting (menu_id={menu_id}): {error}"
+      "message": "Не удалось изменить настройку изображения (menu_id={menu_id}): {error}"
     },
     "set_sound_setting_failed": {
-      "message": "Failed to set sound setting (menu_id={menu_id}): {error}"
+      "message": "Не удалось изменить настройку звука (menu_id={menu_id}): {error}"
     },
     "send_text_input_failed": {
-      "message": "Failed to send text input: {error}"
+      "message": "Не удалось отправить текст: {error}"
     },
     "cannot_connect": {
       "message": "Не удалось подключиться к VIDAA TV по адресу {ip}: {error}"
@@ -473,9 +473,9 @@
     "auth_profile": {
       "options": {
         "auto": "Автоопределение (Рекомендуется)",
-        "modern": "VIDAA 2.0 / 2024+ (vidaa_2024)",
+        "modern": "VIDAA 2.0 / 2024+ (Современный)",
         "middle": "VIDAA 1.5 / Средний (3000–3285)",
-        "remotenow": "RemoteNOW / 2018–2023 (стандартный)",
+        "remotenow": "RemoteNOW / 2018–2023 (Стандартный)",
         "legacy": "Устаревший статический (до 2022 / статические учетные данные)"
       }
     },
@@ -522,11 +522,11 @@
         },
         "error": {
           "certificates_still_missing": "Сертификаты по-прежнему не найдены. Убедитесь, что hisense.crt и hisense.key присутствуют.",
-          "file_too_large": "The uploaded file exceeds the 150 MB size limit.",
-          "invalid_cert_archive": "Could not extract a valid VIDAA certificate keystore from the uploaded file.",
-          "no_p12_found": "No compatible VIDAA PKCS#12 keystore was found inside the uploaded archive.",
-          "p12_decrypt_failed": "Failed to decrypt the certificate keystore. The archive password could not be verified.",
-          "invalid_pem_bundle": "Uploaded PEM/CRT file must contain both a certificate and an unencrypted private key."
+          "file_too_large": "Загруженный файл превышает лимит 150 МБ.",
+          "invalid_cert_archive": "Не удалось извлечь корректное хранилище сертификатов VIDAA из загруженного файла.",
+          "no_p12_found": "В загруженном архиве не найдено совместимое хранилище PKCS#12 VIDAA.",
+          "p12_decrypt_failed": "Не удалось расшифровать хранилище сертификатов. Пароль не подошёл.",
+          "invalid_pem_bundle": "Загруженный файл PEM/CRT должен содержать и сертификат, и незашифрованный закрытый ключ."
         }
       }
     },
@@ -542,8 +542,8 @@
       }
     },
     "legacy_folder_detected": {
-      "title": "Legacy integration folder detected",
-      "description": "The integration has successfully upgraded to VIDAA Smart TV (`{new_domain}`). The old folder `custom_components/{legacy_domain}` is still present on your storage. Please remove `custom_components/{legacy_domain}` and restart Home Assistant to avoid potential component collisions."
+      "title": "Обнаружена устаревшая папка интеграции",
+      "description": "Интеграция успешно обновлена до VIDAA Smart TV (`{new_domain}`). Старая папка `custom_components/{legacy_domain}` всё ещё присутствует. Удалите `custom_components/{legacy_domain}` и перезапустите Home Assistant."
     },
     "hostname_not_supported": {
       "title": "Указано имя хоста вместо IP-адреса ({name})",
@@ -552,21 +552,24 @@
   },
   "device_automation": {
     "trigger_type": {
-      "vidaa.turn_on": "Запрошено включение устройства"
+      "vidaa.turn_on": "Запрошено включение устройства",
+      "vidaa": {
+        "turn_on": "Запрошено включение устройства"
+      }
     }
   },
   "triggers": {
     "turn_on": {
-      "name": "Запрошено включение",
-      "description": "Срабатывает, когда запрашивается включение одного или нескольких телевизоров VIDAA.",
+      "name": "Включение",
+      "description": "Срабатывает при запросе включения одного или нескольких ТВ VIDAA.",
       "fields": {
         "device_id": {
-          "description": "Телевизоры для отслеживания. Требуется как минимум одно устройство или объект.",
+          "description": "Отслеживаемые ТВ. Требуется хотя бы одно устройство или сущность.",
           "name": "Устройства"
         },
         "entity_id": {
-          "description": "Медиаплееры телевизоров для отслеживания. Требуется как минимум одно устройство или объект.",
-          "name": "Объекты"
+          "description": "Отслеживаемые медиаплееры ТВ. Требуется хотя бы одно устройство или сущность.",
+          "name": "Сущности"
         }
       }
     }

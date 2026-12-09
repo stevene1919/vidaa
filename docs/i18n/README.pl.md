@@ -78,6 +78,7 @@ Oficjalne wsparcie dla **wszystkich telewizorów i projektorów z systemem VIDAA
 - **Dedykowany wirtualny pilot (`remote`)**: Klawisze nawigacyjne D-pad, klawiatura numeryczna, przyciski funkcyjne, przyciski kolorowe oraz w pełni konfigurowalne opóźnienia i powtórzenia klawiszy.
 - **Regulacja parametrów obrazu i dźwięku (`select` i `number`)**: Zmiana trybów obrazu (`Standardowy`, `Kino`, `Dynamiczny`, `Sport`, `Filmmaker`) oraz precyzyjne suwaki podświetlenia, jasności i kontrastu; zmiana profili dźwięku korektora i wyjścia audio.
 - **Automatyzacje włączania (`device_trigger`)**: Natywna obsługa wyzwalacza `vidaa.turn_on` do wygodnego sterowania inteligentnymi gniazdkami lub wysyłania pakietów Wake-on-LAN.
+- **Opcjonalny dwukierunkowy mostek MQTT**: Udostępnia znormalizowany stan i informacje o TV oraz opcjonalne polecenia zdalnego sterowania przez wbudowaną integrację MQTT Home Assistant ([Przewodnik po mostku MQTT](../mqtt_bridge.md)).
 
 ---
 
@@ -93,3 +94,4 @@ Oficjalne wsparcie dla **wszystkich telewizorów i projektorów z systemem VIDAA
 | 🔒 **[Zaawansowana konfiguracja SSL](../certificates.md)** | Własne certyfikaty PEM, polecenia OpenSSL i weryfikacja kluczy. |
 | 🧪 **[Narzędzia diagnostyczne i testowe CLI](../cli_tools.md)** | Samodzielne skrypty diagnostyczne (`scripts/test_client.py`, `scripts/diag.sh`). |
 | 🩺 **[Rozwiązywanie problemów](../troubleshooting.md)** | Diagnoza błędów połączenia, problemów z certyfikatami i procedury naprawcze. |
+| 📡 **[Mostek MQTT Home Assistant](../mqtt_bridge.md)** | Opcjonalne dwukierunkowe publikowanie stanu MQTT i zdalne sterowanie dla Node-RED i skryptów. |

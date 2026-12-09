@@ -81,6 +81,7 @@ VIDAA 电视要求在 36669 端口进行双向 TLS 认证。
 - **画质与音效调节 (`select` 与 `number`)**：图像模式（`标准`、`影院`、`动态`、`体育`、`Filmmaker`）、亮度、对比度与背光微调；声音模式与音频输出设备切换。
 - **专用虚拟遥控器 (`remote`)**：方向导航键、数字键、主页/菜单、四色按键及自定义长按连发。
 - **开机自动化触发器 (`device_trigger`)**：原生支持 `vidaa.turn_on` 触发器，用于自动化控制智能插座通电或发送局域网唤醒。
+- **可选双向 MQTT 桥接**：通过 Home Assistant 内置的 MQTT 集成公开规范化的电视状态/信息并接收远程控制命令，方便接入 Node-RED 与外部脚本（[MQTT 桥接指南](../mqtt_bridge.md)）。
 
 ---
 
@@ -96,3 +97,4 @@ VIDAA 电视要求在 36669 端口进行双向 TLS 认证。
 | 🔒 **[高级 SSL 证书](../certificates.md)** | 证书路径、自建 PEM 证书与 OpenSSL 命令行操作。 |
 | 🧪 **[CLI 测试与诊断工具](../cli_tools.md)** | 独立排错工具（`scripts/test_client.py`、`scripts/diag.sh`）。 |
 | 🩺 **[故障排除与排错指南](../troubleshooting.md)** | 网络连接、证书认证及配对失败排查方案。 |
+| 📡 **[Home Assistant MQTT 桥接](../mqtt_bridge.md)** | 面向 Node-RED 与外部脚本的可选双向 MQTT 状态发布及远程控制。 |

@@ -11,8 +11,8 @@
         },
         "sections": {
           "advanced_options": {
-            "name": "Erweiterte Verbindungs- & OEM-Markeneinstellungen",
-            "description": "Optional: Automatische Profilaushandlung und Erkennung der OEM-Herstellermarke überschreiben."
+            "name": "Erweiterte Verbindung & OEM-Marke",
+            "description": "Optional: Automatische Profilerkennung und OEM-Herstellererkennung überschreiben."
           }
         }
       },
@@ -113,8 +113,8 @@
           "secondary_mac_address": "Sekundäre MAC-Adresse (WLAN oder Ethernet)"
         },
         "data_description": {
-          "enable_wol": "Broadcasts magic packets to wake the TV from deep sleep or standby when network interfaces power down.",
-          "secondary_mac_address": "Enter the TV's second physical network interface MAC (e.g. Ethernet MAC if connected via Wi-Fi, or vice-versa). WoL magic packets will be broadcast simultaneously to both MAC addresses."
+          "enable_wol": "Sendet Magic-Packets zum Aufwecken des TVs aus dem Tiefschlaf oder Standby.",
+          "secondary_mac_address": "Geben Sie die zweite physische MAC-Adresse des TVs ein (z. B. Ethernet-MAC bei WLAN-Verbindung). WoL-Pakete werden an beide MACs gesendet."
         }
       },
       "playback_sources": {
@@ -126,14 +126,14 @@
           "enable_cec_names": "Namen angeschlossener HDMI-CEC-Geräte in Quellen anzeigen (z. B. 'HDMI 2 (PlayStation 5)')",
           "enable_app_icons": "Online-App-Grafiken anzeigen (img.vidaahub.com)",
           "playback_debounce": "Wiedergabestatus-Einschwingfenster / Entprellung (Sekunden)",
-          "sources": "Enabled Sources & Applications"
+          "sources": "Aktivierte Quellen & Apps"
         },
         "data_description": {
           "playback_debounce": "Dauer in Sekunden, um flüchtige Statuswechsel beim Starten oder Puffern von Streaming-Apps herauszufiltern.",
-          "include_apps_in_sources": "Displays installed streaming apps (Netflix, YouTube, Prime Video, etc.) alongside physical HDMI inputs in the Media Player source dropdown.",
-          "sources": "Select which inputs and apps appear in the source selector. Leave empty or select all to display every detected source.",
-          "enable_media_controls": "Exposes media transport controls (Play, Pause, Stop, Previous, Next) on the Media Player card for supported apps and media playback.",
-          "enable_cec_names": "Replaces generic input labels like 'HDMI 2' with active device names reported over HDMI-CEC (e.g. 'PlayStation 5', 'Apple TV').",
+          "include_apps_in_sources": "Zeigt installierte Streaming-Apps (Netflix, YouTube, Prime Video usw.) neben physischen HDMI-Eingängen in der Quellenliste an.",
+          "sources": "Wählen Sie, welche Eingänge und Apps in der Quellenauswahl erscheinen. Leer lassen oder alle wählen, um alle erkannten Quellen anzuzeigen.",
+          "enable_media_controls": "Zeigt Mediensteuerungstasten (Wiedergabe, Pause, Stopp, Zurück, Weiter) auf der Media-Player-Karte an.",
+          "enable_cec_names": "Ersetzt generische Eingangsbezeichnungen wie 'HDMI 2' durch aktive HDMI-CEC-Gerätenamen (z. B. 'PlayStation 5', 'Apple TV').",
           "enable_app_icons": "Zeigt Remote-App-Logos vom VIDAA-CDN auf dem Media Player, dem Active-App-Sensor und im Medienbrowser an. Fällt bei Nichterreichbarkeit automatisch auf Material Design Icons zurück; zum rein lokalen Betrieb deaktivieren."
         }
       },
@@ -150,9 +150,9 @@
         "data_description": {
           "enable_picture_controls": "Creates picture mode selector and backlight, brightness, and contrast slider entities. Disabling removes these entities from Home Assistant.",
           "enable_sound_controls": "Creates an equalizer sound preset selector entity (Standard, Theatre, Music, Speech, Late Night, Sports).",
-          "enable_audio_only": "Creates a switch entity to turn off the display panel while keeping audio streaming active (ideal for music, radio, and podcasts).",
-          "key_delay": "Delay between sequential keystrokes when sending remote button sequences or automated commands.",
-          "key_repeat": "Number of times a keystroke is transmitted per command when no explicit repeat count is specified."
+          "enable_audio_only": "Erstellt einen Schalter zum Ausschalten des Bildschirms bei aktiver Audioausgabe (ideal für Musik, Radio und Podcasts).",
+          "key_delay": "Verzögerung zwischen aufeinanderfolgenden Tastendrücken bei Fernbedienungssequenzen.",
+          "key_repeat": "Anzahl der Übertragungen pro Tastendruck, wenn keine Wiederholungsanzahl angegeben ist."
         }
       },
       "security": {
@@ -167,10 +167,10 @@
           "cert_file": "Neues Zertifikat oder neue App hochladen (.apk / .p12 / .pem)"
         },
         "data_description": {
-          "auth_profile": "Select the encryption and pairing protocol. 'Auto Detect' automatically negotiates based on TV model and firmware version.",
-          "brand": "Select the TV manufacturer brand to load OEM-specific MQTT topics and client IDs. Use 'Auto Detect' unless pairing fails.",
+          "auth_profile": "Wählen Sie das Verschlüsselungs- und Kopplungsprotokoll. 'Auto Detect' erkennt dies automatisch anhand von Modell und Firmware.",
+          "brand": "Wählen Sie die TV-Herstellermarke für OEM-spezifische MQTT-Topics und Client-IDs.",
           "use_ssl": "Aktiviert die TLS/SSL-Verschlüsselung auf Port 36669. Erforderlich für alle modernen VIDAA-Fernseher (VIDAA U4+). Nur für ältere Firmware vor 2022 (Protokoll 3160) deaktivieren.",
-          "cert_file": "Upload an updated VIDAA APK, XAPK, or .p12 keystore to extract and install new certificates into Home Assistant storage."
+          "cert_file": "Laden Sie eine VIDAA-APK, -XAPK oder .p12-Datei hoch, um neue Zertifikate automatisch in Home Assistant zu installieren."
         },
         "sections": {
           "manual_certificates": {
@@ -240,7 +240,7 @@
         "name": "In Benutzung"
       },
       "auth_problem": {
-        "name": "Authentication problem"
+        "name": "Authentifizierungsproblem"
       }
     },
     "button": {
@@ -403,13 +403,13 @@
   },
   "exceptions": {
     "ambiguous_target": {
-      "message": "Es sind mehrere VIDAA Smart TVs konfiguriert. Bitte geben Sie einen Ziel-Fernseher an oder verwenden Sie 'all', um alle Fernseher anzusprechen."
+      "message": "Mehrere VIDAA Smart TVs sind konfiguriert. Bitte geben Sie einen Ziel-TV an oder verwenden Sie 'all' für alle TVs."
     },
     "no_target_device": {
-      "message": "Es wurde kein passender VIDAA Smart TV für das angegebene Dienstaufrufziel gefunden."
+      "message": "Für das angegebene Dienstziel wurde kein passender VIDAA Smart TV gefunden."
     },
     "not_connected": {
-      "message": "Befehl kann nicht gesendet werden: Der Fernseher ist derzeit nicht verbunden."
+      "message": "TV offline: Gerät nicht erreichbar."
     },
     "send_key_failed": {
       "message": "Taste {key} konnte nicht gesendet werden: {error}"
@@ -427,7 +427,7 @@
       "message": "Kanalziffer {digit} konnte nicht gesendet werden: {error}"
     },
     "change_channel_confirm_failed": {
-      "message": "Kanal-Bestätigungstaste konnte nicht gesendet werden: {error}"
+      "message": "Kanalbestätigungstaste konnte nicht gesendet werden: {error}"
     },
     "launch_app_failed": {
       "message": "App {app_name} konnte nicht gestartet werden: {error}"
@@ -442,25 +442,25 @@
       "message": "Texteingabe konnte nicht gesendet werden: {error}"
     },
     "auth_required": {
-      "message": "Authentication required: Re-pair TV in Settings > Integrations."
+      "message": "Authentifizierung erforderlich: Koppeln Sie den TV unter Einstellungen > Integrationen erneut."
     },
     "turn_on_failed": {
-      "message": "Wake-on-LAN failed: TV did not wake up."
+      "message": "Wake-on-LAN fehlgeschlagen: TV ist nicht aufgewacht."
     },
     "device_off": {
       "message": "Aktion kann nicht ausgeführt werden: Fernseher ist derzeit ausgeschaltet."
     },
     "device_config_entry_not_loaded": {
-      "message": "The VIDAA integration for device {device_id} is not loaded."
+      "message": "Die VIDAA-Integration für Gerät {device_id} ist nicht geladen."
     },
     "device_not_valid": {
-      "message": "Device {device_id} is not a valid VIDAA device."
+      "message": "Gerät {device_id} ist kein gültiges VIDAA-Gerät."
     },
     "invalid_entity_id": {
-      "message": "Entity {entity_id} is not a valid VIDAA entity."
+      "message": "Entität {entity_id} ist keine gültige VIDAA-Entität."
     },
     "unhandled_trigger_type": {
-      "message": "Trigger type {trigger_type} is not handled."
+      "message": "Auslösertyp {trigger_type} wird nicht unterstützt."
     },
     "cannot_connect": {
       "message": "Verbindung zum VIDAA TV unter {ip} nicht möglich: {error}"
@@ -473,7 +473,7 @@
     "auth_profile": {
       "options": {
         "auto": "Automatische Erkennung (Empfohlen)",
-        "modern": "VIDAA 2.0 / 2024+ (vidaa_2024)",
+        "modern": "VIDAA 2.0 / 2024+ (Modern)",
         "middle": "VIDAA 1.5 / Mittlere Generation (3000–3285)",
         "remotenow": "RemoteNOW / 2018–2023 (Standard)",
         "legacy": "Legacy statisch (Vor-2022 / Statische Zugangsdaten)"
@@ -522,10 +522,10 @@
         },
         "error": {
           "certificates_still_missing": "Zertifikate fehlen weiterhin. Bitte sicherstellen, dass hisense.crt und hisense.key vorhanden sind.",
-          "file_too_large": "Die hochgeladene Datei überschreitet das Größenlimit von 150 MB.",
+          "file_too_large": "Die hochgeladene Datei überschreitet das Limit von 150 MB.",
           "invalid_cert_archive": "Aus der hochgeladenen Datei konnte kein gültiger VIDAA-Zertifikatsspeicher extrahiert werden.",
-          "no_p12_found": "Im hochgeladenen Archiv wurde kein kompatibler VIDAA PKCS#12-Keystore gefunden.",
-          "p12_decrypt_failed": "Entschlüsselung des Zertifikatsspeichers fehlgeschlagen. Das Archivpasswort konnte nicht verifiziert werden.",
+          "no_p12_found": "Im hochgeladenen Archiv wurde kein kompatibler VIDAA-PKCS#12-Schlüsselspeicher gefunden.",
+          "p12_decrypt_failed": "Der Zertifikatsspeicher konnte nicht entschlüsselt werden. Das Archivpasswort konnte nicht überprüft werden.",
           "invalid_pem_bundle": "Die hochgeladene PEM/CRT-Datei muss sowohl ein Zertifikat als auch einen unverschlüsselten privaten Schlüssel enthalten."
         }
       }
@@ -542,8 +542,8 @@
       }
     },
     "legacy_folder_detected": {
-      "title": "Legacy integration folder detected",
-      "description": "The integration has successfully upgraded to VIDAA Smart TV (`{new_domain}`). The old folder `custom_components/{legacy_domain}` is still present on your storage. Please remove `custom_components/{legacy_domain}` and restart Home Assistant to avoid potential component collisions."
+      "title": "Alter Integrationsordner erkannt",
+      "description": "Die Integration wurde erfolgreich auf VIDAA Smart TV (`{new_domain}`) aktualisiert. Der alte Ordner `custom_components/{legacy_domain}` ist noch vorhanden. Bitte entfernen Sie `custom_components/{legacy_domain}` und starten Sie Home Assistant neu."
     },
     "hostname_not_supported": {
       "title": "Hostname statt IP-Adresse konfiguriert ({name})",
@@ -552,23 +552,26 @@
   },
   "device_automation": {
     "trigger_type": {
-      "vidaa.turn_on": "Device is requested to turn on"
+      "vidaa.turn_on": "Device is requested to turn on",
+      "vidaa": {
+        "turn_on": "Einschalten des Geräts angefordert"
+      }
     }
   },
   "triggers": {
     "turn_on": {
-      "description": "Triggers when one or more VIDAA Smart TVs are requested to turn on.",
+      "description": "Löst aus, wenn ein oder mehrere VIDAA Smart TVs eingeschaltet werden sollen.",
       "fields": {
         "device_id": {
-          "description": "The TVs to listen to. At least one device or entity is required.",
-          "name": "Devices"
+          "description": "Die zu überwachenden TVs. Mindestens ein Gerät oder eine Entität ist erforderlich.",
+          "name": "Geräte"
         },
         "entity_id": {
-          "description": "The TV media players to listen to. At least one device or entity is required.",
-          "name": "Entities"
+          "description": "Die zu überwachenden TV-Mediaplayer. Mindestens ein Gerät oder eine Entität ist erforderlich.",
+          "name": "Entitäten"
         }
       },
-      "name": "Turn on"
+      "name": "Einschalten"
     }
   }
 }

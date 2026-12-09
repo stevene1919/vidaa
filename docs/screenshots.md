@@ -36,7 +36,7 @@ The primary device overview page displaying media controls, power state, input s
 </p>
 
 ### Configurable Options Dialog
-Configure Wake-on-LAN, media transport controls, app listing in sources, remote entity generation, and SSL mode without re-pairing:
+Configure Wake-on-LAN, media transport controls, app listing in sources, picture/sound/audio-only entities, remote key timings, and SSL mode without re-pairing:
 
 <p align="center">
   <img src="../assets/screenshots/configuration_options.png" alt="Configuration Options" width="60%" />

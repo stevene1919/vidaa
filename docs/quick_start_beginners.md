@@ -43,12 +43,17 @@ flowchart LR
 
 ---
 
-### Step 2: Add Integration & Upload Directly in Home Assistant
+### Step 2: Add Integration & Upload Certificates (If Prompted)
 
 1. In Home Assistant, navigate to **Settings → Devices & Services**.
-2. Click the blue **Add Integration** button in the bottom right corner.
+2. Click the blue **Add Integration** button in the bottom right corner (or click **Configure** if your TV was auto-discovered).
 3. Search for **VIDAA Smart TV** and select it.
-4. **Certificate Upload Form**:
+4. **Enter Your TV's IP Address** *(manual setup only — auto-discovered TVs skip this step)*:
+   - Enter your TV's local IP address (e.g. `192.168.1.50` — DNS hostnames are not supported; use auto-discovery or set a static DHCP reservation on your router).
+     *(You can find this on your TV under **Settings → Network → Network Information**).*
+   - Leave **Brand** and **Auth Profile** under **Advanced Options** set to **Auto Detect (Recommended)**.
+   - Click **Submit**.
+5. **Certificate Upload Form** *(if prompted)*:
    - If certificates are not already present on your system, Home Assistant will prompt: **"Upload VIDAA App or Certificate Archive"**.
    - Click the file selector and choose your downloaded **`.apk`** (under 100 MB) or `.p12` file (or drag and drop it into the box).
    - Click **Submit**.
@@ -58,16 +63,11 @@ flowchart LR
 
 ---
 
-### Step 3: Enter Your TV's IP & 4-Digit Screen PIN
+### Step 3: Enter the 4-Digit Screen PIN
 
-1. Enter your TV's local IP address (e.g. `192.168.1.50` — DNS hostnames are not supported; use auto-discovery or set a static DHCP reservation on your router).
-   *(You can find this on your TV under **Settings → Network → Network Information**).*
-2. Leave **Auth Profile** and **Brand** set to **Auto Detect (Recommended)**.
+1. Look at your TV screen—a **4-digit PIN code** will appear!
+2. Type that 4-digit code into the prompt in Home Assistant.
 3. Click **Submit**.
-4. **Enter the 4-Digit PIN**:
-   - Look at your TV screen—a **4-digit PIN code** will appear!
-   - Type that 4-digit code into the prompt in Home Assistant.
-   - Click **Submit**.
 
 🎉 **You're all done!** Your TV will appear in Home Assistant with full media controls, volume slider, input source selector, remote navigation, and app launcher.
 

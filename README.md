@@ -99,9 +99,9 @@ This integration officially supports **any smart TV running VIDAA OS** (pairing 
 - **Dedicated Remote Platform**: Fast key command dispatching, key aliases (`home`, `menu`, `back`, `ok`, etc.), configurable repeat counts, inter-key delay options, and **Remote Activity Tracking** (`RemoteEntityFeature.ACTIVITY` exposing current active app with `remote.turn_on(activity=...)` support).
 - **Picture & Display Adjustments (`number` & `select`)**: Fine-tune Backlight, Brightness, and Contrast slider entities (0–100) and switch Picture Modes (`Standard`, `Cinema Day`, `Cinema Night`, `Dynamic`, `Sports`, `Game`, `Filmmaker Mode`) dynamically.
 - **Sound Mode Selector (`select`)**: Switch real-time TV sound equalizer modes (`Standard`, `Theatre`, `Music`, `Speech`, `Late Night`, `Sports`). Audio output routing (`TV Speakers` vs `ARC / eARC`) is exposed as the `audio_output` attribute on the media player.
-- **Subnet Wake-on-LAN**: Reliable, multi-burst WoL magic packet dispatching with configurable subnet broadcasting across dual-NIC and VLAN networks.
+- **Subnet Wake-on-LAN**: Reliable, multi-burst WoL magic packet dispatching across dual-NIC and VLAN networks.
 - **Optional Bidirectional MQTT Bridge**: Expose normalized TV state/info and optional remote control topics (`<prefix>/set`, `<prefix>/set/<action>`) through Home Assistant's built-in MQTT integration for Node-RED, scripts, and external dashboards ([MQTT Bridge Guide](docs/mqtt_bridge.md)).
-- **Tabbed Options Flow**: Beautiful, categorized options menu (General & Power, Sources & Media, Remote Key Timings, Security & Brand, and MQTT Bridge when HA MQTT is active) for adjusting settings without re-pairing.
+- **Tabbed Options Flow**: Beautiful, categorized options menu (`Power & Network`, `Playback & Sources`, `Entities & Remote Controls`, `Connection & Security`, and `MQTT Bridge` when HA MQTT is active) for adjusting settings without re-pairing.
 
 ---
 

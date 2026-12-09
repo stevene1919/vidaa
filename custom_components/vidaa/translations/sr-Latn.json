@@ -56,18 +56,6 @@
           "certfile": "Putanja do datoteke sertifikata (.crt / .pem)",
           "keyfile": "Putanja do datoteke privatnog ključa (.key / .pem)"
         }
-      },
-      "options": {
-        "title": "Funkcije i opcije uređaja",
-        "description": "Prilagodite funkcije za vaš VIDAA Smart TV.",
-        "data": {
-          "enable_wol": "Omogući Wake-on-LAN (WoL)",
-          "include_apps_in_sources": "Uključi striming aplikacije u listu izvora",
-          "enable_media_controls": "Omogući kontrole reprodukcije medija",
-          "enable_picture_controls": "Omogući kontrole režima i kalibracije slike",
-          "enable_sound_controls": "Omogući birač režima zvuka",
-          "enable_audio_only": "Omogući prekidač Samo zvuk (isključen ekran)"
-        }
       }
     },
     "error": {

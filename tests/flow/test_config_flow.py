@@ -108,15 +108,7 @@ async def test_options_step_creates_entry():
     mock_client.disconnect = MagicMock()
     flow.client = mock_client
 
-    result = await flow.async_step_options(
-        user_input={
-            "enable_wol": True,
-            "include_apps_in_sources": True,
-            "enable_picture_controls": False,
-            "enable_sound_controls": False,
-            "enable_audio_only": False,
-        }
-    )
+    result = await flow._async_finish_setup()
 
     assert result["type"] == "create_entry"
     assert result["title"] == "Hisense TV"
@@ -126,6 +118,9 @@ async def test_options_step_creates_entry():
     assert result["data"][CONF_MANUFACTURER] == "Hisense"
     assert result["data"][CONF_BRAND] == "his"
     assert result["data"][CONF_SW_VERSION] == "V1.0"
+    assert result["options"]["enable_wol"] is True
+    assert result["options"]["include_apps_in_sources"] is True
+    assert result["options"]["enable_media_controls"] is False
     assert result["options"]["enable_picture_controls"] is False
     assert result["options"]["enable_sound_controls"] is False
     assert result["options"]["enable_audio_only"] is False
@@ -134,8 +129,8 @@ async def test_options_step_creates_entry():
 
 
 @pytest.mark.anyio
-async def test_capability_probing_in_config_flow(monkeypatch):
-    """Test capability probing dynamically updates option defaults."""
+async def test_pin_submit_finishes_with_safe_defaults_without_capability_probe(monkeypatch):
+    """Submitting PIN finishes setup directly with safe defaults and skips capability probing."""
     hass = MagicMock(spec=HomeAssistant)
     hass.async_add_executor_job = AsyncMock(side_effect=lambda func, *args: func(*args))
 
@@ -149,21 +144,33 @@ async def test_capability_probing_in_config_flow(monkeypatch):
 
     mock_client = MagicMock()
     mock_client.connected = True
-    mock_client.picture_settings = {"91": MagicMock()}
-    mock_client.sound_settings = {}
+    mock_client.brand = "his"
+    mock_client.client_id = "test_client_id"
+    mock_client.username = "hisense"
+    mock_client.password = "pass"
+    mock_client.access_token = "token123"
+    mock_client.access_token_time = 1700000000
+    mock_client.access_token_duration = 3600
+    mock_client.refresh_token = "reftoken123"
+    mock_client.refresh_token_time = 1700000000
+    mock_client.refresh_token_duration = 86400
+    mock_client.async_submit_pin = AsyncMock(return_value={"accesstoken": "token123"})
+    mock_client.async_get_device_fingerprint = AsyncMock(return_value={})
     mock_client.async_get_picture_settings = AsyncMock()
     mock_client.async_get_sound_settings = AsyncMock()
-    mock_client.get_picture_settings = mock_client.async_get_picture_settings
-    mock_client.get_sound_settings = mock_client.async_get_sound_settings
+    mock_client.async_disconnect = AsyncMock()
     flow.client = mock_client
 
-    await flow._async_probe_device_capabilities()
-    assert mock_client.get_picture_settings.called
-    assert mock_client.get_sound_settings.called
-
-    form_result = await flow.async_step_options()
-    assert form_result["type"] == "form"
-    assert form_result["step_id"] == "options"
+    result = await flow.async_step_auth(user_input={"pin_code": "1234"})
+    assert result["type"] == "create_entry"
+    assert result["options"]["enable_wol"] is True
+    assert result["options"]["include_apps_in_sources"] is True
+    assert result["options"]["enable_media_controls"] is False
+    assert result["options"]["enable_picture_controls"] is False
+    assert result["options"]["enable_sound_controls"] is False
+    assert result["options"]["enable_audio_only"] is False
+    assert not mock_client.async_get_picture_settings.called
+    assert not mock_client.async_get_sound_settings.called
 
 
 @pytest.mark.anyio
@@ -422,7 +429,7 @@ async def test_ssdp_discovery_toshiba_tv(monkeypatch):
     mock_client.disconnect = MagicMock()
     flow.client = mock_client
 
-    result_options = await flow.async_step_options(user_input={})
+    result_options = await flow._async_finish_setup()
     assert result_options["type"] == "create_entry"
     assert result_options["data"][CONF_BRAND] == "tos"
     assert result_options["data"][CONF_MANUFACTURER] == "Toshiba"
@@ -605,7 +612,7 @@ async def test_user_step_legacy_profile_without_certs_proceeds(monkeypatch):
     )
     monkeypatch.setattr(
         "custom_components.vidaa.config_flow.VidaaConfigFlow._async_init_client_and_auth",
-        AsyncMock(return_value={"type": "form", "step_id": "options"}),
+        AsyncMock(return_value={"type": "create_entry", "title": "Hisense TV", "data": {}, "options": {}}),
     )
     monkeypatch.setattr(
         "custom_components.vidaa.config_flow.VidaaConfigFlow._async_resolve_ssl_certs",
@@ -613,8 +620,7 @@ async def test_user_step_legacy_profile_without_certs_proceeds(monkeypatch):
     )
 
     result = await flow.async_step_user(user_input={"ip_address": "192.168.1.46", "auth_profile": "legacy"})
-    assert result["type"] == "form"
-    assert result["step_id"] == "options"
+    assert result["type"] == "create_entry"
     assert flow.certfile is None
     assert flow.keyfile is None
     assert flow.use_ssl is True

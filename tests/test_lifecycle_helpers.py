@@ -17,7 +17,6 @@ from custom_components.vidaa.flow.helpers import (
     UploadedCertProcessingError,
     async_disconnect_existing_client,
     async_discover_device_details,
-    async_probe_device_capabilities,
     async_process_uploaded_cert_file,
     async_resolve_mac,
     collect_client_auth_data,
@@ -168,11 +167,6 @@ async def test_flow_helpers_coverage() -> None:
     )
     d3 = await async_discover_device_details(MagicMock(), fp_client, "192.168.1.100")
     assert d3["mac_address"] == "aa:bb:cc:11:22:33" and d3["manufacturer"] == "Hisense"
-
-    # async_probe_device_capabilities exception branch
-    cap_client = MagicMock(connected=True)
-    cap_client.async_get_picture_settings = AsyncMock(side_effect=RuntimeError("probe fail"))
-    await async_probe_device_capabilities(MagicMock(), cap_client, "192.168.1.100")
 
     # async_disconnect_existing_client with entry_id filter
     c_match = MagicMock(ip="192.168.1.100", mac="e8:51:77:aa:bb:cc", async_disconnect=AsyncMock())

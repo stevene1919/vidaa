@@ -21,7 +21,6 @@ from ._types import _FlowAttrBase
 from .helpers import (
     async_disconnect_existing_client,
     async_discover_device_details,
-    async_probe_device_capabilities,
     async_resolve_mac,
     collect_client_auth_data,
 )
@@ -70,10 +69,6 @@ class UserFlowHelpersMixin(_FlowAttrBase):
             self.secondary_mac_address = details["secondary_mac_address"]
         if details.get("mac_address") and not self.mac_address:
             self.mac_address = details["mac_address"]
-
-    async def _async_probe_device_capabilities(self) -> None:
-        """Probe TV capabilities (picture/sound menus) to set intelligent default options."""
-        await async_probe_device_capabilities(self.hass, self.client, self.ip_address)
 
     async def _async_disconnect_existing_client(self) -> None:
         """Disconnect any running client for this IP/MAC to avoid MQTT session collision during pairing."""

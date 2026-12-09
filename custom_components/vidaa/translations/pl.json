@@ -56,18 +56,6 @@
           "certfile": "Ścieżka do pliku certyfikatu (.crt / .pem)",
           "keyfile": "Ścieżka do pliku klucza prywatnego (.key / .pem)"
         }
-      },
-      "options": {
-        "title": "Funkcje i opcje urządzenia",
-        "description": "Dostosuj funkcje telewizora VIDAA Smart TV.",
-        "data": {
-          "enable_wol": "Włącz Wake-on-LAN (WoL)",
-          "include_apps_in_sources": "Uwzględnij aplikacje strumieniowe na liście źródeł",
-          "enable_media_controls": "Włącz sterowanie odtwarzaniem multimediów",
-          "enable_picture_controls": "Włącz sterowanie trybem obrazu i kalibracją",
-          "enable_sound_controls": "Włącz selektor trybów dźwięku",
-          "enable_audio_only": "Włącz przełącznik tylko audio (wyłączony ekran)"
-        }
       }
     },
     "error": {

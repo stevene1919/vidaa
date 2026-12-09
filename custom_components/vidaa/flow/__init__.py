@@ -8,10 +8,8 @@ from .discovery import DiscoveryFlowMixin
 from .helpers import (
     async_disconnect_existing_client,
     async_discover_device_details,
-    async_probe_device_capabilities,
     async_resolve_mac,
-    build_entry_options,
-    build_options_schema,
+    build_default_entry_options,
     collect_client_auth_data,
     resolve_ssl_certs,
 )
@@ -31,10 +29,8 @@ __all__ = [
     "VidaaOptionsFlowHandler",
     "async_disconnect_existing_client",
     "async_discover_device_details",
-    "async_probe_device_capabilities",
     "async_resolve_mac",
-    "build_entry_options",
-    "build_options_schema",
+    "build_default_entry_options",
     "collect_client_auth_data",
     "resolve_ssl_certs",
 ]

@@ -6,7 +6,6 @@ import contextlib
 import ipaddress
 from typing import TYPE_CHECKING, Any
 
-import voluptuous as vol
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import format_mac
 
@@ -41,6 +40,8 @@ from ..const import (
     DEFAULT_BRAND,
     DEFAULT_ENABLE_AUDIO_ONLY,
     DEFAULT_ENABLE_MEDIA_CONTROLS,
+    DEFAULT_ENABLE_PICTURE_CONTROLS,
+    DEFAULT_ENABLE_SOUND_CONTROLS,
     DEFAULT_ENABLE_WOL,
     DEFAULT_INCLUDE_APPS_IN_SOURCES,
     DEFAULT_USE_SSL,
@@ -55,7 +56,6 @@ from .cert_upload import (
 from .device_discovery import (
     async_disconnect_existing_client,
     async_discover_device_details,
-    async_probe_device_capabilities,
 )
 
 if TYPE_CHECKING:
@@ -65,11 +65,9 @@ __all__ = [
     "UploadedCertProcessingError",
     "async_disconnect_existing_client",
     "async_discover_device_details",
-    "async_probe_device_capabilities",
     "async_process_uploaded_cert_file",
     "async_resolve_mac",
-    "build_entry_options",
-    "build_options_schema",
+    "build_default_entry_options",
     "collect_client_auth_data",
     "extract_and_install_certs",
     "normalize_ip_address",
@@ -95,29 +93,15 @@ def unwrap_section_data(user_input: dict[str, Any] | None) -> dict[str, Any]:
     return res
 
 
-def build_options_schema(picture_supported: bool, sound_supported: bool) -> vol.Schema:
-    """Build the configuration options schema for initial setup and options flow."""
-    return vol.Schema(
-        {
-            vol.Optional(CONF_ENABLE_WOL, default=DEFAULT_ENABLE_WOL): bool,
-            vol.Optional(CONF_INCLUDE_APPS_IN_SOURCES, default=DEFAULT_INCLUDE_APPS_IN_SOURCES): bool,
-            vol.Optional(CONF_ENABLE_MEDIA_CONTROLS, default=DEFAULT_ENABLE_MEDIA_CONTROLS): bool,
-            vol.Optional(CONF_ENABLE_PICTURE_CONTROLS, default=picture_supported): bool,
-            vol.Optional(CONF_ENABLE_SOUND_CONTROLS, default=sound_supported): bool,
-            vol.Optional(CONF_ENABLE_AUDIO_ONLY, default=DEFAULT_ENABLE_AUDIO_ONLY): bool,
-        }
-    )
-
-
-def build_entry_options(user_input: dict[str, Any], picture_supported: bool, sound_supported: bool) -> dict[str, Any]:
-    """Map user input to config entry options dictionary."""
+def build_default_entry_options() -> dict[str, Any]:
+    """Return safe default options dictionary for newly created config entries."""
     return {
-        CONF_ENABLE_WOL: user_input.get(CONF_ENABLE_WOL, DEFAULT_ENABLE_WOL),
-        CONF_INCLUDE_APPS_IN_SOURCES: user_input.get(CONF_INCLUDE_APPS_IN_SOURCES, DEFAULT_INCLUDE_APPS_IN_SOURCES),
-        CONF_ENABLE_MEDIA_CONTROLS: user_input.get(CONF_ENABLE_MEDIA_CONTROLS, DEFAULT_ENABLE_MEDIA_CONTROLS),
-        CONF_ENABLE_PICTURE_CONTROLS: user_input.get(CONF_ENABLE_PICTURE_CONTROLS, picture_supported),
-        CONF_ENABLE_SOUND_CONTROLS: user_input.get(CONF_ENABLE_SOUND_CONTROLS, sound_supported),
-        CONF_ENABLE_AUDIO_ONLY: user_input.get(CONF_ENABLE_AUDIO_ONLY, DEFAULT_ENABLE_AUDIO_ONLY),
+        CONF_ENABLE_WOL: DEFAULT_ENABLE_WOL,
+        CONF_INCLUDE_APPS_IN_SOURCES: DEFAULT_INCLUDE_APPS_IN_SOURCES,
+        CONF_ENABLE_MEDIA_CONTROLS: DEFAULT_ENABLE_MEDIA_CONTROLS,
+        CONF_ENABLE_PICTURE_CONTROLS: DEFAULT_ENABLE_PICTURE_CONTROLS,
+        CONF_ENABLE_SOUND_CONTROLS: DEFAULT_ENABLE_SOUND_CONTROLS,
+        CONF_ENABLE_AUDIO_ONLY: DEFAULT_ENABLE_AUDIO_ONLY,
     }
 
 

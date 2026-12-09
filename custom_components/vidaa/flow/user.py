@@ -21,14 +21,11 @@ from ..const import (
     CONF_IP_ADDRESS,
     DEFAULT_AUTH_PROFILE,
     DEFAULT_BRAND_OPTION,
-    DEFAULT_ENABLE_PICTURE_CONTROLS,
-    DEFAULT_ENABLE_SOUND_CONTROLS,
 )
 from .helpers import (
     async_discover_device_details,
     async_resolve_mac,
-    build_entry_options,
-    build_options_schema,
+    build_default_entry_options,
     normalize_ip_address,
     unwrap_section_data,
 )
@@ -130,31 +127,17 @@ class UserFlowMixin(UserFlowHelpersMixin):
             errors=errors,
         )
 
-    async def async_step_options(self, user_input: dict[str, Any] | None = None) -> config_entries.ConfigFlowResult:
-        """Allow configuring initial options during setup."""
-        picture_supported = (
-            bool(getattr(self.client, "picture_settings", None)) if self.client else DEFAULT_ENABLE_PICTURE_CONTROLS
-        )
-        sound_supported = (
-            bool(getattr(self.client, "sound_settings", None)) if self.client else DEFAULT_ENABLE_SOUND_CONTROLS
-        )
-
-        if user_input is not None and self.client:
-            entry_data = self._get_client_auth_data()
-
+    async def _async_finish_setup(self) -> config_entries.ConfigFlowResult:
+        """Finalize initial setup with safe default options and disconnect temporary client."""
+        entry_data = self._get_client_auth_data()
+        if self.client is not None:
             await self.client.async_disconnect()
             self.client = None
-
-            default_title = f"{BRAND_MAP.get(self.brand, 'VIDAA')} TV ({self.ip_address})"
-            return self.async_create_entry(
-                title=self.discovered_title or default_title,
-                data=entry_data,
-                options=build_entry_options(user_input, picture_supported, sound_supported),
-            )
-
-        return self.async_show_form(
-            step_id="options",
-            data_schema=cast(Any, build_options_schema(picture_supported, sound_supported)),
+        default_title = f"{BRAND_MAP.get(self.brand, 'VIDAA')} TV ({self.ip_address})"
+        return self.async_create_entry(
+            title=self.discovered_title or default_title,
+            data=entry_data,
+            options=build_default_entry_options(),
         )
 
     @callback

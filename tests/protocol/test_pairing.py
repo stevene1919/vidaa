@@ -207,8 +207,7 @@ async def test_static_session_without_challenge_skips_pin_form(monkeypatch, no_n
 
     result = await flow._async_init_client_and_auth()
 
-    assert result["type"] == "form"
-    assert result["step_id"] == "options"
+    assert result["type"] == "create_entry"
 
 
 @pytest.mark.anyio
@@ -237,10 +236,7 @@ async def test_static_pin_submit_completes_flow(monkeypatch, no_network_start_au
     shown = await flow._async_init_client_and_auth()
     assert shown["step_id"] == "auth"
 
-    result = await flow.async_step_auth(user_input={"pin_code": "0656"})
-    assert result["step_id"] == "options"
-
-    entry = await flow.async_step_options(user_input={"enable_wol": True})
+    entry = await flow.async_step_auth(user_input={"pin_code": "0656"})
     assert entry["type"] == "create_entry"
 
 
@@ -379,7 +375,7 @@ async def test_static_no_challenge_disconnects_probe_client(monkeypatch, no_netw
 
     result = await flow._async_init_client_and_auth()
 
-    assert result["step_id"] == "options"
+    assert result["type"] == "create_entry"
     assert disconnected, "the probe connection must be dropped on the no-challenge path"
 
 

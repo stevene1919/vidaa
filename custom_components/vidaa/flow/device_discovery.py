@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import contextlib
 import logging
 import sys
@@ -111,20 +110,6 @@ async def async_discover_device_details(
             details["title"] = f"{brand_display} TV ({default_ip})" if default_ip else f"{brand_display} TV"
 
     return details
-
-
-async def async_probe_device_capabilities(
-    hass: HomeAssistant, client: VidaaClient | None, ip_address: str | None
-) -> None:
-    """Probe TV capabilities (picture/sound menus) to set intelligent default options."""
-    if not client or not client.connected:
-        return
-    try:
-        await client.async_get_picture_settings()
-        await client.async_get_sound_settings()
-        await asyncio.sleep(1.0)
-    except Exception as e:
-        _LOGGER.debug("[%s] Error during capability probe: %s", ip_address, e)
 
 
 async def async_disconnect_existing_client(

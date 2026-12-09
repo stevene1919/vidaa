@@ -49,18 +49,6 @@
           "keyfile": "私钥文件路径 (.key / .pem)"
         }
       },
-      "options": {
-        "title": "设备功能与选项",
-        "description": "自定义您的海信 VIDAA 电视功能。",
-        "data": {
-          "enable_wol": "启用局域网唤醒 (WoL) 开机",
-          "include_apps_in_sources": "在播放器输入源列表中包含智能电视应用",
-          "enable_media_controls": "启用媒体播放控制 (播放/暂停、停止、跳过)",
-          "enable_picture_controls": "启用图像模式选择与校准滑块 (背光、亮度、对比度)",
-          "enable_sound_controls": "启用声音模式均衡器预设选择器",
-          "enable_audio_only": "启用“仅音频/关闭屏幕”切换开关"
-        }
-      },
       "upload": {
         "title": "上传客户端证书或应用程序",
         "description": "VIDAA 电视需要 TLS 客户端证书进行安全通信。上传官方 VIDAA / RemoteNOW 安卓应用安装包 (.apk / .xapk) 或已提取的密钥库 (.p12 / .pfx / .pem / .crt)。Home Assistant 将自动提取并妥善保存证书。",

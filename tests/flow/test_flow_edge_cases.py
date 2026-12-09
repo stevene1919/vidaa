@@ -99,7 +99,7 @@ async def test_config_flow_options_factory_and_auth_rehydrate(mock_entry) -> Non
         res_conn = await flow2.async_step_auth()
     assert res_conn["errors"]["base"] == "cannot_connect"
 
-    # Initial setup updates default brand from client.brand before options step
+    # Initial setup updates default brand from client.brand and finishes setup directly
     flow3 = VidaaConfigFlow()
     flow3.hass = hass
     flow3.context = {}
@@ -107,12 +107,11 @@ async def test_config_flow_options_factory_and_auth_rehydrate(mock_entry) -> Non
     flow3.client = MagicMock()
     flow3.client.brand = "loe"
     flow3.client.async_submit_pin = AsyncMock(return_value={"accesstoken": "ok"})
-    with (
-        patch.object(flow3, "_async_discover_device_name", AsyncMock()),
-        patch.object(flow3, "_async_probe_device_capabilities", AsyncMock()),
-    ):
+    flow3.client.async_disconnect = AsyncMock()
+    with patch.object(flow3, "_async_discover_device_name", AsyncMock()):
         res_opts = await flow3.async_step_auth(user_input={"pin_code": "4321"})
-    assert res_opts["step_id"] == "options"
+    assert res_opts["type"] == "create_entry"
+    assert res_opts["data"][CONF_BRAND] == "loe"
     assert flow3.brand == "loe"
 
 

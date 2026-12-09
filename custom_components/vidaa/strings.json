@@ -56,18 +56,6 @@
           "certfile": "Certificate File Path (.crt / .pem)",
           "keyfile": "Private Key File Path (.key / .pem)"
         }
-      },
-      "options": {
-        "title": "Device Features & Options",
-        "description": "Customize features for your VIDAA Smart TV.",
-        "data": {
-          "enable_wol": "Enable Wake-on-LAN (WoL)",
-          "include_apps_in_sources": "Include streaming apps in source list",
-          "enable_media_controls": "Enable media playback controls",
-          "enable_picture_controls": "Enable Picture Mode & Calibration Controls",
-          "enable_sound_controls": "Enable Sound Mode Selector",
-          "enable_audio_only": "Enable Audio-Only (Screen Off) switch"
-        }
       }
     },
     "error": {

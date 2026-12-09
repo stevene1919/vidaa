@@ -49,18 +49,6 @@
           "keyfile": "Privater Schlüsseldateipfad (.key / .pem)"
         }
       },
-      "options": {
-        "title": "Gerätefunktionen & Optionen",
-        "description": "Passe die Funktionen für deinen VIDAA Smart TV an.",
-        "data": {
-          "enable_wol": "Einschalten über Wake-on-LAN aktivieren",
-          "include_apps_in_sources": "Smart-TV-Apps in die Quellenliste des Medienplayers aufnehmen",
-          "enable_media_controls": "Mediensteuerungen aktivieren (Wiedergabe/Pause, Stopp, Überspringen)",
-          "enable_picture_controls": "Bildmodus-Auswahl und Kalibrierungs-Schieberegler aktivieren (Hintergrundbeleuchtung, Helligkeit, Kontrast)",
-          "enable_sound_controls": "Tonmodus-Equalizer-Auswahl aktivieren",
-          "enable_audio_only": "Nur-Audio-Schalter (Bildschirm aus) aktivieren"
-        }
-      },
       "upload": {
         "title": "Client-Zertifikat oder App hochladen",
         "description": "VIDAA-Fernseher erfordern TLS-Client-Zertifikate für die sichere Kommunikation. Lade das offizielle VIDAA / RemoteNOW Android-App-Paket (.apk / .xapk) oder einen extrahierten Keystore (.p12 / .pfx / .pem / .crt) hoch. Home Assistant extrahiert und sichert die Zertifikate automatisch.",

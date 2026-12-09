@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import json
 import logging
 import sys
+from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components import mqtt
@@ -17,6 +20,7 @@ if TYPE_CHECKING:
     from ..client import VidaaClient
 
 _LOGGER = logging.getLogger(__name__)
+_PUBLISH_DEBOUNCE_SECONDS = 0.05
 
 
 def _active_mqtt() -> Any:
@@ -38,6 +42,8 @@ class MqttPublishMixin:
     _last_state_json: str | None
     _last_info_json: str | None
     _last_individual_values: dict[str, str]
+    _availability_lock: asyncio.Lock
+    _timers: dict[str, asyncio.TimerHandle]
 
     def _reset_publish_cache(self) -> None:
         self._last_availability = None
@@ -58,12 +64,15 @@ class MqttPublishMixin:
                 _LOGGER.debug("[%s] Failed to publish MQTT message to %s: %s", self.client.ip, topic, err)
             return False
 
-    async def _async_publish_availability(self, *, online: bool) -> None:
-        status = "online" if online else "offline"
-        if status == self._last_availability:
-            return
-        if await self._async_safe_publish(f"{self.prefix}/availability", status, retain=True):
-            self._last_availability = status
+    async def _async_publish_availability(self, *, online: bool, force: bool = False) -> None:
+        async with self._availability_lock:
+            if online and not self._active:
+                return
+            status = "online" if online else "offline"
+            if not force and status == self._last_availability:
+                return
+            if await self._async_safe_publish(f"{self.prefix}/availability", status, retain=True):
+                self._last_availability = status
 
     async def _async_publish_state(self) -> None:
         if not self._active:
@@ -96,9 +105,60 @@ class MqttPublishMixin:
         if not self._active:
             return
         self._reset_publish_cache()
-        await self._async_publish_availability(online=bool(self.client.connected))
+        await self._async_publish_availability(online=bool(self.client.connected), force=True)
         await self._async_publish_state()
         await self._async_publish_info()
+
+    def _spawn_task(self, coro: Any, suffix: str) -> None:
+        entry_id = getattr(self.entry, "entry_id", "vidaa")
+        self.hass.async_create_background_task(coro, f"vidaa_mqtt_{suffix}_{entry_id}")
+
+    def _schedule_publish(self, kind: str, coro_factory: Callable[[], Any]) -> None:
+        loop = getattr(self.hass, "loop", None)
+        if loop is not None and hasattr(loop, "call_later"):
+            if kind in self._timers:
+                self._timers[kind].cancel()
+            self._timers[kind] = loop.call_later(
+                _PUBLISH_DEBOUNCE_SECONDS,
+                lambda: self._spawn_task(coro_factory(), kind) if self._active else None,
+            )
+        else:
+            self._spawn_task(coro_factory(), kind)
+
+    def _on_connected(self, *_args: Any) -> None:
+        if not self._active:
+            return
+        self._spawn_task(self._async_publish_availability(online=True), "availability_online")
+        self._schedule_publish("state", self._async_publish_state)
+        self._schedule_publish("info", self._async_publish_info)
+
+    def _on_disconnected(self, *_args: Any) -> None:
+        if self._active:
+            self._spawn_task(self._async_publish_availability(online=False), "availability_offline")
+
+    def _on_state_event(self, *_args: Any) -> None:
+        if self._active:
+            self._schedule_publish("state", self._async_publish_state)
+
+    def _on_info_event(self, *_args: Any) -> None:
+        if self._active:
+            self._schedule_publish("info", self._async_publish_info)
+
+    async def _on_get_message(self, msg: mqtt.ReceiveMessage) -> None:
+        if not self._active or getattr(msg, "retain", False):
+            return
+        raw_payload = msg.payload
+        payload_str = (
+            raw_payload.decode("utf-8", errors="replace") if isinstance(raw_payload, bytes) else str(raw_payload)
+        )
+        if (
+            payload_str.strip().lower() in ("poll", "refresh")
+            and getattr(self.client, "connected", False)
+            and hasattr(self.client, "async_query_initial_state")
+        ):
+            with contextlib.suppress(Exception):
+                await self.client.async_query_initial_state(min_interval=0.0)
+        await self._async_republish_all()
 
     async def _async_publish_command_result(self, command: str, ok: bool, error: str | None) -> None:
         result: dict[str, Any] = {"command": command, "status": "ok" if ok else "error"}

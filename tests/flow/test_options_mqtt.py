@@ -124,3 +124,24 @@ async def test_mqtt_options_duplicate_prefix_and_status_placeholder() -> None:
     )
     assert dup["type"] == "form"
     assert dup["errors"] == {CONF_MQTT_TOPIC_PREFIX: "duplicate_mqtt_topic"}
+
+
+@pytest.mark.anyio
+async def test_mqtt_options_disable_ignores_empty_or_invalid_prefix() -> None:
+    """Disabling MQTT succeeds even if topic prefix is cleared or invalid and preserves prior prefix."""
+    handler = VidaaOptionsFlowHandler(
+        _make_entry(options={CONF_ENABLE_MQTT: True, CONF_MQTT_TOPIC_PREFIX: "vidaa/living_room_tv"})
+    )
+    handler.hass = MagicMock()
+
+    disabled = await handler.async_step_mqtt(
+        user_input={
+            CONF_ENABLE_MQTT: False,
+            CONF_MQTT_TOPIC_PREFIX: "",
+            CONF_MQTT_ALLOW_COMMANDS: False,
+            CONF_MQTT_INDIVIDUAL_TOPICS: False,
+        }
+    )
+    assert disabled["type"] == "create_entry"
+    assert disabled["data"][CONF_ENABLE_MQTT] is False
+    assert disabled["data"][CONF_MQTT_TOPIC_PREFIX] == "vidaa/living_room_tv"

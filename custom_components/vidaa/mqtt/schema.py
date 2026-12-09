@@ -28,19 +28,28 @@ __all__ = [
     "default_topic_prefix",
     "format_scalar_value",
     "is_mqtt_available",
+    "is_mqtt_loaded",
     "slugify_tv_name",
     "validate_topic_prefix",
 ]
 
 
-def is_mqtt_available(hass: Any = None) -> bool:
-    """Return True if Home Assistant's built-in MQTT integration is loaded or active."""
+def is_mqtt_loaded(hass: Any = None) -> bool:
+    """Return True if Home Assistant's built-in MQTT integration is currently loaded."""
     if hass is None:
         return False
 
     config = getattr(hass, "config", None)
     components = getattr(config, "components", None) if config is not None else None
-    if isinstance(components, (set, frozenset, list, tuple)) and "mqtt" in components:
+    return isinstance(components, (set, frozenset, list, tuple)) and "mqtt" in components
+
+
+def is_mqtt_available(hass: Any = None) -> bool:
+    """Return True if Home Assistant's built-in MQTT integration is loaded or configured."""
+    if hass is None:
+        return False
+
+    if is_mqtt_loaded(hass):
         return True
 
     config_entries = getattr(hass, "config_entries", None)

@@ -67,11 +67,16 @@ class OptionsMqttMixin(_OptionsAttrBase):
         current_prefix = options.get(CONF_MQTT_TOPIC_PREFIX) or fallback_prefix
 
         if user_input is not None:
+            enable_mqtt = bool(user_input.get(CONF_ENABLE_MQTT, False))
             raw_prefix = user_input.get(CONF_MQTT_TOPIC_PREFIX, current_prefix)
             validated = validate_topic_prefix(raw_prefix)
+            if not enable_mqtt:
+                user_input[CONF_MQTT_TOPIC_PREFIX] = validated or current_prefix
+                updated_options = {**options, **user_input}
+                return self.async_create_entry(title="", data=updated_options)
             if validated is None:
                 errors[CONF_MQTT_TOPIC_PREFIX] = "invalid_mqtt_topic"
-            elif bool(user_input.get(CONF_ENABLE_MQTT, False)) and self._find_duplicate_topic_prefix(validated):
+            elif self._find_duplicate_topic_prefix(validated):
                 errors[CONF_MQTT_TOPIC_PREFIX] = "duplicate_mqtt_topic"
             else:
                 user_input[CONF_MQTT_TOPIC_PREFIX] = validated

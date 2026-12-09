@@ -248,3 +248,45 @@ async def test_media_transport_and_batch_wake_race(mock_client, mock_entry) -> N
     mock_wake.assert_awaited_once()
     assert results == [("power", True, None), ("volume", True, None)]
     mock_client.async_set_volume.assert_awaited_once_with(20)
+
+
+@pytest.mark.anyio
+async def test_individual_topic_json_and_sequence_limits(mock_client, mock_entry) -> None:
+    """set/app & set/text parse JSON objects when structured, and channel/key_sequence enforce bounds."""
+    hass = MagicMock()
+    mock_client.connected = True
+    mock_client.auth_failed = False
+    mock_client.is_on = True
+    mock_client.async_launch_app = AsyncMock(return_value=True)
+    mock_client.async_send_text_input = AsyncMock(return_value=True)
+    mock_client.async_send_command = AsyncMock(return_value=True)
+
+    # JSON object string on set/app
+    assert (
+        await async_execute_mqtt_command(
+            hass,
+            mock_entry,
+            mock_client,
+            "app",
+            '{"app_id":"yt","app_name":"YouTube","url":"https://yt"}',
+        )
+    ) == (True, None)
+    mock_client.async_launch_app.assert_awaited_once_with("yt", "YouTube", "https://yt")
+
+    # JSON object string on set/text with text/action
+    assert (
+        await async_execute_mqtt_command(hass, mock_entry, mock_client, "text", '{"text":"hello","action":"replace"}')
+    ) == (True, None)
+    mock_client.async_send_text_input.assert_awaited_with("hello", action="replace")
+
+    # JSON object string without text/action remains literal string
+    assert (await async_execute_mqtt_command(hass, mock_entry, mock_client, "text", '{"foo":1}')) == (True, None)
+    mock_client.async_send_text_input.assert_awaited_with('{"foo":1}', action="insert")
+
+    # Sequence bounds
+    ok, err = await async_execute_mqtt_command(hass, mock_entry, mock_client, "channel", "12345678901")
+    assert ok is False and "maximum" in (err or "").lower()
+
+    long_seq = ",".join(["KEY_UP"] * 51)
+    ok, err = await async_execute_mqtt_command(hass, mock_entry, mock_client, "key_sequence", long_seq)
+    assert ok is False and "maximum" in (err or "").lower()

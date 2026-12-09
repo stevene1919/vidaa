@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import sys
 from collections.abc import Callable, Coroutine
@@ -13,6 +14,20 @@ from homeassistant.core import HomeAssistant
 from ..const import CONF_KEY_DELAY, DEFAULT_KEY_DELAY
 from ..helpers import async_ensure_tv_on, async_turn_on_entry, check_client_command_readiness
 from ..tv.media import is_live_tv_source
+
+MAX_CHANNEL_DIGITS = 10
+MAX_KEY_SEQUENCE_LENGTH = 50
+
+
+def _maybe_parse_json_object(payload: Any) -> Any:
+    if isinstance(payload, str):
+        stripped = payload.strip()
+        if stripped.startswith("{") and stripped.endswith("}"):
+            with contextlib.suppress(json.JSONDecodeError):
+                parsed = json.loads(stripped)
+                if isinstance(parsed, dict):
+                    return parsed
+    return payload
 
 
 def _cmd_mod() -> Any:
@@ -142,6 +157,7 @@ async def handle_audio_only(client: Any, payload: Any) -> bool:
 
 async def handle_app(hass: HomeAssistant, entry: Any, client: Any, payload: Any) -> bool:
     """Handle app launch command (string name/URL or JSON object)."""
+    payload = _maybe_parse_json_object(payload)
     if isinstance(payload, dict):
         app_val = str(payload.get("app") or "").strip()
         app_id = str(payload.get("app_id") or "").strip()
@@ -168,6 +184,8 @@ async def handle_channel(client: Any, payload: Any) -> bool:
     digits = [ch for ch in str(payload).strip() if ch.isdigit()]
     if not digits:
         raise ValueError(f"Invalid channel payload: {payload!r}")
+    if len(digits) > MAX_CHANNEL_DIGITS:
+        raise ValueError(f"Channel payload exceeds maximum of {MAX_CHANNEL_DIGITS} digits")
     check_client_command_readiness(client, require_on=True)
     sleep_fn = _sleep_fn()
     for i, digit in enumerate(digits):
@@ -191,6 +209,8 @@ async def handle_key_sequence(entry: Any, client: Any, payload: Any) -> bool:
     sequence = parse_key_sequence(parsed)
     if not sequence:
         raise ValueError("Empty key_sequence payload")
+    if len(sequence) > MAX_KEY_SEQUENCE_LENGTH:
+        raise ValueError(f"key_sequence exceeds maximum of {MAX_KEY_SEQUENCE_LENGTH} keys")
     check_client_command_readiness(client, require_on=True)
     options = getattr(entry, "options", {}) if entry is not None else {}
     delay = float(options.get(CONF_KEY_DELAY, DEFAULT_KEY_DELAY))
@@ -206,9 +226,10 @@ async def handle_key_sequence(entry: Any, client: Any, payload: Any) -> bool:
 async def handle_text(client: Any, payload: Any) -> bool:
     """Handle virtual keyboard text input command."""
     check_client_command_readiness(client, require_on=True)
-    if isinstance(payload, dict):
-        text = str(payload.get("text", ""))
-        action = str(payload.get("action", "insert"))
+    parsed = _maybe_parse_json_object(payload)
+    if isinstance(payload, dict) or (isinstance(parsed, dict) and ("text" in parsed or "action" in parsed)):
+        text = str(parsed.get("text", ""))
+        action = str(parsed.get("action", "insert"))
     else:
         text = str(payload)
         action = "insert"

@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.components import mqtt
 from homeassistant.const import EVENT_COMPONENT_LOADED, EVENT_HOMEASSISTANT_STOP
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 
 from ..const import (
     CONF_ENABLE_MQTT,
@@ -26,6 +26,7 @@ from .publisher import MqttPublishMixin
 from .schema import (
     default_topic_prefix,
     is_mqtt_available,
+    is_mqtt_loaded,
     validate_topic_prefix,
 )
 
@@ -33,7 +34,6 @@ if TYPE_CHECKING:
     from ..client import VidaaClient
 
 _LOGGER = logging.getLogger(__name__)
-_PUBLISH_DEBOUNCE_SECONDS = 0.05
 
 __all__ = ["VidaaMqttBridge", "is_mqtt_available"]
 
@@ -55,6 +55,8 @@ class VidaaMqttBridge(MqttPublishMixin):
         self.individual_topics = bool(options.get(CONF_MQTT_INDIVIDUAL_TOPICS, DEFAULT_MQTT_INDIVIDUAL_TOPICS))
 
         self._active = False
+        self._starting = False
+        self._generation = 0
         self._subscribed = False
         self._logged_publish_error = False
         self._unsubscribes: list[Callable[[], Any]] = []
@@ -63,64 +65,90 @@ class VidaaMqttBridge(MqttPublishMixin):
         self._registered_callbacks: list[tuple[Callable[[Callable[..., Any]], None], Callable[..., Any]]] = []
         self._timers: dict[str, asyncio.TimerHandle] = {}
         self._command_lock = asyncio.Lock()
+        self._availability_lock = asyncio.Lock()
 
         self._last_availability: str | None = None
         self._last_state_json: str | None = None
         self._last_info_json: str | None = None
         self._last_individual_values: dict[str, str] = {}
 
+    def _ensure_component_listener(self) -> None:
+        bus = getattr(self.hass, "bus", None)
+        if self._component_listener_unsub is None and bus is not None and hasattr(bus, "async_listen"):
+            with contextlib.suppress(Exception):
+                self._component_listener_unsub = bus.async_listen(EVENT_COMPONENT_LOADED, self._on_component_loaded)
+
     async def async_start(self) -> bool:
         """Start the MQTT bridge, register client callbacks, and publish initial state."""
         if self._active:
             return True
-
-        if not is_mqtt_available(self.hass):
-            bus = getattr(self.hass, "bus", None)
-            if self._component_listener_unsub is None and bus is not None and hasattr(bus, "async_listen"):
-                with contextlib.suppress(Exception):
-                    self._component_listener_unsub = bus.async_listen(EVENT_COMPONENT_LOADED, self._on_component_loaded)
-            _LOGGER.warning(
-                "[%s] MQTT bridge enabled but Home Assistant MQTT integration is not configured yet",
-                self.client.ip,
-            )
+        if self._starting:
             return False
 
-        if hasattr(mqtt, "async_wait_for_mqtt_client"):
-            try:
-                ready = await mqtt.async_wait_for_mqtt_client(self.hass)
-            except Exception as err:
-                _LOGGER.warning("[%s] Failed waiting for Home Assistant MQTT client: %s", self.client.ip, err)
+        gen = self._generation
+        self._starting = True
+        try:
+            if not is_mqtt_loaded(self.hass):
+                self._ensure_component_listener()
+                _LOGGER.warning(
+                    "[%s] MQTT bridge enabled but Home Assistant MQTT integration is not loaded yet",
+                    self.client.ip,
+                )
                 return False
-            if not ready:
-                _LOGGER.warning("[%s] Home Assistant MQTT client did not become ready in time", self.client.ip)
+
+            if hasattr(mqtt, "async_wait_for_mqtt_client"):
+                try:
+                    ready = await mqtt.async_wait_for_mqtt_client(self.hass)
+                except Exception as err:
+                    if self._generation != gen:
+                        return False
+                    self._ensure_component_listener()
+                    _LOGGER.warning("[%s] Failed waiting for Home Assistant MQTT client: %s", self.client.ip, err)
+                    return False
+                if self._generation != gen:
+                    return False
+                if not ready:
+                    self._ensure_component_listener()
+                    _LOGGER.warning("[%s] Home Assistant MQTT client did not become ready in time", self.client.ip)
+                    return False
+
+            if self._generation != gen:
                 return False
 
-        self._active = True
-        self._register_client_callbacks()
+            self._active = True
+            self._register_client_callbacks()
 
-        if hasattr(mqtt, "async_subscribe_connection_status"):
-            with contextlib.suppress(Exception):
-                unsub_status = mqtt.async_subscribe_connection_status(self.hass, self._on_mqtt_connection_status)
-                if callable(unsub_status):
-                    self._unsubscribes.append(unsub_status)
+            if hasattr(mqtt, "async_subscribe_connection_status"):
+                with contextlib.suppress(Exception):
+                    unsub_status = mqtt.async_subscribe_connection_status(self.hass, self._on_mqtt_connection_status)
+                    if callable(unsub_status):
+                        self._unsubscribes.append(unsub_status)
 
-        bus = getattr(self.hass, "bus", None)
-        if bus is not None and hasattr(bus, "async_listen_once"):
-            with contextlib.suppress(Exception):
-                self._stop_listener_unsub = bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, self._on_hass_stop)
+            bus = getattr(self.hass, "bus", None)
+            if bus is not None and hasattr(bus, "async_listen_once"):
+                with contextlib.suppress(Exception):
+                    self._stop_listener_unsub = bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, self._on_hass_stop)
 
-        await self._async_publish_availability(online=bool(self.client.connected))
-        await self._async_publish_state()
-        await self._async_publish_info()
-        await self._async_subscribe_topic(f"{self.prefix}/get", self._on_get_message)
+            await self._async_publish_availability(online=bool(self.client.connected))
+            await self._async_publish_state()
+            await self._async_publish_info()
+            if not self._active or self._generation != gen:
+                return False
 
-        if self.allow_commands:
-            await self._async_subscribe_commands()
+            await self._async_subscribe_topic(f"{self.prefix}/get", self._on_get_message)
+            if not self._active or self._generation != gen:
+                return False
 
-        return True
+            if self.allow_commands:
+                await self._async_subscribe_commands()
+
+            return self._active and self._generation == gen
+        finally:
+            self._starting = False
 
     async def async_stop(self) -> None:
         """Stop the MQTT bridge, clean up timers/subscriptions, and publish offline."""
+        self._generation += 1
         was_active = self._active
         self._active = False
         self._subscribed = False
@@ -187,6 +215,7 @@ class VidaaMqttBridge(MqttPublishMixin):
     async def _on_hass_stop(self, _event: Any = None) -> None:
         await self.async_stop()
 
+    @callback
     def _on_component_loaded(self, event: Any) -> None:
         data = getattr(event, "data", None)
         if isinstance(data, dict) and data.get("component") == "mqtt" and not self._active:
@@ -196,48 +225,19 @@ class VidaaMqttBridge(MqttPublishMixin):
                 self._component_listener_unsub = None
             self._spawn_task(self.async_start(), "late_mqtt_start")
 
+    @callback
     def _on_mqtt_connection_status(self, connected: bool) -> None:
         if connected and self._active:
             self._spawn_task(self._async_republish_all(), "reconnect_republish")
 
-    def _on_connected(self, *_args: Any) -> None:
-        if not self._active:
-            return
-        self._spawn_task(self._async_publish_availability(online=True), "availability_online")
-        self._schedule_publish("state", self._async_publish_state)
-        self._schedule_publish("info", self._async_publish_info)
-
-    def _on_disconnected(self, *_args: Any) -> None:
-        if self._active:
-            self._spawn_task(self._async_publish_availability(online=False), "availability_offline")
-
-    def _on_state_event(self, *_args: Any) -> None:
-        if self._active:
-            self._schedule_publish("state", self._async_publish_state)
-
-    def _on_info_event(self, *_args: Any) -> None:
-        if self._active:
-            self._schedule_publish("info", self._async_publish_info)
-
-    def _spawn_task(self, coro: Any, suffix: str) -> None:
-        entry_id = getattr(self.entry, "entry_id", "vidaa")
-        self.hass.async_create_background_task(coro, f"vidaa_mqtt_{suffix}_{entry_id}")
-
-    def _schedule_publish(self, kind: str, coro_factory: Callable[[], Any]) -> None:
-        loop = getattr(self.hass, "loop", None)
-        if loop is not None and hasattr(loop, "call_later"):
-            if kind in self._timers:
-                self._timers[kind].cancel()
-            self._timers[kind] = loop.call_later(
-                _PUBLISH_DEBOUNCE_SECONDS,
-                lambda: self._spawn_task(coro_factory(), kind) if self._active else None,
-            )
-        else:
-            self._spawn_task(coro_factory(), kind)
-
-    async def _async_subscribe_topic(self, topic: str, callback: Callable[[mqtt.ReceiveMessage], Any]) -> bool:
+    async def _async_subscribe_topic(self, topic: str, msg_callback: Callable[[mqtt.ReceiveMessage], Any]) -> bool:
         try:
-            unsub = await mqtt.async_subscribe(self.hass, topic, callback, qos=0)
+            unsub = await mqtt.async_subscribe(self.hass, topic, msg_callback, qos=0)
+            if not self._active:
+                if callable(unsub):
+                    with contextlib.suppress(Exception):
+                        unsub()
+                return False
             if callable(unsub):
                 self._unsubscribes.append(unsub)
             return True
@@ -250,22 +250,6 @@ class VidaaMqttBridge(MqttPublishMixin):
             if not await self._async_subscribe_topic(topic, self._on_command_message):
                 return
         self._subscribed = True
-
-    async def _on_get_message(self, msg: mqtt.ReceiveMessage) -> None:
-        if not self._active or getattr(msg, "retain", False):
-            return
-        raw_payload = msg.payload
-        payload_str = (
-            raw_payload.decode("utf-8", errors="replace") if isinstance(raw_payload, bytes) else str(raw_payload)
-        )
-        if (
-            payload_str.strip().lower() in ("poll", "refresh")
-            and getattr(self.client, "connected", False)
-            and hasattr(self.client, "async_query_initial_state")
-        ):
-            with contextlib.suppress(Exception):
-                await self.client.async_query_initial_state(min_interval=0.0)
-        await self._async_republish_all()
 
     async def _on_command_message(self, msg: mqtt.ReceiveMessage) -> None:
         if not self._active:

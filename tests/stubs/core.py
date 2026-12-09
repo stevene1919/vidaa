@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import sys
 import types
 from unittest.mock import MagicMock
@@ -56,6 +57,8 @@ if "homeassistant.core" not in sys.modules:
         OPTIONAL = "optional"
 
     def callback(func):
+        with contextlib.suppress(AttributeError, TypeError):
+            func._hass_callback = True
         return func
 
     core.HomeAssistant = HomeAssistant

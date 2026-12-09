@@ -56,8 +56,8 @@ When **Allow Remote Control via MQTT** is enabled, the bridge subscribes to `<pr
 | `source` | `HDMI 1`, `TV` | Automatically wakes the TV first if it is off. |
 | `app` | `YouTube` or `{"app_id":"...","url":"..."}` | Matches by name, ID, or deep-link URL; wakes TV first if off. |
 | `key` | `home`, `KEY_OK`, `up`, `back` | Supports all VIDAA key aliases. |
-| `key_sequence` | `["home","down","ok"]` or `home,down,ok` | Uses your configured remote inter-key delay. |
-| `channel` | `701` | Sends numeric digits followed by `KEY_OK`. |
+| `key_sequence` | `["home","down","ok"]` or `home,down,ok` | Uses your configured remote inter-key delay (up to 50 keys). |
+| `channel` | `701` | Sends numeric digits (up to 10 digits) followed by `KEY_OK`. |
 | `text` | `hello` or `{"text":"hello","action":"replace"}` | Sends virtual keyboard text input (`insert`, `replace`, or `clear`). |
 | `picture_mode` | `Cinema Day` | TV must be on and support MQTT picture menus. |
 | `sound_mode` | `Theatre` | TV must be on and support MQTT sound menus. |

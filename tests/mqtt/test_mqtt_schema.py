@@ -74,6 +74,12 @@ def test_build_state_payload_and_format_scalar() -> None:
     assert format_scalar_value(None) == ""
     assert format_scalar_value(42) == "42"
 
+    # audio_output falls back to volume_type when audio_output_mode is unset
+    fallback_client = SimpleNamespace(is_on=True, volume_type=1)
+    assert build_state_payload(fallback_client)["audio_output"] == "ARC / eARC"
+    fallback_client.volume_type = 0
+    assert build_state_payload(fallback_client)["audio_output"] == "TV Speakers"
+
 
 def test_build_info_payload_excludes_sensitive_fields() -> None:
     """Info payload exposes capabilities without leaking tokens, MACs, or client_id."""

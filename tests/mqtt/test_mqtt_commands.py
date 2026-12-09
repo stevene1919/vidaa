@@ -290,3 +290,11 @@ async def test_individual_topic_json_and_sequence_limits(mock_client, mock_entry
     long_seq = ",".join(["KEY_UP"] * 51)
     ok, err = await async_execute_mqtt_command(hass, mock_entry, mock_client, "key_sequence", long_seq)
     assert ok is False and "maximum" in (err or "").lower()
+
+    # Clean error messages for empty / non-numeric volume and level payloads
+    for bad_vol in ("", "abc", "+"):
+        ok, err = await async_execute_mqtt_command(hass, mock_entry, mock_client, "volume", bad_vol)
+        assert ok is False and "Invalid volume payload" in (err or "")
+
+    ok, err = await async_execute_mqtt_command(hass, mock_entry, mock_client, "brightness", "")
+    assert ok is False and "Invalid brightness payload" in (err or "")

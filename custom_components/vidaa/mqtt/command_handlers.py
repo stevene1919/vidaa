@@ -99,12 +99,18 @@ async def handle_volume(client: Any, payload: Any) -> bool:
     if lower == "down":
         return bool(await client.async_send_key("KEY_VOLUMEDOWN"))
     if raw.startswith(("+", "-")):
-        delta = int(raw)
+        try:
+            delta = int(raw)
+        except ValueError as err:
+            raise ValueError(f"Invalid volume payload: {payload!r}") from err
         current = int(getattr(client, "volume", 0) or 0)
         target = max(0, min(100, current + delta))
         return bool(await client.async_set_volume(target))
 
-    level = int(raw)
+    try:
+        level = int(raw)
+    except ValueError as err:
+        raise ValueError(f"Invalid volume payload: {payload!r}") from err
     if not 0 <= level <= 100:
         raise ValueError(f"Volume must be between 0 and 100, got {level}")
     return bool(await client.async_set_volume(level))
@@ -241,7 +247,10 @@ async def handle_level_setting(client: Any, action: str, payload: Any) -> bool:
     check_client_command_readiness(client, require_on=True)
     if isinstance(payload, bool):
         raise ValueError(f"Invalid {action} payload: {payload!r}")
-    level = int(payload)
+    try:
+        level = int(payload)
+    except (ValueError, TypeError) as err:
+        raise ValueError(f"Invalid {action} payload: {payload!r}") from err
     if not 0 <= level <= 100:
         raise ValueError(f"{action} must be between 0 and 100, got {level}")
     setter = getattr(client, f"async_set_{action}")

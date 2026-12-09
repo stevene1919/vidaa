@@ -139,6 +139,11 @@ def build_state_payload(client: Any) -> dict[str, Any]:
     raw_state = _scalar(getattr(client, "state", None), (str,))
     state_str = raw_state if raw_state else ("on" if is_on else "off")
     raw_volume = _scalar(getattr(client, "volume", 0), (int, float))
+    audio_output = _scalar(getattr(client, "audio_output_mode", None), (str,))
+    if audio_output is None:
+        vol_type = _scalar(getattr(client, "volume_type", None), (int,))
+        if vol_type is not None and not isinstance(vol_type, bool):
+            audio_output = "ARC / eARC" if vol_type == 1 else "TV Speakers"
 
     return {
         "power": "on" if is_on else "off",
@@ -160,7 +165,7 @@ def build_state_payload(client: Any) -> dict[str, Any]:
         "contrast": _scalar(getattr(client, "contrast", None), (int,)),
         "hdr_mode": _scalar(getattr(client, "hdr_mode", None), (str,)),
         "audio_format": _scalar(getattr(client, "audio_format", None), (str,)),
-        "audio_output": _scalar(getattr(client, "audio_output_mode", None), (str,)),
+        "audio_output": audio_output,
         "sleep_timer": _scalar(getattr(client, "sleep_timer", None), (int,)),
         "hotel_mode": bool(getattr(client, "hotel_mode", False)),
     }

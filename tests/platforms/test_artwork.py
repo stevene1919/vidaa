@@ -239,3 +239,16 @@ async def test_options_flow_saves_enable_app_icons():
     )
     assert submit_res["type"] == "create_entry"
     assert submit_res["data"][CONF_ENABLE_APP_ICONS] is False
+
+
+def test_artwork_tracker_uses_shorter_failure_ttl() -> None:
+    """Failed CDN probes expire after failure_ttl (300s) instead of full 3600s TTL."""
+    import time
+
+    tracker = ArtworkReachabilityTracker(ttl=3600.0, failure_ttl=300.0)
+    tracker._last_probe = time.monotonic() - 400.0
+    tracker.reachable = True
+    assert tracker.is_fresh() is True
+
+    tracker.reachable = False
+    assert tracker.is_fresh() is False

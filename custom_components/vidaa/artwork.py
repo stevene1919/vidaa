@@ -22,8 +22,10 @@ _LOGGER = logging.getLogger(__name__)
 
 ARTWORK_PROBE_TIMEOUT = 2.0
 ARTWORK_PROBE_TTL = 3600.0
+ARTWORK_PROBE_FAILURE_TTL = 300.0
 
 __all__ = [
+    "ARTWORK_PROBE_FAILURE_TTL",
     "ARTWORK_PROBE_TIMEOUT",
     "ARTWORK_PROBE_TTL",
     "ArtworkReachabilityTracker",
@@ -85,11 +87,13 @@ class ArtworkReachabilityTracker:
         enabled: bool = True,
         ttl: float = ARTWORK_PROBE_TTL,
         timeout: float = ARTWORK_PROBE_TIMEOUT,
+        failure_ttl: float = ARTWORK_PROBE_FAILURE_TTL,
     ) -> None:
         """Initialize the reachability tracker."""
         self.enabled = enabled
         self.reachable = True
         self._ttl = ttl
+        self._failure_ttl = failure_ttl
         self._timeout = timeout
         self._last_probe: float | None = None
         self._probing = False
@@ -132,7 +136,8 @@ class ArtworkReachabilityTracker:
         """Return True if a probe result is still valid within the TTL window."""
         if self._last_probe is None:
             return False
-        return (time.monotonic() - self._last_probe) < self._ttl
+        ttl = self._ttl if self.reachable else self._failure_ttl
+        return (time.monotonic() - self._last_probe) < ttl
 
     async def async_probe_url(self, session: Any, url: str, *, force: bool = False) -> bool:
         """Probe a single sample artwork URL with caching to detect CDN/DNS blocks."""

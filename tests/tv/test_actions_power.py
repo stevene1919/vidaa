@@ -169,3 +169,20 @@ async def test_async_turn_on_tv_skips_wol_when_empty_targets_or_already_on():
     assert await async_turn_on_tv(client, mac_targets=None, settle_delay=0) is True
     client.send_wake_on_lan.assert_not_called()
     client.async_send_key.assert_not_awaited()
+
+
+@pytest.mark.anyio
+async def test_async_turn_off_tv_sets_standby_guard_timestamp() -> None:
+    """async_turn_off_tv stamps _last_standby_time and resets _last_power_toggle_time."""
+    from custom_components.vidaa.tv.actions_power import async_turn_off_tv
+
+    client = DummyPowerClient()
+    client.connected = True
+    client.is_on = True
+    client._last_standby_time = 0.0
+    client._last_power_toggle_time = 123.0
+
+    assert await async_turn_off_tv(client) is True
+    assert client.is_on is False
+    assert client._last_standby_time > 0.0
+    assert client._last_power_toggle_time == 0.0

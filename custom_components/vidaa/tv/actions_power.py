@@ -150,8 +150,8 @@ async def async_turn_on_tv(
         _LOGGER.debug("[%s] Reconnect check during turn on: %s", getattr(client, "ip", "unknown"), e)
 
     max_wait = max(1.0, timeout)
-    deadline = time.time() + max_wait
-    while time.time() < deadline:
+    deadline = time.monotonic() + max_wait
+    while time.monotonic() < deadline:
         if bool(getattr(client, "connected", False)):
             # Wait for the TV's initial state broadcast (ui_service/state, gettvinfo)
             # before deciding whether KEY_POWER is needed, preventing a race where
@@ -207,9 +207,13 @@ async def async_turn_off_tv(client: _ClientAttrBase) -> bool:
         res = await client.async_send_key("KEY_POWER")
         if res is not False:
             client.is_on = False
+            client._last_standby_time = time.time()
+            client._last_power_toggle_time = 0.0
             return True
         return False
     client.is_on = False
+    client._last_standby_time = time.time()
+    client._last_power_toggle_time = 0.0
     return True
 
 

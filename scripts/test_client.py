@@ -984,12 +984,12 @@ def do_state(
 
 
 def do_wake(ip: str, mac: str) -> None:
-    print(f"\n[WOL] Sending Wake-on-LAN magic packet to {mac} (Target IP: {ip})...")
+    print(f"\n[WOL] Sending Wake-on-LAN magic packet (Target IP: {ip})...")
     success = VidaaClient.send_wake_on_lan(mac=mac, ip=ip)
     if success:
-        print(f"✅ Wake-on-LAN magic packet successfully broadcast for MAC {mac}.")
+        print(f"✅ Wake-on-LAN magic packet successfully broadcast for target {ip}.")
     else:
-        print(f"❌ Failed to send Wake-on-LAN packet for MAC {mac}.")
+        print(f"❌ Failed to send Wake-on-LAN packet for target {ip}.")
 
 
 def do_upnp(ip: str) -> None:

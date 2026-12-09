@@ -106,6 +106,7 @@ async def test_entity_unavailable_on_auth_failed_and_disconnect(mock_client, moc
 @pytest.mark.anyio
 async def test_all_platforms_register_and_unregister_auth_failed(mock_entry) -> None:
     """Media player, select, number, switch, and probe button subscribe/unsubscribe auth_failed."""
+    from custom_components.vidaa.binary_sensor import VidaaMqttConnectedBinarySensor
     from custom_components.vidaa.client import VidaaClient
     from custom_components.vidaa.media_player import VidaaMediaPlayer
     from custom_components.vidaa.number import VidaaBrightnessNumber
@@ -119,6 +120,7 @@ async def test_all_platforms_register_and_unregister_auth_failed(mock_entry) -> 
         VidaaSoundModeSelect(client, mock_entry),
         VidaaBrightnessNumber(client, mock_entry),
         VidaaAudioOnlySwitch(client, mock_entry),
+        VidaaMqttConnectedBinarySensor(client, mock_entry),
     ]
     for entity in entities:
         await entity.async_added_to_hass()

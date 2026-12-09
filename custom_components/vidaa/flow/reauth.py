@@ -36,6 +36,7 @@ from ..const import (
     DOMAIN,
 )
 from ..protocol import wol
+from ..protocol.mqtt_session import MQTT_PORT
 from ._types import _FlowAttrBase
 from .helpers import async_resolve_mac, normalize_ip_address
 from .isolation import find_conflicting_entry
@@ -127,7 +128,12 @@ class ReauthFlowMixin(_FlowAttrBase):
         # re-authenticating (a legacy/non-TLS entry would otherwise be rewritten
         # as use_ssl=True by _get_client_auth_data on success).
         self.use_ssl = current_options.get(CONF_USE_SSL, entry_data.get(CONF_USE_SSL, DEFAULT_USE_SSL))
-        self.brand = current_options.get(CONF_BRAND, entry_data.get(CONF_BRAND, DEFAULT_BRAND))
+        brand_pref = current_options.get(CONF_BRAND, entry_data.get(CONF_BRAND, DEFAULT_BRAND_OPTION))
+        self.brand = (
+            (entry_data.get("resolved_brand") or entry_data.get("detected_brand") or DEFAULT_BRAND)
+            if brand_pref == "auto"
+            else brand_pref
+        )
         self.certfile = current_options.get(CONF_CERTFILE, entry_data.get(CONF_CERTFILE))
         self.keyfile = current_options.get(CONF_KEYFILE, entry_data.get(CONF_KEYFILE))
         return await self.async_step_reauth_confirm()
@@ -148,7 +154,7 @@ class ReauthFlowMixin(_FlowAttrBase):
         """Ensure the TV is awake enough to display a PIN. Returns True when reachable."""
         if not self.ip_address:
             return False
-        if await self._async_port_open(self.ip_address, 36669, timeout=1.5):
+        if await self._async_port_open(self.ip_address, MQTT_PORT, timeout=1.5):
             return True
 
         macs = [
@@ -163,14 +169,14 @@ class ReauthFlowMixin(_FlowAttrBase):
         if not macs:
             return False
 
-        _LOGGER.info("[%s] TV not reachable on port 36669; sending Wake-on-LAN before reauth", self.ip_address)
+        _LOGGER.info("[%s] TV not reachable on port %d; sending Wake-on-LAN before reauth", self.ip_address, MQTT_PORT)
         await self.hass.async_add_executor_job(
             partial(wol.send_wake_on_lan, list(dict.fromkeys(macs)), ip=self.ip_address)
         )
 
         deadline = time.monotonic() + REAUTH_WAKE_TIMEOUT
         while time.monotonic() < deadline:
-            if await self._async_port_open(self.ip_address, 36669, timeout=1.0):
+            if await self._async_port_open(self.ip_address, MQTT_PORT, timeout=1.0):
                 await asyncio.sleep(REAUTH_BROKER_SETTLE)
                 return True
             await asyncio.sleep(1.0)
@@ -223,6 +229,10 @@ class ReauthFlowMixin(_FlowAttrBase):
                 raise
             except Exception as e:
                 _LOGGER.warning("[%s] Failed to connect to TV for reauth: %s", self.ip_address, e)
+                if self.client is not None:
+                    with contextlib.suppress(Exception):
+                        await self.client.async_disconnect()
+                    self.client = None
                 errors["base"] = "cannot_connect"
 
         return self.async_show_form(

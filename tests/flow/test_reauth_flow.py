@@ -580,3 +580,39 @@ async def test_reconfigure_rejects_hostname_and_invalid_ip(bad_ip: str) -> None:
     assert result["step_id"] == "reconfigure"
     assert result["errors"] == {CONF_IP_ADDRESS: "invalid_ip"}
     mock_resolve_mac.assert_not_awaited()
+
+
+@pytest.mark.anyio
+async def test_reauth_preserves_resolved_brand_when_auto_and_cleans_client_on_error(monkeypatch) -> None:
+    """Reauth resolves 'resolved_brand' when brand='auto' and disconnects/clears client if start_auth fails."""
+    hass = MagicMock(spec=HomeAssistant)
+    mock_entry = MagicMock()
+    mock_entry.entry_id = "test_reauth_resolved_brand"
+    mock_entry.data = {
+        CONF_IP_ADDRESS: "192.168.1.100",
+        CONF_MAC_ADDRESS: "e8:51:77:aa:bb:cc",
+        "brand": "auto",
+        "resolved_brand": "tos",
+        "use_ssl": False,
+    }
+    mock_entry.options = {}
+    flow = _reauth_flow(hass, mock_entry, "test_reauth_resolved_brand")
+
+    await flow.async_step_reauth(mock_entry.data)
+    assert flow.brand == "tos"
+
+    monkeypatch.setattr(
+        "custom_components.vidaa.flow.reauth.ReauthFlowMixin._async_port_open",
+        AsyncMock(return_value=True),
+    )
+    fake_client = MagicMock()
+    fake_client.async_start_auth = AsyncMock(side_effect=RuntimeError("boom"))
+    fake_client.async_disconnect = AsyncMock()
+
+    with patch("custom_components.vidaa.flow.reauth.VidaaClient", return_value=fake_client):
+        res = await flow.async_step_reauth_confirm(user_input={})
+
+    assert res["type"] == "form"
+    assert res["errors"] == {"base": "cannot_connect"}
+    fake_client.async_disconnect.assert_awaited_once()
+    assert flow.client is None

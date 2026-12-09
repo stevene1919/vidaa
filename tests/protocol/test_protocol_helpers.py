@@ -713,3 +713,14 @@ async def test_client_nudge_reconnect_signals_event() -> None:
     assert client._reconnect_event.is_set() is False
     client.nudge_reconnect()
     assert client._reconnect_event.is_set() is True
+
+
+def test_upnp_client_caches_port_18400_first() -> None:
+    """VidaaUpnpClient tries cached _active_port=18400 first with 38400 fallback."""
+    from custom_components.vidaa.protocol.upnp import VidaaUpnpClient
+
+    upnp = VidaaUpnpClient("192.168.1.100")
+    assert upnp._candidate_ports() == [38400, 18400]
+
+    upnp._active_port = 18400
+    assert upnp._candidate_ports() == [18400, 38400]

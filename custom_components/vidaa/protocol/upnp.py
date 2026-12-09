@@ -76,10 +76,16 @@ class VidaaUpnpClient:
             await self._session.close()
             await asyncio.sleep(0.05)
 
+    def _candidate_ports(self) -> list[int]:
+        """Return candidate UPnP ports, trying the last active port first."""
+        if self._active_port is not None:
+            return [self._active_port, *(p for p in CANDIDATE_UPNP_PORTS if p != self._active_port)]
+        return list(CANDIDATE_UPNP_PORTS)
+
     async def async_probe(self) -> dict[str, Any] | None:
         """Probes candidate UPnP ports and returns basic device info if alive."""
         session = await self._get_session()
-        ports_to_try = [self.port] if self._active_port == self.port else list(CANDIDATE_UPNP_PORTS)
+        ports_to_try = self._candidate_ports()
         for port in ports_to_try:
             url = f"http://{self.host}:{port}/MediaServer/rendererdevicedesc.xml"
             try:
@@ -108,7 +114,7 @@ class VidaaUpnpClient:
         import email.utils
 
         session = await self._get_session()
-        ports_to_try = [self.port] if self._active_port == self.port else list(CANDIDATE_UPNP_PORTS)
+        ports_to_try = self._candidate_ports()
         for port in ports_to_try:
             url = f"http://{self.host}:{port}/MediaServer/rendererdevicedesc.xml"
             try:
@@ -152,7 +158,7 @@ class VidaaUpnpClient:
             "model_description": None,
         }
         session = await self._get_session()
-        ports_to_try = [self.port] if self._active_port == self.port else list(CANDIDATE_UPNP_PORTS)
+        ports_to_try = self._candidate_ports()
         for port in ports_to_try:
             url = f"http://{self.host}:{port}/MediaServer/rendererdevicedesc.xml"
             try:

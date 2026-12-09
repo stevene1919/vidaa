@@ -107,6 +107,14 @@ async def test_media_player_browse_media(mock_client, mock_entry):
     assert channels_node.title == "Live Channels"
     assert any("ABC HD" in c.title for c in channels_node.children)
 
+    # CONF_SOURCES filtering applies to both apps and inputs browsers
+    mock_entry.options = {"sources": ["YouTube", "HDMI 1"]}
+    player._options = dict(mock_entry.options)
+    filtered_apps = await player.async_browse_media(media_content_type="apps", media_content_id="apps")
+    assert [c.title for c in filtered_apps.children] == ["YouTube"]
+    filtered_inputs = await player.async_browse_media(media_content_type="inputs", media_content_id="inputs")
+    assert all(c.title == "HDMI 1" for c in filtered_inputs.children)
+
 
 @pytest.mark.anyio
 async def test_remote_activity_feature(mock_client, mock_entry):

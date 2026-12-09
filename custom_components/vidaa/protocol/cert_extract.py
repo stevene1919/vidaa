@@ -137,10 +137,8 @@ def extract_pkcs12_to_pem(
     # Verify out_dir is writable or fall back to system temp directory
     try:
         os.makedirs(out_dir, exist_ok=True)
-        test_file = os.path.join(out_dir, ".test_write")
-        with open(test_file, "wb") as f:
-            f.write(b"")
-        os.remove(test_file)
+        with tempfile.TemporaryFile(dir=out_dir):
+            pass
     except (OSError, PermissionError):
         out_dir = os.path.join(tempfile.gettempdir(), "vidaa_certs")
         os.makedirs(out_dir, exist_ok=True)

@@ -130,6 +130,12 @@ class DeviceInfo(dict):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 
+    def __setitem__(self, key, value):
+        raise TypeError(f"DeviceInfo[{key!r}] item assignment is deprecated; pass fields to DeviceInfo(...) instead")
+
+    def update(self, *args, **kwargs):
+        raise TypeError("DeviceInfo.update() is deprecated; pass fields to DeviceInfo(...) instead")
+
 
 def format_mac(mac: str) -> str:
     clean = mac.replace("-", ":").lower()

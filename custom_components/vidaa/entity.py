@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo
@@ -81,19 +81,19 @@ class VidaaEntity(Entity):
             f"http://{ip}:38400/MediaServer/rendererdevicedesc.xml" if ip else None
         )
 
-        info = DeviceInfo(
-            identifiers={(DOMAIN, self._entry_id), (LEGACY_DOMAIN, self._entry_id)},
-            name=self._name,
-            manufacturer=manufacturer,
-            model=model,
-            sw_version=sw_version,
-        )
+        kwargs: dict[str, Any] = {
+            "identifiers": {(DOMAIN, self._entry_id), (LEGACY_DOMAIN, self._entry_id)},
+            "name": self._name,
+            "manufacturer": manufacturer,
+            "model": model,
+            "sw_version": sw_version,
+        }
         if hw_version:
-            info["hw_version"] = str(hw_version)
+            kwargs["hw_version"] = str(hw_version)
         if serial_num:
-            info["serial_number"] = str(serial_num)
+            kwargs["serial_number"] = str(serial_num)
         if config_url:
-            info["configuration_url"] = str(config_url)
+            kwargs["configuration_url"] = str(config_url)
         connections: set[tuple[str, str]] = set()
         for mac_addr in (
             self._mac,
@@ -105,8 +105,9 @@ class VidaaEntity(Entity):
             if mac_addr:
                 connections.add((CONNECTION_NETWORK_MAC, mac_addr.replace("-", ":").lower()))
         if connections:
-            info["connections"] = connections
-        return info
+            kwargs["connections"] = connections
+        device_info_factory: Callable[..., DeviceInfo] = DeviceInfo
+        return device_info_factory(**kwargs)
 
     @property
     def available(self) -> bool:

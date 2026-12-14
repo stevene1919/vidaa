@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import sys
 from datetime import timedelta
@@ -66,19 +67,30 @@ def register_clock_sync_hooks(
     entry.async_on_unload(tracker(hass, _async_sync_tv_clock, DEFAULT_CLOCK_SYNC_INTERVAL))
 
     last_power_state = [client.is_on]
+    wake_tasks: set[asyncio.Future[Any]] = set()
 
     def _on_state_change(_state: dict[str, Any]) -> None:
         was_on = last_power_state[0]
         now_on = client.is_on
         last_power_state[0] = now_on
         if not was_on and now_on:
-            hass.async_create_background_task(
+            task = hass.async_create_background_task(
                 _async_sync_tv_clock(),
                 f"vidaa_wake_clock_sync_{entry.entry_id}",
             )
+            if isinstance(task, asyncio.Future):
+                wake_tasks.add(task)
+                task.add_done_callback(wake_tasks.discard)
+
+    def _cancel_wake_tasks() -> None:
+        for task in list(wake_tasks):
+            if not task.done():
+                task.cancel()
+        wake_tasks.clear()
 
     client.register_state_callback(_on_state_change)
     entry.async_on_unload(lambda: client.unregister_state_callback(_on_state_change))
+    entry.async_on_unload(_cancel_wake_tasks)
 
 
 def register_device_info_enrichment(hass: HomeAssistant, entry: VidaaConfigEntry, client: VidaaClient) -> None:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Any
 
@@ -67,10 +68,14 @@ class MediaPlayerStateHandlerMixin(_MediaPlayerAttrBase):
             self._channel_num = None
 
         if parsed["is_on"] and (was_off or not self._source_dict or not self._app_dict) and self.hass:
-            self.hass.async_create_background_task(
+            task = self.hass.async_create_background_task(
                 self._client.async_query_initial_state(),
                 "vidaa_media_player_initial_state",
             )
+            bg_tasks = getattr(self, "_background_tasks", None)
+            if isinstance(task, asyncio.Future) and bg_tasks is not None:
+                bg_tasks.add(task)
+                task.add_done_callback(bg_tasks.discard)
 
         self._schedule_ha_update()
 

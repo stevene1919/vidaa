@@ -35,6 +35,7 @@ class AuthRetryMixin:
         client: VidaaClient
         refresh_lock: asyncio.Lock
         refreshing_token: bool
+        _auth_refresh_entered: bool
         rejected_refresh_failures: int
         rejected_retry_task: asyncio.Task[Any] | None
         auth_refresh_task: asyncio.Task[Any] | None
@@ -111,6 +112,7 @@ class AuthRetryMixin:
 
     async def async_refresh_token_and_update_creds(self) -> None:
         """Attempts token refresh and dispatches reauth if broker repeatedly rejects."""
+        self._auth_refresh_entered = True
         client = self.client
         exp_fn = _resolve_is_token_expired()
         try:

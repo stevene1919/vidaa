@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
@@ -187,34 +189,48 @@ async def async_setup_entry(hass: HomeAssistant, entry: VidaaConfigEntry) -> boo
             translation_placeholders={"ip": str(client.ip), "error": str(err)},
         ) from err
 
-    artwork_tracker = ArtworkReachabilityTracker(
-        enabled=entry.options.get(CONF_ENABLE_APP_ICONS, DEFAULT_ENABLE_APP_ICONS)
-    )
-
     mqtt_bridge: VidaaMqttBridge | None = None
-    if entry.options.get(CONF_ENABLE_MQTT, DEFAULT_ENABLE_MQTT):
-        from .mqtt import VidaaMqttBridge as _VidaaMqttBridge
+    bridge_started = False
+    try:
+        artwork_tracker = ArtworkReachabilityTracker(
+            enabled=entry.options.get(CONF_ENABLE_APP_ICONS, DEFAULT_ENABLE_APP_ICONS)
+        )
 
-        mqtt_bridge = _VidaaMqttBridge(hass, entry, client)
+        if entry.options.get(CONF_ENABLE_MQTT, DEFAULT_ENABLE_MQTT):
+            from .mqtt import VidaaMqttBridge as _VidaaMqttBridge
 
-    entry.runtime_data = VidaaData(
-        client=client,
-        platforms=platforms_to_setup,
-        options=dict(entry.options),
-        turn_on=PluggableAction(),
-        artwork_tracker=artwork_tracker,
-        mqtt_bridge=mqtt_bridge,
-    )
+            mqtt_bridge = _VidaaMqttBridge(hass, entry, client)
 
-    await hass.config_entries.async_forward_entry_setups(entry, platforms_to_setup)
-    entry.async_on_unload(entry.add_update_listener(update_listener))
+        entry.runtime_data = VidaaData(
+            client=client,
+            platforms=platforms_to_setup,
+            options=dict(entry.options),
+            turn_on=PluggableAction(),
+            artwork_tracker=artwork_tracker,
+            mqtt_bridge=mqtt_bridge,
+        )
 
-    register_clock_sync_hooks(hass, entry, client, track_time_interval=async_track_time_interval)
-    register_device_info_enrichment(hass, entry, client)
-    register_artwork_reachability_probe(hass, entry, client, artwork_tracker)
+        await hass.config_entries.async_forward_entry_setups(entry, platforms_to_setup)
+        entry.async_on_unload(entry.add_update_listener(update_listener))
 
-    if mqtt_bridge is not None:
-        await mqtt_bridge.async_start()
+        register_clock_sync_hooks(hass, entry, client, track_time_interval=async_track_time_interval)
+        register_device_info_enrichment(hass, entry, client)
+        register_artwork_reachability_probe(hass, entry, client, artwork_tracker)
+
+        if mqtt_bridge is not None:
+            bridge_started = True
+            await mqtt_bridge.async_start()
+    except BaseException:
+        if mqtt_bridge is not None and bridge_started:
+            with contextlib.suppress(Exception):
+                await mqtt_bridge.async_stop()
+        disconnect_fn = getattr(client, "async_disconnect", None)
+        if callable(disconnect_fn):
+            with contextlib.suppress(Exception):
+                disconnect_res: Any = disconnect_fn()
+                if asyncio.iscoroutine(disconnect_res) or isinstance(disconnect_res, asyncio.Future):
+                    await disconnect_res
+        raise
 
     return True
 

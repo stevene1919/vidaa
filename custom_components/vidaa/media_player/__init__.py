@@ -84,6 +84,7 @@ class VidaaMediaPlayer(
         )
         self._paused = False
         self._debounce_handle: asyncio.TimerHandle | None = None
+        self._background_tasks: set[asyncio.Future[Any]] = set()
 
     async def async_added_to_hass(self) -> None:
         """Register callbacks and query initial state when entity is added."""
@@ -136,6 +137,15 @@ class VidaaMediaPlayer(
         if self._debounce_handle:
             self._debounce_handle.cancel()
             self._debounce_handle = None
+        bg_tasks = getattr(self, "_background_tasks", None)
+        if bg_tasks:
+            pending = [t for t in list(bg_tasks) if isinstance(t, asyncio.Future)]
+            bg_tasks.clear()
+            for task in pending:
+                if not task.done():
+                    task.cancel()
+            if pending:
+                await asyncio.gather(*pending, return_exceptions=True)
         self._client.unregister_connected_callback(self._handle_connected)
         self._client.unregister_state_callback(self._handle_state_update)
         self._client.unregister_volume_callback(self._handle_volume_update)

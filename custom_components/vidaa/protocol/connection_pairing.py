@@ -94,10 +94,30 @@ class ConnectionLifecycleMixin(_ClientAttrBase):
                 min_interval,
             )
             return False
+        token_mgr = getattr(self, "_token_manager", None)
+        refresh_lock = getattr(token_mgr, "refresh_lock", None)
+        claimed_refresh = False
+        refresh_gen = 0
+        if token_mgr is not None and refresh_lock is not None:
+            async with refresh_lock:
+                if getattr(self, "_refresh_session_paused", False) or getattr(token_mgr, "refreshing_token", False):
+                    _LOGGER.debug("[%s] Skipping reconnection attempt: token refresh in progress", self.ip)
+                    return False
+                token_mgr.refreshing_token = True
+                refresh_gen = getattr(token_mgr, "_refresh_generation", 0) + 1
+                token_mgr._refresh_generation = refresh_gen
+                claimed_refresh = True
+
         self._last_reconnect_time = now
         _LOGGER.debug("[%s] Ensuring MQTT connection to TV...", self.ip)
         try:
-            await self.async_check_and_refresh_token()
+            try:
+                await self.async_check_and_refresh_token()
+            finally:
+                if claimed_refresh and token_mgr is not None and refresh_lock is not None:
+                    async with refresh_lock:
+                        if getattr(token_mgr, "_refresh_generation", 0) == refresh_gen:
+                            token_mgr.refreshing_token = False
             await self.async_connect_and_run()
             return True
         except Exception as e:
@@ -132,11 +152,18 @@ class ConnectionLifecycleMixin(_ClientAttrBase):
                     await clock_task
             self._clock_sync_task = None
         await self._async_stop_session()
+        pending: list[asyncio.Future[Any]] = []
+        tracked_tasks = list(self._background_tasks) + list(getattr(self._token_manager, "_tracked_tasks", ()))
+        for task in tracked_tasks:
+            if task is not current:
+                if not task.done():
+                    task.cancel()
+                if isinstance(task, asyncio.Future) and task not in pending:
+                    pending.append(task)
+        if pending:
+            await asyncio.gather(*pending, return_exceptions=True)
         if hasattr(self, "upnp") and self.upnp:
             await self.upnp.close()
-        for task in list(self._background_tasks):
-            if task is not current:
-                task.cancel()
 
     def connect_and_run(self) -> None:
         """Starts the MQTT session; for standalone CLI tools outside HA."""

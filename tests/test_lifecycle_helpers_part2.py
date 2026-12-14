@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -132,3 +133,86 @@ async def test_lifecycle_coverage() -> None:
     # Exception caught cleanly
     with patch("custom_components.vidaa.lifecycle.dr.async_get", side_effect=RuntimeError("dr boom")):
         cb({})
+
+
+@pytest.mark.anyio
+async def test_wake_clock_sync_task_cancelled_on_unload() -> None:
+    """Wake clock-sync background tasks spawned by lifecycle_hooks are cancelled on entry unload."""
+    client = VidaaClient("192.168.1.100", "e8:51:77:aa:bb:cc")
+    client.connected = True
+    client.state = "off"
+    started = asyncio.Event()
+    cancelled = asyncio.Event()
+
+    async def _slow_sync(_timeout: float = 2.0) -> int | None:
+        started.set()
+        try:
+            await asyncio.sleep(10)
+        except asyncio.CancelledError:
+            cancelled.set()
+            raise
+        return None
+
+    client.async_sync_clock = _slow_sync  # type: ignore[method-assign]
+    unload_cbs: list = []
+    entry = SimpleNamespace(entry_id="e_wake", async_on_unload=lambda cb: unload_cbs.append(cb))
+    hass = SimpleNamespace(async_create_background_task=lambda coro, _name=None: asyncio.create_task(coro))
+
+    register_clock_sync_hooks(hass, entry, client, track_time_interval=lambda *_a: lambda: None)  # type: ignore[arg-type]
+    client.state = "on"
+    client._dispatch("state", {"state": "on"})
+    await started.wait()
+
+    for cb in unload_cbs:
+        cb()
+    await asyncio.sleep(0)
+    assert cancelled.is_set()
+    await client.async_disconnect()
+
+
+@pytest.mark.anyio
+async def test_media_player_initial_state_task_cancelled_on_removal() -> None:
+    """Media player initial-state background tasks are cancelled when entity is removed."""
+    from custom_components.vidaa.media_player import VidaaMediaPlayer
+
+    client = VidaaClient("192.168.1.100", "e8:51:77:aa:bb:cc")
+    started = asyncio.Event()
+    cancelled = asyncio.Event()
+
+    async def _slow_query() -> None:
+        started.set()
+        try:
+            await asyncio.sleep(10)
+        except asyncio.CancelledError:
+            cancelled.set()
+            raise
+
+    client.async_query_initial_state = _slow_query  # type: ignore[method-assign]
+    entry = SimpleNamespace(
+        entry_id="e_mp",
+        title="TV",
+        data={"ip_address": "192.168.1.100"},
+        options={},
+        runtime_data=SimpleNamespace(artwork_tracker=None, turn_on=None),
+    )
+    player = VidaaMediaPlayer(client=client, entry=entry)  # type: ignore[arg-type]
+    player.hass = SimpleNamespace(
+        async_create_background_task=lambda coro, _name=None: asyncio.create_task(coro),
+    )  # type: ignore[assignment]
+    player.schedule_update_ha_state = MagicMock()  # type: ignore[method-assign]
+
+    player._apply_state_payload(
+        {
+            "statetype": "sourceswitch",
+            "is_on": True,
+            "source": "HDMI 1",
+            "app_id": None,
+            "connected_device": None,
+            "channel_name": None,
+            "channel_num": None,
+        }
+    )
+    await started.wait()
+    await player.async_will_remove_from_hass()
+    assert cancelled.is_set()
+    await client.async_disconnect()

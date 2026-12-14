@@ -39,6 +39,7 @@ class _MediaPlayerAttrBase(_EntityBase):
         _channel_name: str | None
         _channel_num: str | None
         _debounce_handle: asyncio.TimerHandle | None
+        _background_tasks: set[asyncio.Future[Any]]
 
         def _apply_state_payload(self, parsed: dict[str, Any]) -> None: ...
         def _resolve_connected_device(self) -> str | None: ...

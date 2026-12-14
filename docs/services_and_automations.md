@@ -480,8 +480,8 @@ action:
       brightness_pct: 20
 ```
 
-### Recipe 8: UPnP `AVTransport` Media Casting & `media-source://` TTS
-HTTP stream URLs (`music`, `video`, `audio`, `image`, `playlist`, or MIME types) and Home Assistant `media-source://` URIs (such as TTS announcements or local media) automatically attempt UPnP `AVTransport` (`SetAVTransportURI` + `Play`) casting on supported TVs, falling back to `launch_app` when needed:
+### Recipe 8: UPnP `AVTransport` Media Casting & `media-source://` Playback
+HTTP stream URLs (`music`, `video`, `audio`, `image`, `playlist`, or MIME types) and Home Assistant `media-source://` URIs (such as local media or announcements) automatically attempt UPnP `AVTransport` (`SetAVTransportURI` + `Play`) casting on supported TVs, falling back to `launch_app` when needed:
 
 ```yaml
 action: media_player.play_media
@@ -489,8 +489,11 @@ target:
   entity_id: media_player.living_room_tv
 data:
   media_content_type: music
-  media_content_id: "media-source://tts/cloud?message=Dinner+is+ready"
+  media_content_id: "http://192.168.1.10:8123/local/chime.mp3"
 ```
+
+> [!NOTE]
+> VIDAA's embedded DLNA renderer expects HTTP responses with a `Content-Length` header (such as static files under `/local/` or `media-source://media_source/...`). Chunked HTTP streams without `Content-Length` (including some on-the-fly `/api/tts_proxy/` TTS streams) may open the TV's DLNA player and immediately stop without audio.
 
 ### Recipe 9: Media Search (`media_player.search_media`)
 Search across installed apps, input sources, and Live TV channel presets (usable in scripts and Assist/Voice):

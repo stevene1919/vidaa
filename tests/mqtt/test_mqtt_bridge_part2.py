@@ -10,6 +10,7 @@ import pytest
 from custom_components.vidaa import async_setup_entry, async_unload_entry
 from custom_components.vidaa.const import (
     CONF_ENABLE_MQTT,
+    CONF_MQTT_INDIVIDUAL_TOPICS,
     CONF_MQTT_TOPIC_PREFIX,
 )
 from custom_components.vidaa.diagnostics import async_get_config_entry_diagnostics
@@ -195,3 +196,69 @@ async def test_bridge_start_stop_and_concurrent_start_races(mock_client, mock_en
 
     late_unsub.assert_called_once()
     assert bridge2._active is False
+
+
+@pytest.mark.anyio
+async def test_bridge_stop_cancels_in_flight_background_tasks_before_offline(mock_client, mock_entry) -> None:
+    """async_stop cancels/drains spawned background tasks before publishing offline, and individual loop respects _active."""
+    import asyncio
+
+    hass = _make_hass(mqtt_loaded=True)
+    hass.async_create_background_task = MagicMock(side_effect=lambda coro, _name=None: asyncio.create_task(coro))
+    mock_entry.options = {
+        CONF_ENABLE_MQTT: True,
+        CONF_MQTT_TOPIC_PREFIX: "vidaa/test_tv",
+        CONF_MQTT_INDIVIDUAL_TOPICS: True,
+    }
+    mock_client.connected = True
+    mock_client.is_on = True
+    mock_client.state = "on"
+    mock_client.volume = 10
+
+    published: list[tuple[str, str]] = []
+    block_publish = asyncio.Event()
+    blocked_once = asyncio.Event()
+    should_block = False
+
+    async def _fake_publish(_hass, topic, payload, qos=0, retain=False, **_kwargs):
+        if should_block and not blocked_once.is_set():
+            blocked_once.set()
+            await block_publish.wait()
+        published.append((topic, payload))
+
+    with (
+        patch("custom_components.vidaa.mqtt.bridge.mqtt.async_wait_for_mqtt_client", AsyncMock(return_value=True)),
+        patch("custom_components.vidaa.mqtt.bridge.mqtt.async_publish", side_effect=_fake_publish),
+        patch("custom_components.vidaa.mqtt.bridge.mqtt.async_subscribe", AsyncMock(return_value=MagicMock())),
+    ):
+        bridge = VidaaMqttBridge(hass, mock_entry, mock_client)
+        assert await bridge.async_start() is True
+
+        # Trigger a background state publish that blocks mid-flight
+        should_block = True
+        mock_client.volume = 25
+        bridge._on_state_event()
+        await blocked_once.wait()
+        assert len(bridge._background_tasks) == 1
+
+        # async_stop must cancel and drain the in-flight task, then publish offline last
+        await bridge.async_stop()
+        assert bridge._background_tasks == set()
+        assert published[-1] == ("vidaa/test_tv/availability", "offline")
+
+        # Calling _async_publish_state when _active flips False mid-loop aborts before remaining individual topics
+        should_block = False
+        count_before = len(published)
+        bridge._active = True
+        bridge._last_state_json = None
+
+        async def _deactivate_on_state(_hass, topic, payload, qos=0, retain=False, **_kwargs):
+            published.append((topic, payload))
+            if topic == "vidaa/test_tv/state":
+                bridge._active = False
+
+        with patch("custom_components.vidaa.mqtt.bridge.mqtt.async_publish", side_effect=_deactivate_on_state):
+            await bridge._async_publish_state()
+
+        assert len(published) == count_before + 1
+        assert published[-1][0] == "vidaa/test_tv/state"

@@ -64,6 +64,7 @@ class VidaaMqttBridge(MqttPublishMixin):
         self._component_listener_unsub: Callable[[], Any] | None = None
         self._registered_callbacks: list[tuple[Callable[[Callable[..., Any]], None], Callable[..., Any]]] = []
         self._timers: dict[str, asyncio.TimerHandle] = {}
+        self._background_tasks: set[asyncio.Future[Any]] = set()
         self._command_lock = asyncio.Lock()
         self._availability_lock = asyncio.Lock()
 
@@ -176,6 +177,8 @@ class VidaaMqttBridge(MqttPublishMixin):
             with contextlib.suppress(Exception):
                 unregister_fn(cb)
         self._registered_callbacks.clear()
+
+        await self._async_cancel_background_tasks()
 
         if was_active:
             await self._async_publish_availability(online=False)

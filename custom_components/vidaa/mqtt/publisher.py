@@ -44,6 +44,7 @@ class MqttPublishMixin:
     _last_individual_values: dict[str, str]
     _availability_lock: asyncio.Lock
     _timers: dict[str, asyncio.TimerHandle]
+    _background_tasks: set[asyncio.Future[Any]]
 
     def _reset_publish_cache(self) -> None:
         self._last_availability = None
@@ -86,6 +87,8 @@ class MqttPublishMixin:
 
         if self.individual_topics:
             for key in INDIVIDUAL_STATE_KEYS:
+                if not getattr(self, "_active", False):
+                    return
                 scalar = format_scalar_value(payload.get(key))
                 if self._last_individual_values.get(key) != scalar and await self._async_safe_publish(
                     f"{self.prefix}/{key}", scalar, retain=True
@@ -111,7 +114,19 @@ class MqttPublishMixin:
 
     def _spawn_task(self, coro: Any, suffix: str) -> None:
         entry_id = getattr(self.entry, "entry_id", "vidaa")
-        self.hass.async_create_background_task(coro, f"vidaa_mqtt_{suffix}_{entry_id}")
+        task = self.hass.async_create_background_task(coro, f"vidaa_mqtt_{suffix}_{entry_id}")
+        if isinstance(task, asyncio.Future):
+            self._background_tasks.add(task)
+            task.add_done_callback(self._background_tasks.discard)
+
+    async def _async_cancel_background_tasks(self) -> None:
+        current = asyncio.current_task()
+        pending = [task for task in list(self._background_tasks) if task is not current and not task.done()]
+        for task in pending:
+            task.cancel()
+        if pending:
+            await asyncio.gather(*pending, return_exceptions=True)
+        self._background_tasks.difference_update(pending)
 
     def _schedule_publish(self, kind: str, coro_factory: Callable[[], Any]) -> None:
         loop = getattr(self.hass, "loop", None)

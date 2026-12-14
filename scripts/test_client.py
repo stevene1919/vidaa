@@ -29,7 +29,7 @@ for p in (REPO_ROOT, SCRIPT_DIR, HA_CONFIG_DIR):
 
 # Check required core client dependencies
 missing = []
-for pkg in ("aiomqtt", "cryptography"):
+for pkg in ("aiomqtt", "cryptography", "defusedxml", "aiohttp"):
     try:
         __import__(pkg)
     except ImportError:

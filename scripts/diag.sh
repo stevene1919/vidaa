@@ -3,13 +3,13 @@
 # VIDAA Smart TV Integration — Zero-Setup Diagnostics Runner
 #
 # Usage:
-#   curl -sSL https://raw.githubusercontent.com/stevene1919/vidaa/main/scripts/diag.sh | bash -s -- --ip <TV_IP>
+#   curl -fsSL https://raw.githubusercontent.com/stevene1919/vidaa/main/scripts/diag.sh | sh -s -- --ip <TV_IP>
 #
 # Examples:
-#   curl -sSL https://raw.githubusercontent.com/stevene1919/vidaa/main/scripts/diag.sh | bash -s -- --ip 192.168.1.50
-#   curl -sSL https://raw.githubusercontent.com/stevene1919/vidaa/main/scripts/diag.sh | bash -s -- --ip 192.168.1.50 --probe
+#   curl -fsSL https://raw.githubusercontent.com/stevene1919/vidaa/main/scripts/diag.sh | sh -s -- --ip 192.168.1.50
+#   curl -fsSL https://raw.githubusercontent.com/stevene1919/vidaa/main/scripts/diag.sh | sh -s -- --ip 192.168.1.50 --probe
 # -----------------------------------------------------------------------------
-set -e
+set -eu
 
 TMP_DIR=$(mktemp -d /tmp/vidaa-diag-XXXXXX 2>/dev/null || mktemp -d -t 'vidaa-diag')
 cleanup() {
@@ -28,7 +28,7 @@ TAR_URL="https://codeload.github.com/stevene1919/vidaa/tar.gz/refs/heads/main"
 
 echo "==> 📦 Fetching diagnostic tools from stevene1919/vidaa..."
 if command -v curl >/dev/null 2>&1; then
-    curl -sSL "$TAR_URL" | tar -xz -C "$TMP_DIR" --strip-components=1
+    curl -fsSL "$TAR_URL" | tar -xz -C "$TMP_DIR" --strip-components=1
 elif command -v wget >/dev/null 2>&1; then
     wget -qO- "$TAR_URL" | tar -xz -C "$TMP_DIR" --strip-components=1
 else
@@ -38,17 +38,26 @@ fi
 
 cd "$TMP_DIR"
 
-# Check / install minimal dependencies if needed
-python3 -c "import aiomqtt, cryptography" >/dev/null 2>&1 || {
-    echo "==> ⚡ Installing lightweight client dependencies (aiomqtt, cryptography)..."
-    pip3 install --quiet --upgrade aiomqtt cryptography defusedxml aiohttp >/dev/null 2>&1 || pip install --quiet --upgrade aiomqtt cryptography defusedxml aiohttp >/dev/null 2>&1 || true
-}
-
 ACTION="report"
-if [ "$1" = "sniff" ] || [ "$1" = "probe-udp" ] || [ "$1" = "ping" ] || [ "$1" = "upnp" ] || [ "$1" = "listen" ]; then
-    ACTION="$1"
-    shift
-fi
+case "${1:-}" in
+    report|probe|ping|test-ssl|upnp|sniff|probe-udp|listen|state|dump-state)
+        ACTION="$1"
+        shift
+        ;;
+esac
 
 echo "==> 🔬 Running TV diagnostics ($ACTION)..."
-python3 scripts/test_client.py "$ACTION" "$@"
+if python3 -c "import aiomqtt, cryptography, defusedxml, aiohttp" >/dev/null 2>&1; then
+    python3 scripts/test_client.py "$ACTION" "$@"
+elif command -v uv >/dev/null 2>&1; then
+    echo "==> ⚡ Running in isolated uv environment (aiomqtt, cryptography, defusedxml, aiohttp)..."
+    uv run --no-project --with aiomqtt --with cryptography --with defusedxml --with aiohttp python scripts/test_client.py "$ACTION" "$@"
+else
+    echo "==> ⚡ Creating isolated temporary venv (aiomqtt, cryptography, defusedxml, aiohttp)..."
+    if ! python3 -m venv "$TMP_DIR/.venv" >/dev/null 2>&1; then
+        echo "ERROR: Could not create a temporary virtual environment (install python3-venv or uv)." >&2
+        exit 1
+    fi
+    "$TMP_DIR/.venv/bin/pip" install --quiet --disable-pip-version-check aiomqtt cryptography defusedxml aiohttp
+    "$TMP_DIR/.venv/bin/python" scripts/test_client.py "$ACTION" "$@"
+fi

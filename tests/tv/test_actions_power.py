@@ -58,6 +58,34 @@ async def test_async_query_initial_state():
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize("profile", ["legacy", "static", "LEGACY"])
+async def test_async_query_initial_state_queries_gettvstate_for_static_profiles(profile: str) -> None:
+    """Legacy/static auth profiles must query actions/gettvstate to start ui_service/state pushes (#87)."""
+    client = DummyPowerClient()
+    client.auth_profile = profile
+
+    await async_query_initial_state(client)
+
+    published = [call.args for call in client.async_publish.await_args_list]
+    assert len(published) == 7
+    assert (f"{client.topics.ui}actions/gettvstate", "") in published
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("profile", ["auto", "modern", "middle", "remotenow", None])
+async def test_async_query_initial_state_skips_gettvstate_for_non_static_profiles(profile: str | None) -> None:
+    """Non-static auth profiles must NOT query actions/gettvstate to avoid triggering PIN dialogs."""
+    client = DummyPowerClient()
+    client.auth_profile = profile
+
+    await async_query_initial_state(client)
+
+    published_topics = [call.args[0] for call in client.async_publish.await_args_list]
+    assert len(published_topics) == 6
+    assert f"{client.topics.ui}actions/gettvstate" not in published_topics
+
+
+@pytest.mark.anyio
 async def test_async_turn_on_tv():
     client = DummyPowerClient()
 

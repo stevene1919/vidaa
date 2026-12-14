@@ -9,6 +9,7 @@ import time
 
 from ..const import DEFAULT_WOL_TIMEOUT
 from ..protocol._types import _ClientAttrBase
+from ..protocol.pairing import STATIC_AUTH_PROFILES
 
 POWER_TOGGLE_COOLDOWN: float = 2.0
 STANDBY_WAKE_SETTLE_DELAY: float = 0.3
@@ -40,6 +41,12 @@ async def async_query_initial_state(client: _ClientAttrBase, min_interval: float
         f"{client.topics.platform}actions/getdeviceinfo",
         f"{client.topics.platform}actions/gettvinfo",
     ]
+    if str(getattr(client, "auth_profile", "") or "").lower() in STATIC_AUTH_PROFILES:
+        # Legacy/static firmware (e.g. MSD6886) does not push ui_service/state
+        # updates until gettvstate is queried once on the session (#87). Keep this
+        # gated to legacy/static profiles so modern/dynamic TVs never trigger an
+        # unwanted on-screen pairing PIN prompt on reconnect (v2.10.6).
+        topics.append(f"{client.topics.ui}actions/gettvstate")
     for topic in topics:
         await client.async_publish(topic, "")
         await asyncio.sleep(0.05)

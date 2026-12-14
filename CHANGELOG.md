@@ -42,7 +42,7 @@ You MUST adhere strictly to the following semantic structure for any new release
 Please report any issues or feedback on [GitHub Issues](https://github.com/stevene1919/vidaa/issues)!
 -->
 
-## [Unreleased]
+## [3.7.0-beta.1] - 2026-12-14
 
 ### ☕ Support the Project
 
@@ -52,7 +52,7 @@ If this integration makes controlling your smart home entertainment a breeze, co
 
 ---
 
-This upcoming **v3.7.0** release introduces an optional bidirectional Home Assistant MQTT Bridge, streamlines initial TV setup with safe defaults, completes translations across all 12 supported languages, and hardens token refresh, TLS compatibility, Wake-on-LAN, and standby power control.
+This **v3.7.0-beta.1** pre-release introduces an optional bidirectional Home Assistant MQTT Bridge with optional Auto-Discovery, browsable Live TV channel presets, Media Search, UPnP `AVTransport` casting, extended device triggers, extra probed picture/sound sliders, complete 12-locale translations, and Home Assistant 2026.12+ & legacy TV fixes ([#85](https://github.com/stevene1919/vidaa/issues/85), [#87](https://github.com/stevene1919/vidaa/issues/87)).
 
 ---
 
@@ -76,6 +76,7 @@ This upcoming **v3.7.0** release introduces an optional bidirectional Home Assis
 - **Connection, Power & Compatibility Hardening**:
   - **Token Refresh & Session Recovery**: Prevented token refresh failures or concurrent reconnects from dropping the TV connection or overwriting valid credentials, and eliminated a spurious 2-second disconnect flap during integration reloads.
   - **Legacy Certificate & UPnP Support**: Restored compatibility for older RSA/SHA-1 client certificates under OpenSSL 3.x, added UPnP port fallback (`38400` / `18400`) for both XML queries and SOAP actions, and ensured `verify_ssl=True` fails closed if the CA file is missing.
+  - **Home Assistant 2026.12+ & Legacy TV Fixes ([#85](https://github.com/stevene1919/vidaa/issues/85), [#87](https://github.com/stevene1919/vidaa/issues/87))**: Updated `DeviceInfo` construction to pass optional fields cleanly for Home Assistant 2026.12+ ([#85](https://github.com/stevene1919/vidaa/issues/85)), and enabled `gettvstate` state querying on connect strictly for `legacy`/`static` auth profiles ([#87](https://github.com/stevene1919/vidaa/issues/87)).
   - **Power & Wake-on-LAN Reliability**: Prevented overlapping turn-on calls in standby from sending duplicate power toggles, isolated per-target Wake-on-LAN errors, improved reauth brand/turn-off state handling, and consistently applied source filtering in the Media Browser.
 
 ---
@@ -118,13 +119,6 @@ Welcome to **v3.6.2**! 🎉 This release polishes day-to-day playback reliabilit
 ---
 
 ### 🌟 What's New & Highlights
-
-- **MQTT Bridge Auto-Discovery**: Added an optional **Publish Home Assistant MQTT Discovery** toggle so secondary Home Assistant instances or compatible hubs can automatically discover the TV and its controls without manual YAML.
-- **Browsable Live TV Channel Presets**: Configure your favourite Live TV channels in **Playback & Sources** (or let the TV populate them automatically as you tune) to browse and launch channels directly from the Media Browser.
-- **Media Search (`async_search_media`)**: Search across installed apps, input sources, and Live TV channel presets from Home Assistant's Media Browser and Assist/Voice.
-- **UPnP `AVTransport` Media Casting**: Added `SetAVTransportURI`, `Play`, and `Stop` UPnP casting support for HTTP media URLs and `media-source://` items (such as TTS announcements and local media) in `play_media`.
-- **Additional Device Triggers**: Expanded device automation triggers beyond **Turn on** to include **Active app changed**, **Input source changed**, **MQTT connection lost**, and **MQTT connection restored** (with optional target filtering).
-- **Extra Probed Picture & Sound Sliders**: Added disabled-by-default **Color**, **Sharpness**, **Bass**, and **Treble** calibration sliders that automatically appear when reported by the TV's menu probe.
 
 - **Clearer IP Validation & Hostname Repair Notice**:
   - Setup and reconfiguration now validate that you enter a direct IP address (preventing silent connection issues from hostnames or URLs).

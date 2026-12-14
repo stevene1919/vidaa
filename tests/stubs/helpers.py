@@ -110,6 +110,23 @@ class FileSelectorConfig:
         self.config = kwargs
 
 
+class TextSelector:
+    def __init__(self, config=None):
+        self.config = config
+
+    def __call__(self, data):
+        return data
+
+
+class TextSelectorConfig:
+    def __init__(self, **kwargs):
+        self.config = kwargs
+
+
+class TextSelectorType:
+    TEXT = "text"
+
+
 selector.NumberSelector = NumberSelector
 selector.NumberSelectorConfig = NumberSelectorConfig
 selector.NumberSelectorMode = NumberSelectorMode
@@ -119,6 +136,9 @@ selector.SelectSelectorMode = SelectSelectorMode
 selector.SelectOptionDict = SelectOptionDict
 selector.FileSelector = FileSelector
 selector.FileSelectorConfig = FileSelectorConfig
+selector.TextSelector = TextSelector
+selector.TextSelectorConfig = TextSelectorConfig
+selector.TextSelectorType = TextSelectorType
 helpers.selector = selector
 sys.modules["homeassistant.helpers.selector"] = selector
 

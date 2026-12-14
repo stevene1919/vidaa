@@ -74,11 +74,11 @@ Soporte oficial para **cualquier televisor inteligente o proyector con VIDAA OS*
 
 - **Control 100% Local en Red LAN (`iot_class: local_push`)**: Sin dependencias de la nube, sin llamadas a servidores externos y compatibilidad total con VLANs IoT aisladas (tráfico WAN bloqueado).
 - **Cargador Cómodo de Certificados desde el Navegador**: Cargue paquetes oficiales (`.apk`/`.xapk`), almacenes de claves PKCS#12 (`.p12`/`.pfx`) o paquetes `.pem` directamente desde la interfaz web de Home Assistant con extracción en memoria, descifrado automático de contraseñas y detección de fabricante sin comandos de consola ni Samba.
-- **Plataforma de Reproductor Multimedia (`media_player`)**: Encendido/apagado, ajuste de volumen, cambio de fuentes de entrada, sintonización de canales de TV, inicio rápido de aplicaciones y botones contextuales de reproducción.
+- **Plataforma de Reproductor Multimedia (`media_player`)**: Encendido/apagado, ajuste de volumen, fuentes de entrada, sintonización de canales, inicio rápido de aplicaciones, botones contextuales, **Explorador multimedia** con preajustes de canales de TV en vivo, **Búsqueda multimedia** (`media_player.search_media`) y **transmisión UPnP `AVTransport`** (`play_media` para URLs HTTP y `media-source://`).
 - **Control Remoto Virtual Dedicado (`remote`)**: Navegación con cruceta D-pad, teclado numérico, botones de menú/inicio, botones de colores y repetición de pulsaciones totalmente configurable.
-- **Ajustes de Imagen y Sonido (`select` y `number`)**: Modos de imagen (`Estándar`, `Cine`, `Dinámico`, `Deportes`, `Filmmaker`), controles deslizantes de brillo, contraste y luz de fondo; perfiles de ecualización y selección de salida de audio.
-- **Automatizaciones de Encendido (`device_trigger`)**: Soporte nativo para el disparador `vidaa.turn_on` para activar enchufes inteligentes o emitir paquetes Wake-on-LAN.
-- **Puente MQTT bidireccional opcional**: Expone el estado e información normalizados del TV y comandos opcionales de control remoto a través de la integración MQTT de Home Assistant ([Guía del puente MQTT](../mqtt_bridge.md)).
+- **Ajustes de Imagen y Sonido (`select` y `number`)**: Modos de imagen (`Estándar`, `Cine`, `Dinámico`, `Deportes`, `Filmmaker`), brillo, contraste y luz de fondo, además de controles deslizantes de **Color**, **Nitidez**, **Graves** y **Agudos** (detectados automáticamente); perfiles de ecualización y salida de audio.
+- **Disparadores de Dispositivo (`device_trigger`)**: Soporte nativo para `vidaa.turn_on` (enchufes inteligentes o Wake-on-LAN) y disparadores de UI para **Aplicación activa cambiada**, **Fuente de entrada cambiada**, **Conexión MQTT perdida** y **Conexión MQTT restablecida**.
+- **Puente MQTT bidireccional opcional**: Expone el estado e información normalizados del TV, **descubrimiento automático MQTT de Home Assistant** (`mqtt_discovery`) y comandos opcionales de control remoto a través de la integración MQTT de Home Assistant ([Guía del puente MQTT](../mqtt_bridge.md)).
 
 ---
 

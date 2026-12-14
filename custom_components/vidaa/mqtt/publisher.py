@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.components import mqtt
 
+from .discovery import build_discovery_configs, discovery_config_topics, discovery_node_id
 from .schema import INDIVIDUAL_STATE_KEYS, build_info_payload, build_state_payload, format_scalar_value
 
 if TYPE_CHECKING:
@@ -35,13 +36,16 @@ class MqttPublishMixin:
     entry: Any
     client: VidaaClient
     prefix: str
+    allow_commands: bool
     individual_topics: bool
+    discovery: bool
     _active: bool
     _logged_publish_error: bool
     _last_availability: str | None
     _last_state_json: str | None
     _last_info_json: str | None
     _last_individual_values: dict[str, str]
+    _last_discovery_payloads: dict[str, str]
     _availability_lock: asyncio.Lock
     _timers: dict[str, asyncio.TimerHandle]
     _background_tasks: set[asyncio.Future[Any]]
@@ -51,6 +55,7 @@ class MqttPublishMixin:
         self._last_state_json = None
         self._last_info_json = None
         self._last_individual_values.clear()
+        self._last_discovery_payloads.clear()
 
     async def _async_safe_publish(self, topic: str, payload: str, *, retain: bool) -> bool:
         try:
@@ -103,12 +108,46 @@ class MqttPublishMixin:
             f"{self.prefix}/info", encoded, retain=True
         ):
             self._last_info_json = encoded
+            if getattr(self, "discovery", False):
+                await self._async_publish_discovery()
+
+    async def _async_publish_discovery(self) -> None:
+        if not self._active or not getattr(self, "discovery", False):
+            return
+        configs = build_discovery_configs(
+            self.prefix,
+            self.client,
+            self.entry,
+            allow_commands=bool(getattr(self, "allow_commands", False)),
+        )
+        stale_topics = set(self._last_discovery_payloads) - set(configs)
+        for stale_topic in sorted(stale_topics):
+            if await self._async_safe_publish(stale_topic, "", retain=True):
+                self._last_discovery_payloads.pop(stale_topic, None)
+
+        for topic, payload in configs.items():
+            if not getattr(self, "_active", False):
+                return
+            encoded = json.dumps(payload, separators=(",", ":"))
+            if self._last_discovery_payloads.get(topic) != encoded and await self._async_safe_publish(
+                topic, encoded, retain=True
+            ):
+                self._last_discovery_payloads[topic] = encoded
+
+    async def async_clear_discovery(self) -> None:
+        """Clear retained Home Assistant MQTT Discovery payloads from the broker."""
+        node_id = discovery_node_id(self.entry, self.prefix)
+        topics = set(discovery_config_topics(node_id)) | set(self._last_discovery_payloads)
+        for topic in sorted(topics):
+            await self._async_safe_publish(topic, "", retain=True)
+        self._last_discovery_payloads.clear()
 
     async def _async_republish_all(self) -> None:
         if not self._active:
             return
         self._reset_publish_cache()
         await self._async_publish_availability(online=bool(self.client.connected), force=True)
+        await self._async_publish_discovery()
         await self._async_publish_state()
         await self._async_publish_info()
 

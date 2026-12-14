@@ -7,12 +7,16 @@ from .settings import (
     async_get_picture_settings,
     async_get_sound_settings,
     async_set_backlight,
+    async_set_bass,
     async_set_brightness,
+    async_set_color,
     async_set_contrast,
     async_set_picture_mode,
     async_set_picture_setting,
+    async_set_sharpness,
     async_set_sound_mode,
     async_set_sound_setting,
+    async_set_treble,
 )
 
 
@@ -43,6 +47,14 @@ class TvSettingsActionsMixin(_ClientAttrBase):
         """Sets the TV contrast level (0–100) asynchronously."""
         return await async_set_contrast(self, level=level)
 
+    async def async_set_color(self, level: int) -> bool:
+        """Sets the TV color level asynchronously."""
+        return await async_set_color(self, level=level)
+
+    async def async_set_sharpness(self, level: int) -> bool:
+        """Sets the TV sharpness level asynchronously."""
+        return await async_set_sharpness(self, level=level)
+
     async def async_get_sound_settings(self) -> None:
         """Requests current sound settings menu information from the TV asynchronously."""
         await async_get_sound_settings(self)
@@ -54,3 +66,11 @@ class TvSettingsActionsMixin(_ClientAttrBase):
     async def async_set_sound_mode(self, mode: str) -> bool:
         """Sets the TV sound mode preset asynchronously."""
         return await async_set_sound_mode(self, mode=mode)
+
+    async def async_set_bass(self, level: int) -> bool:
+        """Sets the TV bass level asynchronously."""
+        return await async_set_bass(self, level=level)
+
+    async def async_set_treble(self, level: int) -> bool:
+        """Sets the TV treble level asynchronously."""
+        return await async_set_treble(self, level=level)

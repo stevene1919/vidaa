@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 from collections.abc import Mapping
 from typing import Any, cast
 
@@ -11,10 +12,12 @@ from homeassistant import config_entries
 from ..const import (
     CONF_ENABLE_MQTT,
     CONF_MQTT_ALLOW_COMMANDS,
+    CONF_MQTT_DISCOVERY,
     CONF_MQTT_INDIVIDUAL_TOPICS,
     CONF_MQTT_TOPIC_PREFIX,
     DEFAULT_ENABLE_MQTT,
     DEFAULT_MQTT_ALLOW_COMMANDS,
+    DEFAULT_MQTT_DISCOVERY,
     DEFAULT_MQTT_INDIVIDUAL_TOPICS,
     DOMAIN,
 )
@@ -73,6 +76,7 @@ class OptionsMqttMixin(_OptionsAttrBase):
             if not enable_mqtt:
                 user_input[CONF_MQTT_TOPIC_PREFIX] = validated or current_prefix
                 updated_options = {**options, **user_input}
+                await self._async_maybe_clear_discovery(options, updated_options)
                 return self.async_create_entry(title="", data=updated_options)
             if validated is None:
                 errors[CONF_MQTT_TOPIC_PREFIX] = "invalid_mqtt_topic"
@@ -81,6 +85,7 @@ class OptionsMqttMixin(_OptionsAttrBase):
             else:
                 user_input[CONF_MQTT_TOPIC_PREFIX] = validated
                 updated_options = {**options, **user_input}
+                await self._async_maybe_clear_discovery(options, updated_options)
                 return self.async_create_entry(title="", data=updated_options)
 
         mqtt_active = is_mqtt_available(getattr(self, "hass", None))
@@ -115,9 +120,31 @@ class OptionsMqttMixin(_OptionsAttrBase):
                             CONF_MQTT_INDIVIDUAL_TOPICS,
                             default=bool(options.get(CONF_MQTT_INDIVIDUAL_TOPICS, DEFAULT_MQTT_INDIVIDUAL_TOPICS)),
                         ): bool,
+                        vol.Optional(
+                            CONF_MQTT_DISCOVERY,
+                            default=bool(options.get(CONF_MQTT_DISCOVERY, DEFAULT_MQTT_DISCOVERY)),
+                        ): bool,
                     }
                 ),
             ),
             description_placeholders={"mqtt_status": mqtt_status},
             errors=errors,
         )
+
+    async def _async_maybe_clear_discovery(
+        self,
+        old_options: Mapping[str, Any],
+        new_options: Mapping[str, Any],
+    ) -> None:
+        """Clear retained MQTT discovery topics when discovery or bridge is disabled."""
+        was_enabled = bool(old_options.get(CONF_MQTT_DISCOVERY, DEFAULT_MQTT_DISCOVERY))
+        now_enabled = bool(new_options.get(CONF_ENABLE_MQTT, DEFAULT_ENABLE_MQTT)) and bool(
+            new_options.get(CONF_MQTT_DISCOVERY, DEFAULT_MQTT_DISCOVERY)
+        )
+        if not was_enabled or now_enabled:
+            return
+        rt_data = getattr(self.config_entry, "runtime_data", None)
+        bridge = getattr(rt_data, "mqtt_bridge", None) if rt_data is not None else None
+        if bridge is not None and hasattr(bridge, "async_clear_discovery"):
+            with contextlib.suppress(Exception):
+                await bridge.async_clear_discovery()

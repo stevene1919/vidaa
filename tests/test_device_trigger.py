@@ -104,11 +104,17 @@ def test_helpers_get_device_id_from_entity_id(mock_hass):
 
 @pytest.mark.anyio
 async def test_device_trigger_list(mock_hass):
-    """Test async_get_triggers returns turn_on trigger."""
+    """Test async_get_triggers returns turn_on and extended device triggers."""
     triggers = await async_get_triggers(mock_hass, "device_abc")
-    assert len(triggers) == 1
-    assert triggers[0][CONF_TYPE] == PLATFORM_TYPE
-    assert triggers[0][CONF_DEVICE_ID] == "device_abc"
+    types = [t[CONF_TYPE] for t in triggers]
+    assert PLATFORM_TYPE in types
+    assert {
+        "active_app_changed",
+        "input_source_changed",
+        "mqtt_connection_lost",
+        "mqtt_connection_restored",
+    } <= set(types)
+    assert all(t[CONF_DEVICE_ID] == "device_abc" for t in triggers)
 
 
 @pytest.mark.anyio

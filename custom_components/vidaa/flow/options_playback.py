@@ -9,6 +9,7 @@ from homeassistant import config_entries
 from homeassistant.helpers import selector
 
 from ..const import (
+    CONF_CHANNEL_PRESETS,
     CONF_ENABLE_APP_ICONS,
     CONF_ENABLE_AUDIO_ONLY,
     CONF_ENABLE_CEC_NAMES,
@@ -20,6 +21,7 @@ from ..const import (
     CONF_KEY_REPEAT,
     CONF_PLAYBACK_DEBOUNCE,
     CONF_SOURCES,
+    DEFAULT_CHANNEL_PRESETS,
     DEFAULT_ENABLE_APP_ICONS,
     DEFAULT_ENABLE_AUDIO_ONLY,
     DEFAULT_ENABLE_CEC_NAMES,
@@ -31,6 +33,7 @@ from ..const import (
     DEFAULT_KEY_REPEAT,
     DEFAULT_PLAYBACK_DEBOUNCE,
 )
+from ..tv.channels import format_channel_presets_text, parse_channel_presets
 from ._types import _OptionsFlowBase
 
 
@@ -42,6 +45,10 @@ class OptionsPlaybackMixin(_OptionsFlowBase):
     ) -> config_entries.ConfigFlowResult:
         """Media player playback, apps/sources catalog, and CEC settings."""
         if user_input is not None:
+            if CONF_CHANNEL_PRESETS in user_input:
+                user_input[CONF_CHANNEL_PRESETS] = format_channel_presets_text(
+                    parse_channel_presets(user_input.get(CONF_CHANNEL_PRESETS))
+                )
             updated_options = {**self.config_entry.options, **user_input}
             return self.async_create_entry(title="", data=updated_options)
 
@@ -118,6 +125,10 @@ class OptionsPlaybackMixin(_OptionsFlowBase):
                         mode=selector.NumberSelectorMode.SLIDER,
                     )
                 ),
+                vol.Optional(
+                    CONF_CHANNEL_PRESETS,
+                    default=format_channel_presets_text(options.get(CONF_CHANNEL_PRESETS, DEFAULT_CHANNEL_PRESETS)),
+                ): selector.TextSelector(selector.TextSelectorConfig(multiline=True)),
             }
         )
 

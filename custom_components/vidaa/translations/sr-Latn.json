@@ -114,7 +114,8 @@
           "enable_media_controls": "Omogući kontrole reprodukcije medija",
           "enable_cec_names": "Prikaži nazive povezanih HDMI-CEC uređaja",
           "enable_app_icons": "Prikaži onlajn ikonice aplikacija (img.vidaahub.com)",
-          "playback_debounce": "Vreme stabilizacije stanja reprodukcije / debounce (sekunde)"
+          "playback_debounce": "Vreme stabilizacije stanja reprodukcije / debounce (sekunde)",
+          "channel_presets": "Unapred podešeni TV kanali (Pregledač medija)"
         },
         "data_description": {
           "include_apps_in_sources": "Prikazuje instalirane striming aplikacije (Netflix, YouTube, Prime Video itd.) pored fizičkih HDMI ulaza u padajućem meniju izvora medija plejera.",
@@ -122,7 +123,8 @@
           "enable_media_controls": "Prikazuje kontrole reprodukcije (Pusti, Pauziraj, Zaustavi, Prethodno, Sledeće) na kartici medija plejera za podržane aplikacije i sadržaj.",
           "enable_cec_names": "Zamenjuje generičke oznake ulaza poput 'HDMI 2' nazivima aktivnih uređaja prijavljenih putem HDMI-CEC-a (npr. 'PlayStation 5', 'Apple TV').",
           "enable_app_icons": "Prikazuje logotipe aplikacija sa VIDAA CDN-a na medija plejeru, senzoru aktivne aplikacije i pregledaču medija. Automatski prelazi na Material Design ikonice ako nije dostupno; onemogućite za 100% lokalni rad.",
-          "playback_debounce": "Trajanje u sekundama za filtriranje brzih prolaznih promena stanja prilikom pokretanja ili baferovanja striming aplikacija."
+          "playback_debounce": "Trajanje u sekundama za filtriranje brzih prolaznih promena stanja prilikom pokretanja ili baferovanja striming aplikacija.",
+          "channel_presets": "Opciona lista TV kanala uživo (jedan po redu, npr. '7: RTS 1' ili '10.1 = RTS 2') za prikaz u Pregledaču medija uz nedavno gledane kanale."
         }
       },
       "features_remote": {
@@ -174,13 +176,15 @@
           "enable_mqtt": "Omogući MQTT most",
           "mqtt_topic_prefix": "Osnovni prefiks teme",
           "mqtt_allow_commands": "Dozvoli daljinsko upravljanje putem MQTT-a",
-          "mqtt_individual_topics": "Objavljuj pojedinačne teme stanja"
+          "mqtt_individual_topics": "Objavljuj pojedinačne teme stanja",
+          "mqtt_discovery": "Objavi Home Assistant MQTT auto-otkrivanje"
         },
         "data_description": {
           "enable_mqtt": "Objavljuje dostupnost TV-a, normalizovani JSON status i mogućnosti uređaja na vaš Home Assistant MQTT broker.",
           "mqtt_topic_prefix": "Osnovna putanja teme za ovaj TV (npr. vidaa/living_room_tv). Ne sme sadržati MQTT džokere (+ ili #).",
           "mqtt_allow_commands": "Pretplaćuje se na teme prefix/set i prefix/set/action kako bi spoljni alati (kao što su Node-RED ili skripte) mogli da upravljaju TV-om.",
-          "mqtt_individual_topics": "Pored JSON teme stanja, objavljuje pojedinačne sačuvane teme za power, volume, muted, source, app, channel, picture_mode i sound_mode."
+          "mqtt_individual_topics": "Pored JSON teme stanja, objavljuje pojedinačne sačuvane teme za power, volume, muted, source, app, channel, picture_mode i sound_mode.",
+          "mqtt_discovery": "Objavljuje zadržane MQTT Discovery konfiguracije pod homeassistant/component/node_id/config kako bi druge Home Assistant instance ili kompatibilni habovi automatski otkrili TV."
         }
       }
     },
@@ -262,6 +266,18 @@
       },
       "contrast": {
         "name": "Kontrast"
+      },
+      "color": {
+        "name": "Boja slike"
+      },
+      "sharpness": {
+        "name": "Oštrina slike"
+      },
+      "bass": {
+        "name": "Duboki tonovi"
+      },
+      "treble": {
+        "name": "Visoki tonovi"
       }
     },
     "switch": {
@@ -540,7 +556,14 @@
   },
   "device_automation": {
     "trigger_type": {
-      "vidaa.turn_on": "Zatraženo je uključivanje uređaja"
+      "vidaa.turn_on": "Zatraženo je uključivanje uređaja",
+      "active_app_changed": "Aktivna aplikacija je promenjena",
+      "input_source_changed": "Ulazni izvor je promenjen",
+      "mqtt_connection_lost": "MQTT veza je prekinuta",
+      "mqtt_connection_restored": "MQTT veza je ponovo uspostavljena"
+    },
+    "extra_fields": {
+      "to": "Ciljna aplikacija ili izvor (opciono)"
     }
   },
   "triggers": {

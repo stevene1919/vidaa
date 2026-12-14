@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from typing import TYPE_CHECKING
+from xml.sax.saxutils import escape
 
 try:
     import defusedxml.ElementTree as ET
@@ -114,6 +115,50 @@ class UpnpControlsMixin:
             except Exception as err:
                 _LOGGER.debug("Failed parsing GetTransportInfo XML response: %s", err)
         return None
+
+    async def async_set_av_transport_uri(self, uri: str, metadata: str = "") -> bool:
+        """Set the active media URI via UPnP AVTransport SetAVTransportURI."""
+        escaped_uri = escape(str(uri))
+        escaped_meta = escape(str(metadata))
+        args = (
+            "<InstanceID>0</InstanceID>"
+            f"<CurrentURI>{escaped_uri}</CurrentURI>"
+            f"<CurrentURIMetaData>{escaped_meta}</CurrentURIMetaData>"
+        )
+        status, _ = await self.async_send_soap(
+            PATH_AV_TRANSPORT,
+            SERVICE_AV_TRANSPORT,
+            "SetAVTransportURI",
+            args,
+        )
+        return status == 200
+
+    async def async_play(self, speed: str = "1") -> bool:
+        """Start or resume playback via UPnP AVTransport Play."""
+        args = f"<InstanceID>0</InstanceID><Speed>{escape(str(speed))}</Speed>"
+        status, _ = await self.async_send_soap(
+            PATH_AV_TRANSPORT,
+            SERVICE_AV_TRANSPORT,
+            "Play",
+            args,
+        )
+        return status == 200
+
+    async def async_stop(self) -> bool:
+        """Stop playback via UPnP AVTransport Stop."""
+        status, _ = await self.async_send_soap(
+            PATH_AV_TRANSPORT,
+            SERVICE_AV_TRANSPORT,
+            "Stop",
+            "<InstanceID>0</InstanceID>",
+        )
+        return status == 200
+
+    async def async_play_uri(self, uri: str, metadata: str = "") -> bool:
+        """Cast a media URI via UPnP AVTransport (SetAVTransportURI followed by Play)."""
+        if not uri or not await self.async_set_av_transport_uri(uri, metadata):
+            return False
+        return await self.async_play()
 
     async def async_send_lan_control(self, op_class: str, op_type: str, op_para: str = "") -> tuple[int, str]:
         """Sends proprietary LanControlInfo command (available on VIDAA U6+)."""

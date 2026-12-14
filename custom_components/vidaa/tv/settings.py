@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+from typing import Any
 
 from ..protocol._types import _ClientAttrBase
 from .settings_parse import SettingMenuItem, find_menu_item_by_name, parse_settings_payload
@@ -61,12 +62,16 @@ __all__ = [
     "async_get_picture_settings",
     "async_get_sound_settings",
     "async_set_backlight",
+    "async_set_bass",
     "async_set_brightness",
+    "async_set_color",
     "async_set_contrast",
     "async_set_picture_mode",
     "async_set_picture_setting",
+    "async_set_sharpness",
     "async_set_sound_mode",
     "async_set_sound_setting",
+    "async_set_treble",
     "find_menu_item_by_name",
     "parse_settings_payload",
 ]
@@ -108,37 +113,93 @@ async def async_set_picture_mode(client: _ClientAttrBase, mode: str) -> bool:
     return res
 
 
-async def async_set_backlight(client: _ClientAttrBase, level: int) -> bool:
-    """Sets the TV backlight level (0–100) asynchronously."""
-    bl_item = find_menu_item_by_name(client.picture_settings, "Backlight", DEFAULT_MENU_ID_BACKLIGHT)
-    menu_id = bl_item.menu_id if bl_item else DEFAULT_MENU_ID_BACKLIGHT
-    clamped = max(0, min(100, int(level)))
-    res = await client.async_set_picture_setting(menu_id, clamped)
+async def _async_set_numeric_setting(
+    client: _ClientAttrBase,
+    settings_store: dict[int, Any] | list[Any],
+    *,
+    is_sound: bool,
+    target_name: str,
+    default_id: int,
+    client_attr: str,
+    level: int,
+) -> bool:
+    item = find_menu_item_by_name(settings_store, target_name, default_id)
+    menu_id = item.menu_id if item else default_id
+    min_val = int(item.min_value) if item and isinstance(item.min_value, (int, float)) else 0
+    max_val = int(item.max_value) if item and isinstance(item.max_value, (int, float)) else 100
+    if min_val > max_val:
+        min_val, max_val = 0, 100
+    clamped = max(min_val, min(max_val, int(level)))
+    setter = client.async_set_sound_setting if is_sound else client.async_set_picture_setting
+    res = await setter(menu_id, clamped)
     if res:
-        client.backlight = clamped
+        setattr(client, client_attr, clamped)
     return res
+
+
+async def async_set_backlight(client: _ClientAttrBase, level: int) -> bool:
+    """Sets the TV backlight level asynchronously."""
+    return await _async_set_numeric_setting(
+        client,
+        client.picture_settings,
+        is_sound=False,
+        target_name="Backlight",
+        default_id=DEFAULT_MENU_ID_BACKLIGHT,
+        client_attr="backlight",
+        level=level,
+    )
 
 
 async def async_set_brightness(client: _ClientAttrBase, level: int) -> bool:
-    """Sets the TV brightness level (0–100) asynchronously."""
-    br_item = find_menu_item_by_name(client.picture_settings, "Brightness", DEFAULT_MENU_ID_BRIGHTNESS)
-    menu_id = br_item.menu_id if br_item else DEFAULT_MENU_ID_BRIGHTNESS
-    clamped = max(0, min(100, int(level)))
-    res = await client.async_set_picture_setting(menu_id, clamped)
-    if res:
-        client.brightness = clamped
-    return res
+    """Sets the TV brightness level asynchronously."""
+    return await _async_set_numeric_setting(
+        client,
+        client.picture_settings,
+        is_sound=False,
+        target_name="Brightness",
+        default_id=DEFAULT_MENU_ID_BRIGHTNESS,
+        client_attr="brightness",
+        level=level,
+    )
 
 
 async def async_set_contrast(client: _ClientAttrBase, level: int) -> bool:
-    """Sets the TV contrast level (0–100) asynchronously."""
-    ct_item = find_menu_item_by_name(client.picture_settings, "Contrast", DEFAULT_MENU_ID_CONTRAST)
-    menu_id = ct_item.menu_id if ct_item else DEFAULT_MENU_ID_CONTRAST
-    clamped = max(0, min(100, int(level)))
-    res = await client.async_set_picture_setting(menu_id, clamped)
-    if res:
-        client.contrast = clamped
-    return res
+    """Sets the TV contrast level asynchronously."""
+    return await _async_set_numeric_setting(
+        client,
+        client.picture_settings,
+        is_sound=False,
+        target_name="Contrast",
+        default_id=DEFAULT_MENU_ID_CONTRAST,
+        client_attr="contrast",
+        level=level,
+    )
+
+
+async def async_set_color(client: _ClientAttrBase, level: int) -> bool:
+    """Sets the TV color level asynchronously."""
+    return await _async_set_numeric_setting(
+        client,
+        client.picture_settings,
+        is_sound=False,
+        target_name="Color",
+        default_id=DEFAULT_MENU_ID_COLOR,
+        client_attr="color",
+        level=level,
+    )
+
+
+async def async_set_sharpness(client: _ClientAttrBase, level: int) -> bool:
+    """Sets the TV sharpness level asynchronously."""
+    return await _async_set_numeric_setting(
+        client,
+        client.picture_settings,
+        is_sound=False,
+        target_name="Sharpness",
+        default_id=DEFAULT_MENU_ID_SHARPNESS,
+        client_attr="sharpness",
+        level=level,
+    )
 
 
 async def async_get_sound_settings(client: _ClientAttrBase) -> None:
@@ -175,3 +236,29 @@ async def async_set_sound_mode(client: _ClientAttrBase, mode: str) -> bool:
     if res:
         client.sound_mode = mode
     return res
+
+
+async def async_set_bass(client: _ClientAttrBase, level: int) -> bool:
+    """Sets the TV bass level asynchronously."""
+    return await _async_set_numeric_setting(
+        client,
+        client.sound_settings,
+        is_sound=True,
+        target_name="Bass",
+        default_id=DEFAULT_MENU_ID_BASS,
+        client_attr="bass",
+        level=level,
+    )
+
+
+async def async_set_treble(client: _ClientAttrBase, level: int) -> bool:
+    """Sets the TV treble level asynchronously."""
+    return await _async_set_numeric_setting(
+        client,
+        client.sound_settings,
+        is_sound=True,
+        target_name="Treble",
+        default_id=DEFAULT_MENU_ID_TREBLE,
+        client_attr="treble",
+        level=level,
+    )

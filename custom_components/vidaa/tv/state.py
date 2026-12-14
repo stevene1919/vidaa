@@ -6,6 +6,7 @@ import contextlib
 import time
 from typing import TYPE_CHECKING, Any
 
+from .channels import channel_infos_to_client_channels, record_observed_channel
 from .state_updates import (
     _upsert_setting_item,
     apply_device_info_update,
@@ -136,6 +137,22 @@ def apply_state_update(client: _ClientAttrBase, data: Any) -> None:
         client.current_program = data["program_title"]
     if "channel_num" in data:
         client.channel_number = str(data["channel_num"])
+    if (statetype == "livetv" or "channel_num" in data or "channel_name" in data) and client.channel_number:
+        observed = getattr(client, "_observed_channels", None)
+        if not isinstance(observed, dict):
+            observed = {}
+            client._observed_channels = observed
+        if record_observed_channel(observed, client.channel_number, client.current_channel):
+            merged: dict[str, Any] = dict(observed)
+            for existing in getattr(client, "channels", []) or []:
+                if isinstance(existing, dict):
+                    ex_num = str(existing.get("channel_num") or existing.get("num") or "").strip()
+                    if ex_num and ex_num not in merged:
+                        merged[ex_num] = {
+                            "number": ex_num,
+                            "name": str(existing.get("channel_name") or existing.get("name") or "").strip(),
+                        }
+            client.channels = channel_infos_to_client_channels(merged)
     if "audio_output" in data:
         client.audio_output_mode = str(data["audio_output"])
     if "hdr_mode" in data:
@@ -171,6 +188,8 @@ class TvStateMixin:
         self.connected_device: str | None = None
         self.apps: list[dict[str, Any]] = []
         self.app_dict: dict[str, dict[str, Any]] = {}
+        self.channels: list[dict[str, Any]] = []
+        self._observed_channels: dict[str, dict[str, str]] = {}
         self.current_app: str | None = None
         self.current_app_id: str | None = None
         self.current_channel: str | None = None
@@ -181,8 +200,12 @@ class TvStateMixin:
         self.backlight: int | None = None
         self.brightness: int | None = None
         self.contrast: int | None = None
+        self.color: int | None = None
+        self.sharpness: int | None = None
         self.picture_settings: dict[int, Any] = {}
         self.sound_settings: dict[int, Any] = {}
+        self.bass: int | None = None
+        self.treble: int | None = None
         self.audio_output_mode: str | None = None
         self.hdr_mode: str | None = None
         self.audio_format: str | None = None

@@ -114,6 +114,12 @@ def mock_client():
     client.tv_timestamp = None
     client.picture_settings = []
     client.sound_settings = []
+    client.channels = []
+    client._observed_channels = {}
+    client.color = None
+    client.sharpness = None
+    client.bass = None
+    client.treble = None
     client.has_active_signal = False
     client.auth_failed = False
     client.sync_clock = MagicMock(return_value=0)
@@ -141,6 +147,10 @@ def mock_client():
     client.async_set_backlight = AsyncMock(return_value=True)
     client.async_set_brightness = AsyncMock(return_value=True)
     client.async_set_contrast = AsyncMock(return_value=True)
+    client.async_set_color = AsyncMock(return_value=True)
+    client.async_set_sharpness = AsyncMock(return_value=True)
+    client.async_set_bass = AsyncMock(return_value=True)
+    client.async_set_treble = AsyncMock(return_value=True)
     client.async_set_picture_setting = AsyncMock(return_value=True)
     client.async_set_sound_setting = AsyncMock(return_value=True)
     client.async_send_text_input = AsyncMock(return_value=True)
@@ -150,6 +160,9 @@ def mock_client():
     client.async_get_picture_settings = AsyncMock()
     client.async_get_sound_settings = AsyncMock()
     client.async_get_device_fingerprint = AsyncMock(return_value={})
+    client.async_upnp_play_uri = AsyncMock(return_value=False)
+    client.async_upnp_set_av_transport_uri = AsyncMock(return_value=False)
+    client.async_upnp_play = AsyncMock(return_value=False)
     client.async_disconnect.side_effect = lambda *a, **k: client.disconnect(*a, **k)
     client.async_connect_and_run.side_effect = lambda *a, **k: client.connect_and_run(*a, **k)
     client.async_sync_clock.side_effect = lambda *a, **k: client.sync_clock(*a, **k) or 0

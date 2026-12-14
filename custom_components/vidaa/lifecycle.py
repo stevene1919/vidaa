@@ -33,6 +33,7 @@ from .lifecycle_hooks import (
     register_clock_sync_hooks,
     register_device_info_enrichment,
 )
+from .triggers.device_events import register_device_trigger_hooks
 
 if TYPE_CHECKING:
     from . import VidaaConfigEntry
@@ -48,6 +49,7 @@ __all__ = [
     "prune_retired_entities",
     "register_clock_sync_hooks",
     "register_device_info_enrichment",
+    "register_device_trigger_hooks",
     "sync_hostname_repair_issue",
 ]
 
@@ -207,6 +209,7 @@ def prune_retired_entities(
     entry: VidaaConfigEntry,
     *,
     enable_picture_controls: bool,
+    enable_sound_controls: bool = True,
 ) -> None:
     """Remove retired or disabled entity registry entries for a config entry."""
     entity_reg = er.async_get(hass)
@@ -215,7 +218,11 @@ def prune_retired_entities(
         _remove_legacy_entity_if_present(entity_reg, "sensor", f"{entry.entry_id}_{suffix}")
 
     if not enable_picture_controls:
-        for suffix in ("backlight", "brightness", "contrast"):
+        for suffix in ("backlight", "brightness", "contrast", "color", "sharpness"):
+            _remove_legacy_entity_if_present(entity_reg, "number", f"{entry.entry_id}_{suffix}")
+
+    if not enable_sound_controls:
+        for suffix in ("bass", "treble"):
             _remove_legacy_entity_if_present(entity_reg, "number", f"{entry.entry_id}_{suffix}")
 
     _remove_legacy_entity_if_present(entity_reg, "notify", f"{entry.entry_id}_notify")

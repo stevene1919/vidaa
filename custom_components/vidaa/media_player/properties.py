@@ -277,6 +277,7 @@ class MediaPlayerPropertiesMixin(_MediaPlayerAttrBase):
             | MediaPlayerEntityFeature.SELECT_SOURCE
             | MediaPlayerEntityFeature.PLAY_MEDIA
             | MediaPlayerEntityFeature.BROWSE_MEDIA
+            | MediaPlayerEntityFeature.SEARCH_MEDIA
         )
         if self.sound_mode_list:
             base |= MediaPlayerEntityFeature.SELECT_SOUND_MODE

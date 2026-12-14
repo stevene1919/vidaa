@@ -62,6 +62,7 @@ if "homeassistant.core" not in sys.modules:
         return func
 
     core.HomeAssistant = HomeAssistant
+    core.Event = MagicMock
     core.ServiceCall = ServiceCall
     core.SupportsResponse = SupportsResponse
     core.callback = callback

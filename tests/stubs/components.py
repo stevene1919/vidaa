@@ -55,6 +55,7 @@ class MediaPlayerEntityFeature:
     PLAY = 16384
     SELECT_SOUND_MODE = 65536
     BROWSE_MEDIA = 131072
+    SEARCH_MEDIA = 2097152
 
 
 class MediaClass:

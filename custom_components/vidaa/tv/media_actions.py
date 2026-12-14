@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
+import inspect
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -20,6 +22,28 @@ def clean_source_label(source: str) -> str:
     return source.split(" (")[0].strip() if " (" in source else source.strip()
 
 
+def _is_http_media_url(media_id: str) -> bool:
+    lower = media_id.strip().lower()
+    return lower.startswith(("http://", "https://"))
+
+
+def _is_stream_media_type(type_lower: str) -> bool:
+    return type_lower in ("music", "video", "audio", "image", "playlist") or type_lower.startswith(
+        ("audio/", "video/", "image/")
+    )
+
+
+async def _async_try_upnp_cast(client: Any, media_id: str) -> bool:
+    play_uri = getattr(client, "async_upnp_play_uri", None)
+    if not callable(play_uri):
+        return False
+    with contextlib.suppress(Exception):
+        res = play_uri(media_id)
+        if inspect.isawaitable(res):
+            return bool(await res)
+    return False
+
+
 async def async_execute_play_media(
     client: VidaaClient,
     app_dict: dict[str, dict[str, Any]],
@@ -28,7 +52,11 @@ async def async_execute_play_media(
 ) -> bool:
     """Executes media playback command asynchronously: launches app, tunes channel number, or sends key."""
     type_lower = media_type.lower()
-    if type_lower in ("app", "application", "url", "deep_link", "video", "music") or "://" in media_id:
+    if (
+        type_lower in ("app", "application", "url", "deep_link", "video", "music", "audio", "image", "playlist")
+        or type_lower.startswith(("audio/", "video/", "image/"))
+        or "://" in media_id
+    ):
         app = app_dict.get(media_id)
         if app:
             return bool(
@@ -48,8 +76,17 @@ async def async_execute_play_media(
                     )
                 )
 
-        if "://" in media_id or type_lower in ("url", "deep_link"):
+        if _is_http_media_url(media_id) and _is_stream_media_type(type_lower):
+            if await _async_try_upnp_cast(client, media_id):
+                return True
             return bool(await client.async_launch_app("", media_id, media_id))
+
+        if "://" in media_id or type_lower in ("url", "deep_link"):
+            if bool(await client.async_launch_app("", media_id, media_id)):
+                return True
+            if _is_http_media_url(media_id):
+                return await _async_try_upnp_cast(client, media_id)
+            return False
 
     if type_lower in ("source", "input"):
         sources = getattr(client, "source_dict", {}) or {}
@@ -61,7 +98,11 @@ async def async_execute_play_media(
         for ch in channels:
             if isinstance(ch, dict):
                 ch_name = str(ch.get("channel_name") or ch.get("name") or "").strip().lower()
-                if ch_name and ch_name == clean_id.lower() and (ch_num := (ch.get("channel_num") or ch.get("num"))):
+                if (
+                    ch_name
+                    and ch_name == clean_id.lower()
+                    and (ch_num := (ch.get("channel_num") or ch.get("num") or ch.get("number")))
+                ):
                     clean_id = str(ch_num)
                     break
 

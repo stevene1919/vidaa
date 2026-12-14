@@ -114,7 +114,8 @@
           "enable_media_controls": "Enable media playback controls",
           "enable_cec_names": "Show connected HDMI-CEC device names",
           "enable_app_icons": "Show online app artwork (img.vidaahub.com)",
-          "playback_debounce": "Playback state settle window / debounce (seconds)"
+          "playback_debounce": "Playback state settle window / debounce (seconds)",
+          "channel_presets": "Live TV channel presets (Media Browser)"
         },
         "data_description": {
           "include_apps_in_sources": "Displays installed streaming apps (Netflix, YouTube, Prime Video, etc.) alongside physical HDMI inputs in the Media Player source dropdown.",
@@ -122,7 +123,8 @@
           "enable_media_controls": "Exposes media transport controls (Play, Pause, Stop, Previous, Next) on the Media Player card for supported apps and media playback.",
           "enable_cec_names": "Replaces generic input labels like 'HDMI 2' with active device names reported over HDMI-CEC (e.g. 'PlayStation 5', 'Apple TV').",
           "enable_app_icons": "Displays remote app logos from VIDAA's CDN on the Media Player, Active App sensor, and Media Browser. Automatically falls back to Material Design Icons if unreachable; disable to stay 100% local.",
-          "playback_debounce": "Duration in seconds to filter out rapid transient state flickers when streaming apps launch or buffer."
+          "playback_debounce": "Duration in seconds to filter out rapid transient state flickers when streaming apps launch or buffer.",
+          "channel_presets": "Optional list of Live TV channels (one per line, e.g. '7: Seven HD' or '10.1 = Ten HD') to display in the Media Browser alongside recently tuned channels."
         }
       },
       "features_remote": {
@@ -174,13 +176,15 @@
           "enable_mqtt": "Enable MQTT Bridge",
           "mqtt_topic_prefix": "Base Topic Prefix",
           "mqtt_allow_commands": "Allow Remote Control via MQTT",
-          "mqtt_individual_topics": "Publish Individual State Topics"
+          "mqtt_individual_topics": "Publish Individual State Topics",
+          "mqtt_discovery": "Publish Home Assistant MQTT Discovery"
         },
         "data_description": {
           "enable_mqtt": "Publishes TV availability, normalized state JSON, and device capabilities to your Home Assistant MQTT broker.",
           "mqtt_topic_prefix": "Base topic path for this TV (e.g. vidaa/living_room_tv). Must not contain MQTT wildcards (+ or #).",
           "mqtt_allow_commands": "Subscribes to the prefix/set and prefix/set/action topics so external tools (such as Node-RED or scripts) can control the TV.",
-          "mqtt_individual_topics": "In addition to the JSON state topic, also publish individual retained topics for power, volume, muted, source, app, channel, picture_mode, and sound_mode."
+          "mqtt_individual_topics": "In addition to the JSON state topic, also publish individual retained topics for power, volume, muted, source, app, channel, picture_mode, and sound_mode.",
+          "mqtt_discovery": "Publishes retained Home Assistant MQTT Discovery configs under homeassistant/component/node_id/config so secondary Home Assistant instances or compatible hubs can auto-discover the TV."
         }
       }
     },
@@ -262,6 +266,18 @@
       },
       "contrast": {
         "name": "Contrast"
+      },
+      "color": {
+        "name": "Color"
+      },
+      "sharpness": {
+        "name": "Sharpness"
+      },
+      "bass": {
+        "name": "Bass"
+      },
+      "treble": {
+        "name": "Treble"
       }
     },
     "switch": {
@@ -540,7 +556,14 @@
   },
   "device_automation": {
     "trigger_type": {
-      "vidaa.turn_on": "Device is requested to turn on"
+      "vidaa.turn_on": "Device is requested to turn on",
+      "active_app_changed": "Active app changed",
+      "input_source_changed": "Input source changed",
+      "mqtt_connection_lost": "MQTT connection lost",
+      "mqtt_connection_restored": "MQTT connection restored"
+    },
+    "extra_fields": {
+      "to": "Target app or source (optional)"
     }
   },
   "triggers": {

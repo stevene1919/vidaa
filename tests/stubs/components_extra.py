@@ -12,6 +12,35 @@ import voluptuous as vol
 
 def register_extra_components(components: types.ModuleType) -> None:
     """Register notify, switch, select, number, device_automation, file_upload, and mqtt component stubs."""
+    # media_player SearchMedia / SearchMediaQuery stubs
+    mp_mod = getattr(components, "media_player", None) or sys.modules.get("homeassistant.components.media_player")
+    if mp_mod is not None:
+
+        class SearchMedia:
+            def __init__(self, *, result, version: int = 1) -> None:
+                self.version = version
+                self.result = list(result)
+
+            def as_dict(self, *, parent: bool = True) -> dict[str, object]:
+                return {"result": [item for item in self.result]}
+
+        class SearchMediaQuery:
+            def __init__(
+                self,
+                *,
+                search_query: str,
+                media_content_type: str | None = None,
+                media_content_id: str | None = None,
+                media_filter_classes: list[str] | None = None,
+            ) -> None:
+                self.search_query = search_query
+                self.media_content_type = media_content_type
+                self.media_content_id = media_content_id
+                self.media_filter_classes = media_filter_classes
+
+        mp_mod.SearchMedia = SearchMedia
+        mp_mod.SearchMediaQuery = SearchMediaQuery
+
     # notify
     notify = types.ModuleType("homeassistant.components.notify")
 

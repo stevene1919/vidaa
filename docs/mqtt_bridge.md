@@ -32,6 +32,7 @@ The **VIDAA Smart TV** integration includes an optional, built-in **MQTT Bridge*
 | **Base Topic Prefix** (`mqtt_topic_prefix`) | `vidaa/<tv_slug>` | Base MQTT topic prefix for this TV (for example, `vidaa/living_room_tv`). Must be unique across all configured VIDAA TVs and must not contain spaces, `//`, or MQTT wildcards (`+` or `#`). |
 | **Allow Remote Control via MQTT** (`mqtt_allow_commands`) | `false` | Subscribes to `<prefix>/set` and `<prefix>/set/<action>` so external tools can control the TV. |
 | **Publish Individual State Topics** (`mqtt_individual_topics`) | `false` | In addition to `<prefix>/state` JSON, publishes scalar retained topics for `power`, `volume`, `muted`, `source`, `app`, `channel`, `picture_mode`, and `sound_mode`. |
+| **Publish Home Assistant MQTT Discovery** (`mqtt_discovery`) | `false` | Publishes retained Home Assistant MQTT Discovery config payloads (`homeassistant/<component>/<node_id>/<object_id>/config`) so secondary Home Assistant instances or compatible hubs can auto-discover the TV. |
 
 ---
 
@@ -49,7 +50,18 @@ All state topics are **retained** and deduplicated so unchanged updates are not 
 | `<prefix>/get` *(subscribed)* | No | Read-only trigger topic: publishing any non-retained message immediately re-publishes `availability`, `state`, `info`, and (if enabled) individual scalar topics. Send `"poll"` or `"refresh"` to also query live TV state first when connected. |
 
 > [!TIP]
-> **Automatic Broker Reconnect Sync:** When Home Assistant reconnects to your MQTT broker (for example after a Mosquitto restart), the bridge automatically clears its deduplication cache and re-publishes `availability`, `state`, and `info`.
+> **Automatic Broker Reconnect Sync:** When Home Assistant reconnects to your MQTT broker (for example after a Mosquitto restart), the bridge automatically clears its deduplication cache and re-publishes `availability`, `discovery` (if enabled), `state`, and `info`.
+
+---
+
+## 🔍 Home Assistant MQTT Auto-Discovery (Opt-In)
+
+When **Publish Home Assistant MQTT Discovery** (`mqtt_discovery`) is enabled, the bridge publishes retained Home Assistant discovery payloads under `homeassistant/<component>/<node_id>/<object_id>/config` (with `node_id` derived from the config entry, e.g. `vidaa_<entry_id>`):
+
+- **Always published (read-only sensors):** `sensor` entities for `state`, `source`, `app`, and `channel` (reading `<prefix>/state` via `value_template`, sharing `device` metadata and `<prefix>/availability`).
+- **When `mqtt_allow_commands` is `false`:** Read-only `binary_sensor` (`power`, `muted`) and `sensor` (`volume`).
+- **When `mqtt_allow_commands` is `true`:** Interactive `switch` (`power`, `mute`), `number` (`volume`, `0`–`100`), plus `select` entities for `source` and `app` populated from `<prefix>/info` (automatically refreshed when sources or apps update).
+- **Clean teardown:** Disabling `mqtt_discovery` or `enable_mqtt` in **Configure → MQTT Bridge** automatically publishes empty retained payloads to clear previously published discovery topics from the broker.
 
 ---
 

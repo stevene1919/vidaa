@@ -208,7 +208,7 @@ flowchart TD
     
     subgraph Services["UPnP Services (Port 38400)"]
         RC["RenderingControl:1<br/>GetVolume / SetVolume / GetMute"]
-        AVT["AVTransport:1<br/>GetTransportInfo / Play / Pause / Stop"]
+        AVT["AVTransport:1<br/>GetTransportInfo / SetAVTransportURI / Play / Stop"]
         LCI["LanControlInfo:1<br/>GetLanControlInfo / SetLanControlInfo"]
     end
     
@@ -222,9 +222,9 @@ flowchart TD
   1. **`RenderingControl:1`** (`/upnp/control/RenderingControl1`):
      - **Actions:** `GetVolume`, `SetVolume`, `GetMute`, `SetMute`, `GetVolumeDB`.
      - **Advantage:** Unauthenticated, zero-handshake control channel. Volume adjustments take effect instantaneously on the hardware amplifier without waiting for MQTT broker connection establishment or TLS certificate negotiation.
-  2. **`AVTransport:1`** (`/upnp/control/AVTransport1`):
-     - **Actions:** `GetTransportInfo`, `Play`, `Pause`, `Stop`, `Seek`, `GetMediaInfo`.
-     - **Transport States:** Reports live media playback states (`PLAYING`, `PAUSED_PLAYBACK`, `STOPPED`).
+  2. **`AVTransport:1`** (`/upnp/control/mingusavtr` / `/upnp/control/AVTransport1`):
+     - **Actions:** `GetTransportInfo`, `SetAVTransportURI`, `Play`, `Stop`.
+     - **Capabilities:** Reports live media playback states (`PLAYING`, `PAUSED_PLAYBACK`, `STOPPED`) and supports direct UPnP HTTP media casting (`SetAVTransportURI` + `Play`) in `play_media` for TTS announcements, local media, and audio/video streams.
   3. **`LanControlInfo:1`** (`urn:schemas-upnp-org:service:LanControlInfo:1` via `/upnp/control/LanControlInfo`):
      - Proprietary VIDAA OS LAN control interface (`hisense_lan_control.xml`) discovered during companion application protocol analysis.
      - Exposes direct payload exchange (`GetLanControlInfo`, `SetLanControlInfo`) for local companion control commands.

@@ -8,10 +8,14 @@ from typing import TYPE_CHECKING, Any
 
 from .settings import (
     DEFAULT_MENU_ID_BACKLIGHT,
+    DEFAULT_MENU_ID_BASS,
     DEFAULT_MENU_ID_BRIGHTNESS,
+    DEFAULT_MENU_ID_COLOR,
     DEFAULT_MENU_ID_CONTRAST,
     DEFAULT_MENU_ID_PICTURE_MODE,
+    DEFAULT_MENU_ID_SHARPNESS,
     DEFAULT_MENU_ID_SOUND_MODE,
+    DEFAULT_MENU_ID_TREBLE,
     parse_settings_payload,
 )
 
@@ -167,11 +171,25 @@ def apply_picture_update(client: _ClientAttrBase, data: Any) -> None:
         elif "contrast" in name_clean or menu_id == DEFAULT_MENU_ID_CONTRAST:
             with contextlib.suppress(ValueError, TypeError):
                 client.contrast = int(target_item.value)
+        elif "color" in name_clean or "colour" in name_clean or menu_id == DEFAULT_MENU_ID_COLOR:
+            with contextlib.suppress(ValueError, TypeError):
+                client.color = int(target_item.value)
+        elif "sharpness" in name_clean or menu_id == DEFAULT_MENU_ID_SHARPNESS:
+            with contextlib.suppress(ValueError, TypeError):
+                client.sharpness = int(target_item.value)
 
 
 def apply_sound_update(client: _ClientAttrBase, data: Any) -> None:
     """Updates client sound settings from TV sound settings payload."""
     for item in parse_settings_payload(data):
         target_item = _upsert_setting_item(client.sound_settings, item)
-        if "mode" in target_item.name.lower() or target_item.menu_id == DEFAULT_MENU_ID_SOUND_MODE:
+        name_clean = target_item.name.lower()
+        menu_id = target_item.menu_id
+        if "mode" in name_clean or menu_id == DEFAULT_MENU_ID_SOUND_MODE:
             client.sound_mode = str(target_item.value)
+        elif "bass" in name_clean or menu_id == DEFAULT_MENU_ID_BASS:
+            with contextlib.suppress(ValueError, TypeError):
+                client.bass = int(target_item.value)
+        elif "treble" in name_clean or menu_id == DEFAULT_MENU_ID_TREBLE:
+            with contextlib.suppress(ValueError, TypeError):
+                client.treble = int(target_item.value)

@@ -114,7 +114,8 @@
           "enable_media_controls": "启用媒体播放控制 (播放/暂停、停止、跳过)",
           "enable_cec_names": "在输入源中显示已连接的 HDMI-CEC 设备名称 (例如 'HDMI 2 (PlayStation 5)')",
           "enable_app_icons": "显示在线应用图标 (img.vidaahub.com)",
-          "playback_debounce": "播放状态稳定防抖窗口时间 (秒)"
+          "playback_debounce": "播放状态稳定防抖窗口时间 (秒)",
+          "channel_presets": "直播电视频道预设（媒体浏览器）"
         },
         "data_description": {
           "playback_debounce": "流媒体应用启动或缓冲时用于过滤快速瞬态闪烁的秒数。",
@@ -122,7 +123,8 @@
           "sources": "选择在输入源选择器中显示的输入和应用。留空或全选将显示所有检测到的输入源。",
           "enable_media_controls": "在支持的应用和媒体播放时于媒体播放器卡片上显示播放控制按钮（播放、暂停、停止、上一个、下一个）。",
           "enable_cec_names": "使用通过 HDMI-CEC 上报的活跃设备名称（例如 'PlayStation 5'、'Apple TV'）替换 'HDMI 2' 等通用标签。",
-          "enable_app_icons": "在媒体播放器、当前应用传感器和媒体浏览器中显示来自 VIDAA CDN 的远程应用图标。无法访问时自动回退至 Material Design Icons；关闭后可保持 100% 本地运行。"
+          "enable_app_icons": "在媒体播放器、当前应用传感器和媒体浏览器中显示来自 VIDAA CDN 的远程应用图标。无法访问时自动回退至 Material Design Icons；关闭后可保持 100% 本地运行。",
+          "channel_presets": "可选的直播电视频道列表（每行一个，例如 '7: CCTV-1' 或 '10.1 = 东方卫视'），与最近观看的频道一起显示在媒体浏览器中。"
         }
       },
       "features_remote": {
@@ -174,13 +176,15 @@
           "enable_mqtt": "启用 MQTT 桥接",
           "mqtt_topic_prefix": "基础主题前缀",
           "mqtt_allow_commands": "允许通过 MQTT 远程控制",
-          "mqtt_individual_topics": "发布独立状态主题"
+          "mqtt_individual_topics": "发布独立状态主题",
+          "mqtt_discovery": "发布 Home Assistant MQTT 自动发现"
         },
         "data_description": {
           "enable_mqtt": "将电视在线状态、规范化的 JSON 状态以及设备功能发布到您的 Home Assistant MQTT 代理。",
           "mqtt_topic_prefix": "此电视的基础主题路径（例如 vidaa/living_room_tv）。不能包含 MQTT 通配符（+ 或 #）。",
           "mqtt_allow_commands": "订阅 prefix/set 和 prefix/set/action 主题，以便外部工具（如 Node-RED 或脚本）控制电视。",
-          "mqtt_individual_topics": "除 JSON 状态主题外，还为 power、volume、muted、source、app、channel、picture_mode 和 sound_mode 发布独立的保留主题。"
+          "mqtt_individual_topics": "除 JSON 状态主题外，还为 power、volume、muted、source、app、channel、picture_mode 和 sound_mode 发布独立的保留主题。",
+          "mqtt_discovery": "在 homeassistant/component/node_id/config 下发布保留的 MQTT 自动发现配置，以便其他 Home Assistant 实例或兼容网关自动发现此电视。"
         }
       }
     },
@@ -262,6 +266,18 @@
       },
       "contrast": {
         "name": "对比度"
+      },
+      "color": {
+        "name": "色彩饱和度"
+      },
+      "sharpness": {
+        "name": "画面锐度"
+      },
+      "bass": {
+        "name": "低音增益"
+      },
+      "treble": {
+        "name": "高音增益"
       }
     },
     "switch": {
@@ -543,7 +559,14 @@
       "vidaa.turn_on": "请求打开设备",
       "vidaa": {
         "turn_on": "请求打开设备"
-      }
+      },
+      "active_app_changed": "当前应用已更改",
+      "input_source_changed": "输入源已更改",
+      "mqtt_connection_lost": "MQTT 连接已断开",
+      "mqtt_connection_restored": "MQTT 连接已恢复"
+    },
+    "extra_fields": {
+      "to": "目标应用或输入源（可选）"
     }
   },
   "triggers": {

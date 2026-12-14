@@ -16,7 +16,9 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from ..artwork import ArtworkReachabilityTracker
 from ..client import VidaaClient
+from ..const import CONF_CHANNEL_PRESETS
 from ..entity import VidaaEntity
+from ..tv.channels import channel_infos_to_client_channels, parse_channel_presets
 from .browse import MediaPlayerBrowseMixin
 from .controls import MediaPlayerControlsMixin
 from .properties import MediaPlayerPropertiesMixin
@@ -70,7 +72,14 @@ class VidaaMediaPlayer(
         self._app_list = list(apps) if isinstance(apps, list) else []
         app_dict = getattr(client, "app_dict", None)
         self._app_dict = dict(app_dict) if isinstance(app_dict, dict) else {}
-        self._channel_infos: dict[str, Any] = {}
+        preset_channels = parse_channel_presets(self._options.get(CONF_CHANNEL_PRESETS))
+        self._preset_channel_numbers: set[str] = set(preset_channels)
+        observed = getattr(client, "_observed_channels", None)
+        merged_channels = dict(observed) if isinstance(observed, dict) else {}
+        merged_channels.update(preset_channels)
+        self._channel_infos: dict[str, Any] = merged_channels
+        if hasattr(client, "channels"):
+            client.channels = channel_infos_to_client_channels(self._channel_infos)
         conn_dev = getattr(client, "connected_device", None)
         self._connected_device = conn_dev if isinstance(conn_dev, str) else None
         ch_name = getattr(client, "current_channel", None)

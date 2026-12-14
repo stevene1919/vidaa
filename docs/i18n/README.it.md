@@ -77,11 +77,11 @@ Supporta ufficialmente **qualsiasi Smart TV con sistema VIDAA OS** (associazione
 
 - **Controllo LAN Locale al 100% (`iot_class: local_push`)**: Nessuna dipendenza dal cloud, funziona perfettamente anche in VLAN isolate senza accesso a Internet.
 - **Caricamento Intuitivo dei Certificati da Browser**: Carica archivi di app ufficiali (`.apk`/`.xapk`), file PKCS#12 (`.p12`/`.pfx`) o pacchetti `.pem` direttamente dall'interfaccia Home Assistant con estrazione in memoria, decifratura e rilevamento automatico del produttore, senza bisogno di terminale o condivisioni Samba.
-- **Piattaforma Media Player**: Accensione/spegnimento, controllo volume, cambio sorgente d'ingresso, selezione canali e avvio rapido delle app (Netflix, Prime Video, YouTube, RaiPlay, Mediaset Infinity, TIMVISION, ecc.).
-- **Regolazione Immagine e Audio (`select` e `number`)**: Modalità immagine (`Standard`, `Cinema`, `Dinamica`, `Sport`, `Filmmaker`) e regolazione di Luminosità, Contrasto e Retroilluminazione; selezione modalità audio ed equalizzatore.
+- **Piattaforma Media Player**: Accensione/spegnimento, controllo volume, cambio sorgente d'ingresso, selezione canali, avvio rapido delle app, **Browser multimediale** con preimpostazioni dei canali TV in diretta, **Ricerca multimediale** (`media_player.search_media`) e **trasmissione UPnP `AVTransport`** (`play_media` per URL HTTP e `media-source://`).
+- **Regolazione Immagine e Audio (`select` e `number`)**: Modalità immagine (`Standard`, `Cinema`, `Dinamica`, `Sport`, `Filmmaker`), Luminosità, Contrasto, Retroilluminazione e cursori dinamici **Colore**, **Nitidezza**, **Bassi** e **Alti** rilevati dal TV; selezione modalità audio ed equalizzatore.
 - **Telecomando Dedicato (`remote`)**: Navigazione con D-pad, tasti colorati, menu e ripetizione tasti configurabile.
-- **Automazioni di Accensione (`device_trigger`)**: Supporto nativo per trigger `vidaa.turn_on` per accendere prese smart o relè.
-- **Bridge MQTT bidirezionale opzionale**: Espone stato e informazioni normalizzati del TV e comandi remoti opzionali tramite l’integrazione MQTT di Home Assistant ([Guida al bridge MQTT](../mqtt_bridge.md)).
+- **Trigger Dispositivo (`device_trigger`)**: Supporto nativo per `vidaa.turn_on` (prese smart / relè) e trigger UI per **App attiva cambiata**, **Sorgente di ingresso cambiata**, **Connessione MQTT persa** e **Connessione MQTT ripristinata**.
+- **Bridge MQTT bidirezionale opzionale**: Espone stato e informazioni normalizzati del TV, **rilevamento automatico MQTT di Home Assistant** (`mqtt_discovery`) e comandi remoti opzionali tramite l’integrazione MQTT di Home Assistant ([Guida al bridge MQTT](../mqtt_bridge.md)).
 
 ---
 

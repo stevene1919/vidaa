@@ -62,8 +62,12 @@ class _ClientAttrBase:
         backlight: int | None
         brightness: int | None
         contrast: int | None
+        color: int | None
+        sharpness: int | None
         sound_mode: str | None
         sound_settings: dict[int, Any]
+        bass: int | None
+        treble: int | None
         audio_output_mode: str | None
         hdr_mode: str | None
         audio_format: str | None
@@ -107,6 +111,8 @@ class _ClientAttrBase:
         source_dict: dict[str, dict[str, Any]]
         apps: list[dict[str, Any]]
         app_dict: dict[str, dict[str, Any]]
+        channels: list[dict[str, Any]]
+        _observed_channels: dict[str, dict[str, str]]
         current_source: str | None
         current_source_id: str | None
         current_app: str | None
@@ -183,3 +189,4 @@ class _ClientAttrBase:
         async def async_send_text_input(self, text: str, action: str = "insert") -> bool: ...
         async def async_set_picture_setting(self, menu_id: int, menu_value: str | int | float) -> bool: ...
         async def async_set_sound_setting(self, menu_id: int, menu_value: str | int | float) -> bool: ...
+        async def async_upnp_play_uri(self, uri: str, metadata: str = "") -> bool: ...

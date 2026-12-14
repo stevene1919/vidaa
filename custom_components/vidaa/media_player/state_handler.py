@@ -9,6 +9,7 @@ from typing import Any
 from homeassistant.components.media_player import MediaPlayerState
 
 from ..const import CONF_PLAYBACK_DEBOUNCE, DEFAULT_PLAYBACK_DEBOUNCE
+from ..tv.channels import channel_infos_to_client_channels, record_observed_channel
 from ..tv.media import (
     parse_applist_data,
     parse_media_state_broadcast,
@@ -50,6 +51,18 @@ class MediaPlayerStateHandlerMixin(_MediaPlayerAttrBase):
                 self._connected_device = parsed["connected_device"]
                 self._channel_name = parsed["channel_name"]
                 self._channel_num = parsed["channel_num"]
+                if (
+                    statetype == "livetv"
+                    and (parsed["channel_num"] or parsed["channel_name"])
+                    and record_observed_channel(
+                        self._channel_infos,
+                        parsed["channel_num"],
+                        parsed["channel_name"],
+                        protected_numbers=getattr(self, "_preset_channel_numbers", None),
+                    )
+                    and self._client
+                ):
+                    self._client.channels = channel_infos_to_client_channels(self._channel_infos)
             elif statetype in ("launcher", "remote_launcher"):
                 self._paused = False
                 self._source = parsed.get("source") or "Home Launcher"

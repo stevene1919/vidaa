@@ -114,7 +114,8 @@
           "enable_cec_names": "Afficher les noms des appareils HDMI-CEC connectés dans les sources (ex. 'HDMI 2 (PlayStation 5)')",
           "enable_app_icons": "Afficher les icônes d'applications en ligne (img.vidaahub.com)",
           "playback_debounce": "Délai de stabilisation / antirebond de lecture (secondes)",
-          "sources": "Sources et applications activées"
+          "sources": "Sources et applications activées",
+          "channel_presets": "Préréglages des chaînes TV en direct (Navigateur multimédia)"
         },
         "data_description": {
           "playback_debounce": "Durée en secondes pour filtrer les changements d'état transitoires rapides lors du lancement ou de la mise en mémoire tampon des applications de streaming.",
@@ -122,7 +123,8 @@
           "sources": "Sélectionnez les entrées et applications affichées dans le sélecteur de sources.",
           "enable_media_controls": "Affiche les contrôles multimédias (Lecture, Pause, Stop, Précédent, Suivant) sur la carte lecteur.",
           "enable_cec_names": "Remplace les libellés génériques comme 'HDMI 2' par le nom des appareils HDMI-CEC connectés.",
-          "enable_app_icons": "Affiche les logos distants des applications depuis le CDN de VIDAA sur le lecteur multimédia, le capteur d'application active et le navigateur multimédia. Bascule automatiquement sur les Material Design Icons s'il est inaccessible ; désactivez cette option pour rester 100 % local."
+          "enable_app_icons": "Affiche les logos distants des applications depuis le CDN de VIDAA sur le lecteur multimédia, le capteur d'application active et le navigateur multimédia. Bascule automatiquement sur les Material Design Icons s'il est inaccessible ; désactivez cette option pour rester 100 % local.",
+          "channel_presets": "Liste facultative de chaînes TV en direct (une par ligne, p. ex. '7 : Arte' ou '10.1 = France 2') à afficher dans le Navigateur multimédia avec les chaînes récemment regardées."
         }
       },
       "features_remote": {
@@ -174,13 +176,15 @@
           "enable_mqtt": "Activer le pont MQTT",
           "mqtt_topic_prefix": "Préfixe de topic de base",
           "mqtt_allow_commands": "Autoriser le contrôle à distance via MQTT",
-          "mqtt_individual_topics": "Publier des topics d’état individuels"
+          "mqtt_individual_topics": "Publier des topics d’état individuels",
+          "mqtt_discovery": "Publier la découverte automatique MQTT Home Assistant"
         },
         "data_description": {
           "enable_mqtt": "Publie la disponibilité du téléviseur, l’état JSON normalisé et les capacités de l’appareil sur votre broker MQTT Home Assistant.",
           "mqtt_topic_prefix": "Chemin de topic de base pour ce téléviseur (par ex. vidaa/living_room_tv). Ne doit pas contenir de jokers MQTT (+ ou #).",
           "mqtt_allow_commands": "S’abonne aux topics prefix/set et prefix/set/action afin que des outils externes (comme Node-RED ou des scripts) puissent contrôler le téléviseur.",
-          "mqtt_individual_topics": "En plus du topic d’état JSON, publie des topics conservés individuels pour power, volume, muted, source, app, channel, picture_mode et sound_mode."
+          "mqtt_individual_topics": "En plus du topic d’état JSON, publie des topics conservés individuels pour power, volume, muted, source, app, channel, picture_mode et sound_mode.",
+          "mqtt_discovery": "Publie les configurations retenues de découverte MQTT sous homeassistant/component/node_id/config afin que d'autres instances Home Assistant ou passerelles compatibles détectent automatiquement le téléviseur."
         }
       }
     },
@@ -262,6 +266,18 @@
       },
       "contrast": {
         "name": "Contraste"
+      },
+      "color": {
+        "name": "Couleur de l'image"
+      },
+      "sharpness": {
+        "name": "Netteté de l'image"
+      },
+      "bass": {
+        "name": "Basses audio"
+      },
+      "treble": {
+        "name": "Aigus audio"
       }
     },
     "switch": {
@@ -543,7 +559,14 @@
       "vidaa.turn_on": "Device is requested to turn on",
       "vidaa": {
         "turn_on": "Allumage de l’appareil demandé"
-      }
+      },
+      "active_app_changed": "L'application active a changé",
+      "input_source_changed": "La source d'entrée a changé",
+      "mqtt_connection_lost": "Connexion MQTT perdue",
+      "mqtt_connection_restored": "Connexion MQTT rétablie"
+    },
+    "extra_fields": {
+      "to": "Application ou source cible (facultatif)"
     }
   },
   "triggers": {

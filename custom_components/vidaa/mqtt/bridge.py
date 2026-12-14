@@ -15,10 +15,12 @@ from homeassistant.core import HomeAssistant, callback
 from ..const import (
     CONF_ENABLE_MQTT,
     CONF_MQTT_ALLOW_COMMANDS,
+    CONF_MQTT_DISCOVERY,
     CONF_MQTT_INDIVIDUAL_TOPICS,
     CONF_MQTT_TOPIC_PREFIX,
     DEFAULT_ENABLE_MQTT,
     DEFAULT_MQTT_ALLOW_COMMANDS,
+    DEFAULT_MQTT_DISCOVERY,
     DEFAULT_MQTT_INDIVIDUAL_TOPICS,
 )
 from .commands import async_execute_mqtt_command, async_execute_mqtt_json_commands
@@ -53,6 +55,7 @@ class VidaaMqttBridge(MqttPublishMixin):
         self.prefix = validated or default_topic_prefix(getattr(entry, "title", None), getattr(entry, "entry_id", None))
         self.allow_commands = bool(options.get(CONF_MQTT_ALLOW_COMMANDS, DEFAULT_MQTT_ALLOW_COMMANDS))
         self.individual_topics = bool(options.get(CONF_MQTT_INDIVIDUAL_TOPICS, DEFAULT_MQTT_INDIVIDUAL_TOPICS))
+        self.discovery = bool(options.get(CONF_MQTT_DISCOVERY, DEFAULT_MQTT_DISCOVERY))
 
         self._active = False
         self._starting = False
@@ -72,6 +75,7 @@ class VidaaMqttBridge(MqttPublishMixin):
         self._last_state_json: str | None = None
         self._last_info_json: str | None = None
         self._last_individual_values: dict[str, str] = {}
+        self._last_discovery_payloads: dict[str, str] = {}
 
     def _ensure_component_listener(self) -> None:
         bus = getattr(self.hass, "bus", None)
@@ -133,6 +137,7 @@ class VidaaMqttBridge(MqttPublishMixin):
             await self._async_publish_availability(online=bool(self.client.connected))
             await self._async_publish_state()
             await self._async_publish_info()
+            await self._async_publish_discovery()
             if not self._active or self._generation != gen:
                 return False
 
@@ -192,6 +197,7 @@ class VidaaMqttBridge(MqttPublishMixin):
             "topic_prefix": self.prefix,
             "allow_commands": self.allow_commands,
             "individual_topics": self.individual_topics,
+            "discovery": self.discovery,
             "subscribed": self._subscribed,
         }
 

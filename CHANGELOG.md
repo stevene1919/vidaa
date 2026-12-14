@@ -58,6 +58,13 @@ This upcoming **v3.7.0** release introduces an optional bidirectional Home Assis
 
 ### 🌟 What's New & Highlights
 
+- **MQTT Bridge Auto-Discovery**: Added an optional **Publish Home Assistant MQTT Discovery** toggle so secondary Home Assistant instances or compatible hubs can automatically discover the TV and its controls without manual YAML.
+- **Browsable Live TV Channel Presets**: Configure your favourite Live TV channels in **Playback & Sources** (or let the TV populate them automatically as you tune) to browse and launch channels directly from the Media Browser.
+- **Media Search (`async_search_media`)**: Search across installed apps, input sources, and Live TV channel presets from Home Assistant's Media Browser and Assist/Voice.
+- **UPnP `AVTransport` Media Casting**: Added `SetAVTransportURI`, `Play`, and `Stop` UPnP casting support for HTTP media URLs and `media-source://` items (such as TTS announcements and local media) in `play_media`.
+- **Additional Device Triggers**: Expanded device automation triggers beyond **Turn on** to include **Active app changed**, **Input source changed**, **MQTT connection lost**, and **MQTT connection restored** (with optional target filtering).
+- **Extra Probed Picture & Sound Sliders**: Added disabled-by-default **Color**, **Sharpness**, **Bass**, and **Treble** calibration sliders that automatically appear when reported by the TV's menu probe.
+
 - **Optional Bidirectional Home Assistant MQTT Bridge**:
   - Expose normalized TV availability, state JSON, and device capabilities directly through Home Assistant's built-in MQTT integration — no TV certificates or pairing required for external tools like Node-RED, scripts, or secondary dashboards.
   - Opt in to remote control topics (`<prefix>/set` and `<prefix>/set/<action>`) for power, volume, mute, media transport, audio-only mode, sources, apps, keys, channels, text input, and picture/sound settings, plus optional per-attribute retained topics and a read-only `<prefix>/get` refresh/poll trigger.
@@ -111,6 +118,13 @@ Welcome to **v3.6.2**! 🎉 This release polishes day-to-day playback reliabilit
 ---
 
 ### 🌟 What's New & Highlights
+
+- **MQTT Bridge Auto-Discovery**: Added an optional **Publish Home Assistant MQTT Discovery** toggle so secondary Home Assistant instances or compatible hubs can automatically discover the TV and its controls without manual YAML.
+- **Browsable Live TV Channel Presets**: Configure your favourite Live TV channels in **Playback & Sources** (or let the TV populate them automatically as you tune) to browse and launch channels directly from the Media Browser.
+- **Media Search (`async_search_media`)**: Search across installed apps, input sources, and Live TV channel presets from Home Assistant's Media Browser and Assist/Voice.
+- **UPnP `AVTransport` Media Casting**: Added `SetAVTransportURI`, `Play`, and `Stop` UPnP casting support for HTTP media URLs and `media-source://` items (such as TTS announcements and local media) in `play_media`.
+- **Additional Device Triggers**: Expanded device automation triggers beyond **Turn on** to include **Active app changed**, **Input source changed**, **MQTT connection lost**, and **MQTT connection restored** (with optional target filtering).
+- **Extra Probed Picture & Sound Sliders**: Added disabled-by-default **Color**, **Sharpness**, **Bass**, and **Treble** calibration sliders that automatically appear when reported by the TV's menu probe.
 
 - **Clearer IP Validation & Hostname Repair Notice**:
   - Setup and reconfiguration now validate that you enter a direct IP address (preventing silent connection issues from hostnames or URLs).
@@ -166,6 +180,13 @@ Welcome to **v3.6.1**! 🎉 This release makes setting up and living with your V
 ---
 
 ### 🌟 What's New & Highlights
+
+- **MQTT Bridge Auto-Discovery**: Added an optional **Publish Home Assistant MQTT Discovery** toggle so secondary Home Assistant instances or compatible hubs can automatically discover the TV and its controls without manual YAML.
+- **Browsable Live TV Channel Presets**: Configure your favourite Live TV channels in **Playback & Sources** (or let the TV populate them automatically as you tune) to browse and launch channels directly from the Media Browser.
+- **Media Search (`async_search_media`)**: Search across installed apps, input sources, and Live TV channel presets from Home Assistant's Media Browser and Assist/Voice.
+- **UPnP `AVTransport` Media Casting**: Added `SetAVTransportURI`, `Play`, and `Stop` UPnP casting support for HTTP media URLs and `media-source://` items (such as TTS announcements and local media) in `play_media`.
+- **Additional Device Triggers**: Expanded device automation triggers beyond **Turn on** to include **Active app changed**, **Input source changed**, **MQTT connection lost**, and **MQTT connection restored** (with optional target filtering).
+- **Extra Probed Picture & Sound Sliders**: Added disabled-by-default **Color**, **Sharpness**, **Bass**, and **Treble** calibration sliders that automatically appear when reported by the TV's menu probe.
 
 - **Effortless UI Certificate & App Uploads**:
   - No more SSH, Samba shares, terminal `openssl` commands, or manual folder setup! During setup, reconfiguration, or Repairs, you can now upload `.apk`, `.xapk`, `.p12`, `.pfx`, `.pem`, or `.crt` files directly inside Home Assistant.
@@ -254,6 +275,13 @@ Please give this beta a test run via HACS (toggle **"Show beta versions"** on th
 ---
 
 ### 🌟 What's New & Highlights
+
+- **MQTT Bridge Auto-Discovery**: Added an optional **Publish Home Assistant MQTT Discovery** toggle so secondary Home Assistant instances or compatible hubs can automatically discover the TV and its controls without manual YAML.
+- **Browsable Live TV Channel Presets**: Configure your favourite Live TV channels in **Playback & Sources** (or let the TV populate them automatically as you tune) to browse and launch channels directly from the Media Browser.
+- **Media Search (`async_search_media`)**: Search across installed apps, input sources, and Live TV channel presets from Home Assistant's Media Browser and Assist/Voice.
+- **UPnP `AVTransport` Media Casting**: Added `SetAVTransportURI`, `Play`, and `Stop` UPnP casting support for HTTP media URLs and `media-source://` items (such as TTS announcements and local media) in `play_media`.
+- **Additional Device Triggers**: Expanded device automation triggers beyond **Turn on** to include **Active app changed**, **Input source changed**, **MQTT connection lost**, and **MQTT connection restored** (with optional target filtering).
+- **Extra Probed Picture & Sound Sliders**: Added disabled-by-default **Color**, **Sharpness**, **Bass**, and **Treble** calibration sliders that automatically appear when reported by the TV's menu probe.
 
 - **Native UI Certificate & App Upload (`FileSelector`)**:
   - No more SSH, Samba, terminal `openssl` commands, or manual directory creation.
@@ -462,7 +490,14 @@ If this integration makes controlling your smart home entertainment a breeze, co
 
 [![Support on Ko-fi](https://img.shields.io/badge/Support%20on-Ko--fi-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/stevene_)
 
-### 🌟 What's New & Highlights in v3.5.0
+### 🌟 What's New & Highlights
+
+- **MQTT Bridge Auto-Discovery**: Added an optional **Publish Home Assistant MQTT Discovery** toggle so secondary Home Assistant instances or compatible hubs can automatically discover the TV and its controls without manual YAML.
+- **Browsable Live TV Channel Presets**: Configure your favourite Live TV channels in **Playback & Sources** (or let the TV populate them automatically as you tune) to browse and launch channels directly from the Media Browser.
+- **Media Search (`async_search_media`)**: Search across installed apps, input sources, and Live TV channel presets from Home Assistant's Media Browser and Assist/Voice.
+- **UPnP `AVTransport` Media Casting**: Added `SetAVTransportURI`, `Play`, and `Stop` UPnP casting support for HTTP media URLs and `media-source://` items (such as TTS announcements and local media) in `play_media`.
+- **Additional Device Triggers**: Expanded device automation triggers beyond **Turn on** to include **Active app changed**, **Input source changed**, **MQTT connection lost**, and **MQTT connection restored** (with optional target filtering).
+- **Extra Probed Picture & Sound Sliders**: Added disabled-by-default **Color**, **Sharpness**, **Bass**, and **Treble** calibration sliders that automatically appear when reported by the TV's menu probe. in v3.5.0
 
 - **UNIVERSAL VIDAA REBRAND (`vidaa`)**:
   - Rebranded the integration domain to `vidaa` and integration title to **VIDAA Smart TV**.

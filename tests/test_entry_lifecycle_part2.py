@@ -160,9 +160,9 @@ async def test_periodic_and_wake_clock_sync(mock_entry, mock_client, monkeypatch
     await action()
     assert mock_client.sync_clock.called or mock_client.async_sync_clock.called
 
-    # Verify wake transition hook
-    mock_client.register_state_callback.assert_called_once()
-    state_cb = mock_client.register_state_callback.call_args[0][0]
+    # Verify wake transition hook (first state callback is clock sync)
+    assert mock_client.register_state_callback.call_count >= 1
+    state_cb = mock_client.register_state_callback.call_args_list[0].args[0]
 
     # Transition from on to off -> no wake sync
     mock_client.is_on = False

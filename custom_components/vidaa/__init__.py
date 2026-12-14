@@ -41,9 +41,11 @@ from .const import (
     CONF_ENABLE_APP_ICONS,
     CONF_ENABLE_MQTT,
     CONF_ENABLE_PICTURE_CONTROLS,
+    CONF_ENABLE_SOUND_CONTROLS,
     DEFAULT_ENABLE_APP_ICONS,
     DEFAULT_ENABLE_MQTT,
     DEFAULT_ENABLE_PICTURE_CONTROLS,
+    DEFAULT_ENABLE_SOUND_CONTROLS,
     DOMAIN,
     LEGACY_DOMAIN,
 )
@@ -53,6 +55,7 @@ from .lifecycle import (
     prune_retired_entities,
     register_clock_sync_hooks,
     register_device_info_enrichment,
+    register_device_trigger_hooks,
     sync_hostname_repair_issue,
 )
 from .migration import (
@@ -173,8 +176,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: VidaaConfigEntry) -> boo
 
     platforms_to_setup = [p for p in PLATFORMS if p != "number"]
     enable_picture = entry.options.get(CONF_ENABLE_PICTURE_CONTROLS, DEFAULT_ENABLE_PICTURE_CONTROLS)
-    prune_retired_entities(hass, entry, enable_picture_controls=enable_picture)
-    if enable_picture:
+    enable_sound = entry.options.get(CONF_ENABLE_SOUND_CONTROLS, DEFAULT_ENABLE_SOUND_CONTROLS)
+    prune_retired_entities(
+        hass,
+        entry,
+        enable_picture_controls=enable_picture,
+        enable_sound_controls=enable_sound,
+    )
+    if enable_picture or enable_sound:
         platforms_to_setup.append("number")
 
     try:
@@ -215,6 +224,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: VidaaConfigEntry) -> boo
 
         register_clock_sync_hooks(hass, entry, client, track_time_interval=async_track_time_interval)
         register_device_info_enrichment(hass, entry, client)
+        register_device_trigger_hooks(hass, entry, client)
         register_artwork_reachability_probe(hass, entry, client, artwork_tracker)
 
         if mqtt_bridge is not None:

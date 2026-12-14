@@ -20,14 +20,14 @@ The integration automatically registers entities across 8 Home Assistant platfor
 
 | Platform            | Entity Class                | Description & Features                                                                                                                                                                                |
 |:------------------- |:--------------------------- |:----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **`media_player`**  | `MediaPlayerDeviceClass.TV` | Power toggle, volume step/set, mute, source input switcher, Smart TV app launcher, media transport controls (Play, Pause, Stop, Next, Previous), active source/app artwork, display state, interactive **Media Browser** (`media_player.browse_media` for App and Input launching), and state attributes (`hotel_mode`, `audio_output`, `raw_source`, `connected_device`). |
+| **`media_player`**  | `MediaPlayerDeviceClass.TV` | Power toggle, volume step/set, mute, source input switcher, Smart TV app launcher, media transport controls (Play, Pause, Stop, Next, Previous), active source/app artwork, display state, interactive **Media Browser** (`media_player.browse_media` for Apps, Inputs, and **Live Channels**), **Media Search** (`media_player.search_media`), **UPnP `AVTransport` casting** (`play_media` for HTTP URLs & `media-source://`), and state attributes (`hotel_mode`, `audio_output`, `raw_source`, `connected_device`, `channel_infos`). |
 | **`remote`**        | `RemoteEntity`              | Discrete key press commands, sequence dispatching (`vidaa.send_key_sequence`), configurable inter-key delays, repeat counts, and **Remote Activity Tracking** (`RemoteEntityFeature.ACTIVITY`, active app as activity, with `remote.turn_on(activity=...)`). |
 | **`sensor`**        | `SensorEntity`              | Active Source, Active App, Audio Output Mode, Session Status, Auth Profile, and Hardware Clock Drift offset ($> 60\text{s}$ warning threshold).                                                       |
 | **`binary_sensor`** | `BinarySensorEntity`        | Live MQTT Connection state and In Use indicator.                                                                                                                                                      |
 | **`button`**        | `ButtonEntity`              | **Sync TV Clock**, **Force Reconnect**, **Start Re-authentication**, and **Probe Capabilities** diagnostic buttons.                                                                                                                |
 | **`switch`**        | `SwitchEntity`              | **Debug Logging** logger toggle and **Audio Only** screen backlight toggle.                                                                                                                           |
 | **`select`**        | `SelectEntity`              | **Picture Mode** (`Standard`, `Cinema Day`, `Cinema Night`, `Dynamic`, `Sports`, `Game`, `Filmmaker`) and **Sound Mode** switcher (`Standard`, `Theatre`, `Music`, `Speech`, `Late Night`, `Sports`). |
-| **`number`**        | `NumberEntity`              | Calibration sliders for **Backlight**, **Brightness**, and **Contrast** (0–100).                                                                                                                      |
+| **`number`** | `NumberEntity` | Calibration sliders for **Backlight**, **Brightness**, and **Contrast** (0–100), plus disabled-by-default **Color**, **Sharpness**, **Bass**, and **Treble** sliders created dynamically when reported by TV menu probes. |
 
 ---
 
@@ -81,13 +81,14 @@ To customize integration behavior for an existing TV, navigate to **Settings →
 | **`enable_app_icons`**        | `boolean`                 | `true`  | Displays remote app artwork (`img.vidaahub.com`) on the Media Player, Active App sensor, and Media Browser. Automatically probes CDN reachability once per hour and falls back to Material Design Icons if unreachable; disable to keep all icons 100% local.                                                                    |
 | **`enable_media_controls`**   | `boolean`                 | `false` | Enables Play, Pause, Stop, Next, and Previous track controls on the media player entity. When enabled, Next/Previous track controls are **context-aware**: they step channels (`KEY_CHANNELUP`/`KEY_CHANNELDOWN`) while on Live TV, and step tracks (`KEY_FORWARDS`/`KEY_BACK`) when on streaming apps or external HDMI inputs. Play/Pause state is tracked optimistically from Home Assistant commands (physical remote Play/Pause presses are not broadcast by the TV), and resets on app/input changes or standby. |
 | **`playback_debounce`**       | `float` (slider, seconds) | `0.5`   | Settle window duration to filter out transient rapid state flickers (e.g., buffering transitions) from re-triggering automations.                                                                                                                                                                                               |
+| **`channel_presets`**         | `string` (multiline)      | `""`    | Optional list of Live TV channels (one per line, e.g. `7: Seven HD` or `10.1 = Ten HD`) to display in the **Live Channels** Media Browser alongside recently tuned Live TV channels and support one-tap `play_media` tuning. |
 
 ### 2.3 Entities & Remote Controls (`features_remote`)
 
 | Parameter                     | Type                      | Default | Description                                                                                                |
 |:----------------------------- |:------------------------- |:------- |:---------------------------------------------------------------------------------------------------------- |
-| **`enable_picture_controls`** | `boolean`                 | `false` | Exposes `select.<tv>_picture_mode` and calibration number entities (Backlight, Brightness, Contrast). Disabled by default; requires model-specific MQTT menu support. |
-| **`enable_sound_controls`**   | `boolean`                 | `false` | Exposes `select.<tv>_sound_mode` for switching audio modes (Standard, Theater, Music, Speech, Late Night). Disabled by default; model dependent. |
+| **`enable_picture_controls`** | `boolean`                 | `false` | Exposes `select.<tv>_picture_mode`, Backlight/Brightness/Contrast sliders, and disabled-by-default **Color** and **Sharpness** sliders when reported by the TV's picture menu probe. Disabled by default; requires model-specific MQTT menu support. |
+| **`enable_sound_controls`**   | `boolean`                 | `false` | Exposes `select.<tv>_sound_mode` for switching audio modes (Standard, Theater, Music, Speech, Late Night) and disabled-by-default **Bass** and **Treble** sliders when reported by the TV's sound menu probe. Disabled by default; model dependent. |
 | **`enable_audio_only`**       | `boolean`                 | `false` | Exposes `switch.<tv>_audio_only` to turn off the TV display backlight while keeping audio playing.         |
 | **`key_delay`**               | `float` (slider, seconds) | `0.2`   | Delay in seconds between consecutive key commands when sending sequences or repeated keystrokes.           |
 | **`key_repeat`**              | `integer` (box)           | `1`     | Default number of times each keypress command is repeated.                                                 |
@@ -122,6 +123,7 @@ To customize integration behavior for an existing TV, navigate to **Settings →
 | **`mqtt_topic_prefix`** | `string` | `vidaa/<tv_slug>` | Base topic prefix for this TV. Must be non-empty and free of spaces, `//`, and wildcards (`+`, `#`). |
 | **`mqtt_allow_commands`** | `boolean` | `false` | Subscribes to `<prefix>/set` and `<prefix>/set/<action>` for remote control over MQTT. |
 | **`mqtt_individual_topics`** | `boolean` | `false` | Also publishes individual retained scalar topics (`power`, `volume`, `muted`, `source`, `app`, `channel`, `picture_mode`, `sound_mode`). |
+| **`mqtt_discovery`** | `boolean` | `false` | Publishes retained Home Assistant MQTT Discovery payloads (`homeassistant/<component>/<node_id>/<object_id>/config`) for secondary HA instances or compatible hubs. |
 
 ---
 
@@ -180,6 +182,7 @@ The primary `media_player.<tv>` entity exposes rich runtime state attributes acc
 | **`connected_device`** | `string` | Friendly name of connected HDMI-CEC external equipment (e.g. `Chromecast`, `Apple TV`, `PlayStation 5`). |
 | **`custom_labels`** | `dict` | User-configured display name mappings for input ports. |
 | **`source_list`** | `list` | Full array of user-selectable inputs and Smart TV applications. |
+| **`channel_infos`** | `dict` | Dictionary of configured Live TV channel presets and recently tuned Live TV channels shown in **Live Channels** Media Browser. |
 
 ### 4.4 Control & Utility Switches (`switch`)
 

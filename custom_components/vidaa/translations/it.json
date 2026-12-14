@@ -114,7 +114,8 @@
           "enable_cec_names": "Mostra i nomi dei dispositivi HDMI-CEC connessi nelle sorgenti (es. 'HDMI 2 (PlayStation 5)')",
           "enable_app_icons": "Mostra immagini delle app online (img.vidaahub.com)",
           "playback_debounce": "Finestra di stabilizzazione / antirimbalzo riproduzione (secondi)",
-          "sources": "Sorgenti e app abilitate"
+          "sources": "Sorgenti e app abilitate",
+          "channel_presets": "Preimpostazioni canali TV in diretta (Browser multimediale)"
         },
         "data_description": {
           "playback_debounce": "Durata in secondi per filtrare rapidi cambi di stato transitori durante l'avvio o il caricamento delle app di streaming.",
@@ -122,7 +123,8 @@
           "sources": "Seleziona quali ingressi e app mostrare nel selettore sorgenti.",
           "enable_media_controls": "Espone i controlli multimediali (Play, Pausa, Stop, Precedente, Successivo) sulla scheda Media Player.",
           "enable_cec_names": "Sostituisce etichette generiche come 'HDMI 2' con i nomi dei dispositivi HDMI-CEC collegati.",
-          "enable_app_icons": "Mostra i loghi remoti delle app dal CDN di VIDAA sul lettore multimediale, sul sensore dell'app attiva e nel browser multimediale. Ripiega automaticamente sulle Material Design Icons se non raggiungibile; disattiva per restare 100% locale."
+          "enable_app_icons": "Mostra i loghi remoti delle app dal CDN di VIDAA sul lettore multimediale, sul sensore dell'app attiva e nel browser multimediale. Ripiega automaticamente sulle Material Design Icons se non raggiungibile; disattiva per restare 100% locale.",
+          "channel_presets": "Elenco facoltativo di canali TV in diretta (uno per riga, es. '7: LA7' o '10.1 = Rai 1 HD') da mostrare nel Browser multimediale insieme ai canali sintonizzati di recente."
         }
       },
       "features_remote": {
@@ -174,13 +176,15 @@
           "enable_mqtt": "Abilita bridge MQTT",
           "mqtt_topic_prefix": "Prefisso topic di base",
           "mqtt_allow_commands": "Consenti controllo remoto via MQTT",
-          "mqtt_individual_topics": "Pubblica topic di stato individuali"
+          "mqtt_individual_topics": "Pubblica topic di stato individuali",
+          "mqtt_discovery": "Pubblica rilevamento automatico MQTT di Home Assistant"
         },
         "data_description": {
           "enable_mqtt": "Pubblica disponibilità del TV, stato JSON normalizzato e funzionalità del dispositivo sul broker MQTT di Home Assistant.",
           "mqtt_topic_prefix": "Percorso topic di base per questo TV (es. vidaa/living_room_tv). Non deve contenere caratteri jolly MQTT (+ o #).",
           "mqtt_allow_commands": "Si iscrive ai topic prefix/set e prefix/set/action così strumenti esterni (come Node-RED o script) possono controllare il TV.",
-          "mqtt_individual_topics": "Oltre al topic di stato JSON, pubblica singoli topic retained per power, volume, muted, source, app, channel, picture_mode e sound_mode."
+          "mqtt_individual_topics": "Oltre al topic di stato JSON, pubblica singoli topic retained per power, volume, muted, source, app, channel, picture_mode e sound_mode.",
+          "mqtt_discovery": "Pubblica configurazioni MQTT Discovery persistenti sotto homeassistant/component/node_id/config in modo che istanze secondarie di Home Assistant o hub compatibili rilevino automaticamente il TV."
         }
       }
     },
@@ -262,6 +266,18 @@
       },
       "contrast": {
         "name": "Contrasto"
+      },
+      "color": {
+        "name": "Colore immagine"
+      },
+      "sharpness": {
+        "name": "Nitidezza immagine"
+      },
+      "bass": {
+        "name": "Bassi audio"
+      },
+      "treble": {
+        "name": "Alti audio"
       }
     },
     "switch": {
@@ -543,7 +559,14 @@
       "vidaa.turn_on": "Device is requested to turn on",
       "vidaa": {
         "turn_on": "Richiesta di accensione del dispositivo"
-      }
+      },
+      "active_app_changed": "App attiva cambiata",
+      "input_source_changed": "Sorgente di ingresso cambiata",
+      "mqtt_connection_lost": "Connessione MQTT persa",
+      "mqtt_connection_restored": "Connessione MQTT ripristinata"
+    },
+    "extra_fields": {
+      "to": "App o sorgente di destinazione (facoltativo)"
     }
   },
   "triggers": {

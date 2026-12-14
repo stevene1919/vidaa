@@ -191,7 +191,7 @@ All `vidaa.*` action services support targeting via standard Home Assistant sele
 
 > [!NOTE]
 > **Hardware & Firmware Compatibility (Disabled by Default):**
-> Picture calibration sliders (`backlight`, `brightness`, `contrast`), picture mode, and sound mode selectors are **disabled by default (`false`)** in integration options. They require the TV's internal MQTT broker to support VIDAA's proprietary `/actions/picturesetting` and `/actions/soundsetting` menu protocol.
+> Picture calibration sliders (`backlight`, `brightness`, `contrast`, plus probed disabled-by-default `color` and `sharpness`), picture mode, sound mode selectors, and probed disabled-by-default `bass`/`treble` sliders are **disabled by default (`false`)** in integration options. They require the TV's internal MQTT broker to support VIDAA's proprietary `/actions/picturesetting` and `/actions/soundsetting` menu protocol, and dynamic probed sliders respect any `min_value`/`max_value`/`step` reported by the TV.
 > - Many newer TV models and firmwares (including MTK9602/MTK9603 boards on VIDAA U6/U7) omit these MQTT endpoints entirely.
 > - Use the **Probe Capabilities** button (`button.<tv>_probe_capabilities`) to test whether your TV responds to MQTT picture/sound queries (it posts a persistent notification in Home Assistant with the results and enables any supported controls automatically).
 > - Internal TV browser APIs (such as Phoenix / `vowOS.tvinfo.*` on loopback ports `9009`/`9888`) are TV-local loopback services that are firewalled from the LAN and cannot be accessed over external MQTT.
@@ -459,4 +459,47 @@ action:
     data:
       media_content_type: channel
       media_content_id: "ABC TV"
+```
+
+### Recipe 7: Extended Device Triggers (App, Source, and MQTT Link Status)
+In addition to `vidaa.turn_on`, the integration exposes UI device triggers for **Active app changed** (`active_app_changed`), **Input source changed** (`input_source_changed`), **MQTT connection lost** (`mqtt_connection_lost`), and **MQTT connection restored** (`mqtt_connection_restored`). App and source triggers accept an optional `to` filter:
+
+```yaml
+alias: "Media: Dim Lights When YouTube Launches"
+trigger:
+  - platform: device
+    domain: vidaa
+    device_id: <YOUR_VIDAA_DEVICE_ID>
+    type: active_app_changed
+    to: "YouTube"
+action:
+  - action: light.turn_on
+    target:
+      entity_id: light.living_room
+    data:
+      brightness_pct: 20
+```
+
+### Recipe 8: UPnP `AVTransport` Media Casting & `media-source://` TTS
+HTTP stream URLs (`music`, `video`, `audio`, `image`, `playlist`, or MIME types) and Home Assistant `media-source://` URIs (such as TTS announcements or local media) automatically attempt UPnP `AVTransport` (`SetAVTransportURI` + `Play`) casting on supported TVs, falling back to `launch_app` when needed:
+
+```yaml
+action: media_player.play_media
+target:
+  entity_id: media_player.living_room_tv
+data:
+  media_content_type: music
+  media_content_id: "media-source://tts/cloud?message=Dinner+is+ready"
+```
+
+### Recipe 9: Media Search (`media_player.search_media`)
+Search across installed apps, input sources, and Live TV channel presets (usable in scripts and Assist/Voice):
+
+```yaml
+action: media_player.search_media
+target:
+  entity_id: media_player.living_room_tv
+data:
+  search_query: "Seven"
+response_variable: search_results
 ```

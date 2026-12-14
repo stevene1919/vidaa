@@ -7,7 +7,8 @@ import time
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
-from .fingerprint import format_drift_human, get_arp_mac, get_tv_timestamp
+from ..protocol.network_utils import format_drift_human, get_arp_mac
+from .fingerprint import get_tv_timestamp
 
 if TYPE_CHECKING:
     from ..client import VidaaClient

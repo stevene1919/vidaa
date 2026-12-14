@@ -14,17 +14,8 @@ if TYPE_CHECKING:
     from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
 from ..const import BRAND_CODE_MAP, BRAND_MAP, GENERIC_MANUFACTURERS
-from ..tv.fingerprint import (
-    UPNP_PORTS,
-    format_drift_human,
-    get_arp_mac,
-    get_device_fingerprint,
-    get_tv_timestamp,
-    probe_upnp_services,
-    query_mdns_fingerprint,
-    query_upnp_descriptor,
-)
 from .discovery_ssdp import DiscoveredTvInfo, parse_ssdp_discovery
+from .network_utils import format_drift_human, get_arp_mac
 from .ping import ping_tv
 
 _LOGGER = logging.getLogger(__name__)
@@ -56,21 +47,15 @@ __all__ = [
     "BRAND_MAP",
     "GENERIC_MANUFACTURERS",
     "UDP_DISCOVERY_PORT",
-    "UPNP_PORTS",
     "DiscoveredTvInfo",
     "async_probe_udp_port",
     "format_drift_human",
     "get_arp_mac",
-    "get_device_fingerprint",
-    "get_tv_timestamp",
     "normalize_brand_code",
     "parse_ssdp_discovery",
     "parse_zeroconf_discovery",
     "ping_tv",
     "probe_udp_port",
-    "probe_upnp_services",
-    "query_mdns_fingerprint",
-    "query_upnp_descriptor",
 ]
 
 UDP_DISCOVERY_PORT: int = 36671

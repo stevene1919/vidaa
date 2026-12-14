@@ -91,7 +91,7 @@ ignore = [
 "custom_components/vidaa/protocol/upnp_controls.py" = [
     "S314",     # Uses defusedxml with xml.etree fallback
 ]
-"custom_components/vidaa/tv/upnp_desc.py" = [
+"custom_components/vidaa/protocol/upnp_desc.py" = [
     "S314",     # Uses defusedxml with xml.etree fallback
 ]
 "custom_components/vidaa/tv/fingerprint.py" = [

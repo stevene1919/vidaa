@@ -17,7 +17,7 @@ from ..const import (
     GENERIC_MANUFACTURERS,
 )
 from ..protocol import normalize_brand_code
-from ..tv.fingerprint import get_arp_mac
+from ..protocol.network_utils import get_arp_mac
 
 if TYPE_CHECKING:
     from ..client import VidaaClient

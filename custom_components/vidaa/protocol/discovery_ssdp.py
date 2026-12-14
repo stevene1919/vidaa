@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any
 from urllib.parse import urlparse
 
 from ..const import BRAND_MAP, GENERIC_MANUFACTURERS
-from ..tv.fingerprint import get_arp_mac
+from .network_utils import get_arp_mac
 
 if TYPE_CHECKING:
     from homeassistant.helpers.service_info.ssdp import SsdpServiceInfo

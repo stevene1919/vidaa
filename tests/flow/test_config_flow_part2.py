@@ -38,7 +38,7 @@ async def test_zeroconf_discovery(monkeypatch):
         lambda host: "e8:51:77:aa:bb:cc",
     )
     monkeypatch.setattr(
-        "custom_components.vidaa.tv.fingerprint.get_arp_mac",
+        "custom_components.vidaa.protocol.network_utils.get_arp_mac",
         lambda host: "e8:51:77:aa:bb:cc",
     )
 

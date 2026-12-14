@@ -21,7 +21,7 @@ from ..const import (
     DEFAULT_BRAND_OPTION,
 )
 from ..entity import VidaaEntity
-from ..tv.fingerprint import format_drift_human
+from ..protocol.network_utils import format_drift_human
 
 if TYPE_CHECKING:
     from .. import VidaaConfigEntry

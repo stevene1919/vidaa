@@ -50,6 +50,8 @@ from custom_components.vidaa.protocol.discovery import (
     BRAND_MAP,
     format_drift_human,
     get_arp_mac,
+)
+from custom_components.vidaa.tv.fingerprint import (
     get_tv_timestamp,
     probe_upnp_services,
 )

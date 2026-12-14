@@ -59,7 +59,7 @@ async def async_ensure_entry_mac(hass: HomeAssistant, entry: VidaaConfigEntry) -
     if isinstance(mac, str) and mac:
         return mac
     with contextlib.suppress(Exception):
-        from .tv.fingerprint import get_arp_mac
+        from .protocol.network_utils import get_arp_mac
 
         raw_mac = await hass.async_add_executor_job(get_arp_mac, data[CONF_IP_ADDRESS])
         if raw_mac:

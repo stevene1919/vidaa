@@ -17,7 +17,6 @@ except ImportError:
 
 import aiohttp
 
-from ..tv.upnp_desc import parse_upnp_description_properties
 from .upnp_controls import (
     PATH_AV_TRANSPORT,
     PATH_LAN_CONTROL,
@@ -27,6 +26,7 @@ from .upnp_controls import (
     SERVICE_RENDERING_CONTROL,
     UpnpControlsMixin,
 )
+from .upnp_desc import parse_upnp_description_properties
 
 __all__ = [
     "CANDIDATE_UPNP_PORTS",

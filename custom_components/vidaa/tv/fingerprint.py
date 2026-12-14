@@ -5,14 +5,13 @@ from __future__ import annotations
 import contextlib
 import email.utils
 import logging
-import os
 import socket
 import time
 import urllib.request
 from typing import TYPE_CHECKING, Any
 
-from .fingerprint_upnp import UPNP_PORTS, probe_upnp_services
-from .upnp_desc import (
+from ..protocol.network_utils import format_drift_human, get_arp_mac
+from ..protocol.upnp_desc import (
     parse_soap_mute_response,
     parse_soap_transport_info_response,
     parse_soap_volume_response,
@@ -20,6 +19,7 @@ from .upnp_desc import (
     parse_upnp_friendly_name,
     parse_upnp_renderer_descriptor,
 )
+from .fingerprint_upnp import UPNP_PORTS, probe_upnp_services
 
 if TYPE_CHECKING:
     from zeroconf import Zeroconf
@@ -44,26 +44,6 @@ __all__ = [
 ]
 
 
-def format_drift_human(offset: int) -> str:
-    """Formats a clock drift offset in seconds into a human-readable duration."""
-    if offset == 0:
-        return "0s"
-    abs_off = abs(offset)
-    days, rem = divmod(abs_off, 86400)
-    hours, rem = divmod(rem, 3600)
-    mins, secs = divmod(rem, 60)
-    parts = []
-    if days:
-        parts.append(f"{days}d")
-    if hours:
-        parts.append(f"{hours}h")
-    if mins:
-        parts.append(f"{mins}m")
-    if secs or not parts:
-        parts.append(f"{secs}s")
-    return ("-" if offset < 0 else "+") + " ".join(parts)
-
-
 def get_tv_timestamp(ip: str, timeout: float = 2.0) -> int | None:
     """Fetches the live timestamp from the TV's UPnP HTTP Date header."""
     for port in UPNP_PORTS:
@@ -77,28 +57,6 @@ def get_tv_timestamp(ip: str, timeout: float = 2.0) -> int | None:
                     return int(dt.timestamp())
         except Exception as e:
             _LOGGER.debug("Could not fetch TV clock from HTTP Date header on port %s: %s", port, e)
-    return None
-
-
-def get_arp_mac(ip: str) -> str | None:
-    """Discovers hardware MAC address via getmac or Linux ARP table."""
-    with contextlib.suppress(Exception):
-        from getmac import get_mac_address
-
-        mac = get_mac_address(ip=ip)
-        if isinstance(mac, str) and mac:
-            return mac.lower()
-
-    with contextlib.suppress(Exception):
-        if os.path.exists("/proc/net/arp"):
-            with open("/proc/net/arp") as f:
-                for line in f:
-                    parts = line.split()
-                    if len(parts) >= 4 and parts[0] == ip:
-                        mac = parts[3]
-                        if mac != "00:00:00:00:00:00":
-                            return mac.lower()
-
     return None
 
 

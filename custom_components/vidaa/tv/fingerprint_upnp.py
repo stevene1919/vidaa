@@ -7,7 +7,7 @@ import urllib.error
 import urllib.request
 from typing import Any
 
-from .upnp_desc import (
+from ..protocol.upnp_desc import (
     parse_soap_mute_response,
     parse_soap_transport_info_response,
     parse_soap_volume_response,

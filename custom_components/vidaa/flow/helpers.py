@@ -47,7 +47,7 @@ from ..const import (
     DEFAULT_USE_SSL,
 )
 from ..protocol import extract_and_install_certs, resolve_certificates
-from ..tv.fingerprint import get_arp_mac
+from ..protocol.network_utils import get_arp_mac
 from .cert_upload import (
     UploadedCertProcessingError,
     async_process_uploaded_cert_file,

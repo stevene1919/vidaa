@@ -448,6 +448,9 @@
     "auth_required": {
       "message": "Authentifizierung erforderlich: Koppeln Sie den TV unter Einstellungen > Integrationen erneut."
     },
+    "token_refresh_in_progress": {
+      "message": "Der Fernseher hat das Sitzungstoken abgelehnt; Anmeldedaten werden im Hintergrund aktualisiert (erneute Authentifizierung kann erforderlich sein, wenn der Fernseher neu gestartet wurde)."
+    },
     "turn_on_failed": {
       "message": "Wake-on-LAN fehlgeschlagen: TV ist nicht aufgewacht."
     },

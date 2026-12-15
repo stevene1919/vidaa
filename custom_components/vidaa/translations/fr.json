@@ -448,6 +448,9 @@
     "auth_required": {
       "message": "Authentification requise : réassociez le téléviseur dans Paramètres > Intégrations."
     },
+    "token_refresh_in_progress": {
+      "message": "Le téléviseur a rejeté le jeton de session ; actualisation des identifiants en arrière-plan (une réauthentification peut être nécessaire si le téléviseur a été redémarré)."
+    },
     "turn_on_failed": {
       "message": "Échec Wake-on-LAN : le téléviseur ne s’est pas réveillé."
     },

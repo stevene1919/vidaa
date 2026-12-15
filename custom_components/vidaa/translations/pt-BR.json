@@ -448,6 +448,9 @@
     "auth_required": {
       "message": "Autenticação necessária: pareie a TV novamente em Configurações > Integrações."
     },
+    "token_refresh_in_progress": {
+      "message": "A TV rejeitou o token de sessão; atualizando as credenciais em segundo plano (pode ser necessária uma nova autenticação se a TV foi reiniciada)."
+    },
     "turn_on_failed": {
       "message": "Wake-on-LAN falhou: a TV não despertou."
     },

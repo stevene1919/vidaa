@@ -415,6 +415,9 @@
     "auth_required": {
       "message": "Wymagane uwierzytelnienie: sparuj ponownie telewizor w Ustawienia > Integracje."
     },
+    "token_refresh_in_progress": {
+      "message": "Telewizor odrzucił token sesji; trwa odświeżanie poświadczeń w tle (ponowne uwierzytelnienie może być wymagane po odłączeniu zasilania)."
+    },
     "turn_on_failed": {
       "message": "Błąd Wake-on-LAN: telewizor się nie wybudził."
     },

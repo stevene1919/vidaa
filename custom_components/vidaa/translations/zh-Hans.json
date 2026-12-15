@@ -421,6 +421,9 @@
     "auth_required": {
       "message": "需要重新认证：请在 设置 > 设备与服务 中重新配对电视。"
     },
+    "token_refresh_in_progress": {
+      "message": "电视拒绝了会话令牌；正在后台刷新凭据（如果电视曾断电重启，可能需要重新认证）。"
+    },
     "turn_on_failed": {
       "message": "网络唤醒 (WoL) 失败：电视未唤醒。"
     },

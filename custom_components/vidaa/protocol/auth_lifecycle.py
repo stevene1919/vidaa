@@ -29,6 +29,7 @@ class TokenLifecycleManager(AuthRetryMixin):
         self.client = client
         self.refresh_lock = asyncio.Lock()
         self.refreshing_token: bool = False
+        self.handling_auth_rejection: bool = False
         self.last_refresh_attempt: float = 0.0
         self.token_watch_task: asyncio.Task[Any] | None = None
         self.token_watch_closed: bool = False
@@ -218,64 +219,76 @@ class TokenLifecycleManager(AuthRetryMixin):
 
     async def async_handle_auth_rejection(self, rc: int) -> None:
         """Handles MQTT auth rejection (rc 4, 5, 134, 135) on connect."""
-        client = self.client
-        with contextlib.suppress(Exception):
-            await client.async_sync_clock(timeout=2.0)
+        self.handling_auth_rejection = True
+        try:
+            client = self.client
+            with contextlib.suppress(Exception):
+                await client.async_sync_clock(timeout=2.0)
 
-        if client.refresh_token and not is_token_expired(
-            client.refresh_token_time,
-            client.refresh_token_duration,
-            clock_offset=client.clock_offset,
-        ):
-            current_time = time.time()
-            if self.broker_rejection_failures > 0:
-                delay_idx = min(self.broker_rejection_failures - 1, len(self.BROKER_REJECTION_DELAYS) - 1)
-                retry_after = self.BROKER_REJECTION_DELAYS[delay_idx]
-            else:
-                retry_after = float(min(60 * (2**self.rejected_refresh_failures), 1800))
-            already_refreshing = False
-            should_refresh = False
-            refresh_gen = 0
-            async with self.refresh_lock:
-                already_refreshing = self.refreshing_token
-                should_refresh = not already_refreshing and (current_time - self.last_refresh_attempt > retry_after)
+            if client.refresh_token and not is_token_expired(
+                client.refresh_token_time,
+                client.refresh_token_duration,
+                clock_offset=client.clock_offset,
+            ):
+                current_time = time.time()
+                if self.broker_rejection_failures > 0:
+                    delay_idx = min(self.broker_rejection_failures - 1, len(self.BROKER_REJECTION_DELAYS) - 1)
+                    retry_after = self.BROKER_REJECTION_DELAYS[delay_idx]
+                else:
+                    retry_after = float(min(60 * (2**self.rejected_refresh_failures), 1800))
+                already_refreshing = False
+                should_refresh = False
+                refresh_gen = 0
+                async with self.refresh_lock:
+                    already_refreshing = self.refreshing_token
+                    should_refresh = not already_refreshing and (current_time - self.last_refresh_attempt > retry_after)
+                    if should_refresh:
+                        self.refreshing_token = True
+                        self._refresh_generation += 1
+                        refresh_gen = self._refresh_generation
+                        self.last_refresh_attempt = current_time
                 if should_refresh:
-                    self.refreshing_token = True
-                    self._refresh_generation += 1
-                    refresh_gen = self._refresh_generation
-                    self.last_refresh_attempt = current_time
-            if should_refresh:
-                if self.broker_rejection_failures == 0 and self.rejected_refresh_failures == 0:
-                    _LOGGER.info("[%s] Authentication failed on connect. Refreshing token in background...", client.ip)
-                else:
-                    _LOGGER.debug("[%s] Authentication failed on connect. Refreshing token in background...", client.ip)
-                self._auth_refresh_entered = False
-                coro = self.async_refresh_token_and_update_creds()
-                task = self._spawn_task(coro)
-                self.auth_refresh_task = task
-                if task is None:
-                    if asyncio.iscoroutine(coro):
-                        coro.close()
-                    async with self.refresh_lock:
-                        if self._refresh_generation == refresh_gen:
-                            self.refreshing_token = False
-                else:
+                    if self.broker_rejection_failures == 0 and self.rejected_refresh_failures == 0:
+                        _LOGGER.info(
+                            "[%s] Authentication failed on connect. Refreshing token in background...",
+                            client.ip,
+                        )
+                    else:
+                        _LOGGER.debug(
+                            "[%s] Authentication failed on connect. Refreshing token in background...",
+                            client.ip,
+                        )
+                    self._auth_refresh_entered = False
+                    coro = self.async_refresh_token_and_update_creds()
+                    task = self._spawn_task(coro)
+                    self.auth_refresh_task = task
+                    if task is None:
+                        if asyncio.iscoroutine(coro):
+                            coro.close()
+                        async with self.refresh_lock:
+                            if self._refresh_generation == refresh_gen:
+                                self.refreshing_token = False
+                    else:
 
-                    def _on_auth_refresh_done(done_task: asyncio.Task[Any]) -> None:
-                        if self.auth_refresh_task is done_task:
-                            self.auth_refresh_task = None
-                        if not self._auth_refresh_entered and self._refresh_generation == refresh_gen:
-                            self.refreshing_token = False
+                        def _on_auth_refresh_done(done_task: asyncio.Task[Any]) -> None:
+                            if self.auth_refresh_task is done_task:
+                                self.auth_refresh_task = None
+                            if not self._auth_refresh_entered and self._refresh_generation == refresh_gen:
+                                self.refreshing_token = False
 
-                    task.add_done_callback(_on_auth_refresh_done)
-            elif not already_refreshing:
-                self.client._schedule_rejected_retry(max(5.0, retry_after - (current_time - self.last_refresh_attempt)))
-        else:
-            _LOGGER.warning(
-                "[%s] MQTT authentication rejected and no valid refresh token available. Reauthentication required.",
-                client.ip,
-            )
-            client._dispatch_auth_failed()
+                        task.add_done_callback(_on_auth_refresh_done)
+                elif not already_refreshing:
+                    self.client._schedule_rejected_retry(
+                        max(5.0, retry_after - (current_time - self.last_refresh_attempt))
+                    )
+            else:
+                _LOGGER.warning(
+                    "[%s] MQTT authentication rejected and no valid refresh token available. Reauthentication required.",
+                    client.ip,
+                )
+                client._dispatch_auth_failed()
+        finally:
+            self.handling_auth_rejection = False
 
     def handle_auth_rejection(self, rc: int) -> None:
         """Synchronous wrapper for async_handle_auth_rejection."""

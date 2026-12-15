@@ -415,6 +415,9 @@
     "auth_required": {
       "message": "Potrebna je autentifikacija: Ponovo uparite TV u Podešavanja > Integracije."
     },
+    "token_refresh_in_progress": {
+      "message": "TV je odbio token sesije; osvežavanje akreditiva u pozadini (možda će biti potrebna ponovna autentifikacija nakon nestanka struje)."
+    },
     "turn_on_failed": {
       "message": "Wake-on-LAN nije uspeo: TV se nije probudio."
     },

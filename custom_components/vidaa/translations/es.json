@@ -448,6 +448,9 @@
     "auth_required": {
       "message": "Autenticación requerida: vuelva a emparejar el TV en Ajustes > Integraciones."
     },
+    "token_refresh_in_progress": {
+      "message": "El televisor rechazó el token de sesión; actualizando las credenciales en segundo plano (puede ser necesaria una nueva autenticación si el televisor se reinició)."
+    },
     "turn_on_failed": {
       "message": "Falló Wake-on-LAN: el televisor no despertó."
     },

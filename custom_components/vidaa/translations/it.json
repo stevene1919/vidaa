@@ -448,6 +448,9 @@
     "auth_required": {
       "message": "Autenticazione richiesta: associa nuovamente il TV in Impostazioni > Integrazioni."
     },
+    "token_refresh_in_progress": {
+      "message": "Il televisore ha rifiutato il token di sessione; aggiornamento delle credenziali in background (potrebbe essere necessaria una nuova autenticazione se il televisore è stato riavviato)."
+    },
     "turn_on_failed": {
       "message": "Wake-on-LAN non riuscito: il TV non si è svegliato."
     },

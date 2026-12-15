@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NoReturn
 
 from homeassistant.components import persistent_notification
 from homeassistant.components.button import ButtonEntity
@@ -71,14 +71,24 @@ class VidaaForceReconnectButton(VidaaBaseButton):
         super().__init__(client, entry)
         self._attr_unique_id = f"{self._entry_id}_force_reconnect"
 
+    def _raise_auth_required(self) -> NoReturn:
+        raise HomeAssistantError(
+            "Authentication required: Re-pair TV in Settings > Integrations.",
+            translation_domain=DOMAIN,
+            translation_key="auth_required",
+        )
+
+    def _raise_token_refresh_in_progress(self) -> NoReturn:
+        raise HomeAssistantError(
+            f"TV at {self._client.ip} rejected the session token; refreshing credentials in the background.",
+            translation_domain=DOMAIN,
+            translation_key="token_refresh_in_progress",
+        )
+
     async def async_press(self) -> None:
         """Handle button press."""
         if getattr(self._client, "auth_failed", False) is True:
-            raise HomeAssistantError(
-                "Authentication required: Re-pair TV in Settings > Integrations.",
-                translation_domain=DOMAIN,
-                translation_key="auth_required",
-            )
+            self._raise_auth_required()
         _LOGGER.info("Manually forcing MQTT reconnection to TV at %s", self._client.ip)
         await self._client.async_disconnect()
 
@@ -87,6 +97,8 @@ class VidaaForceReconnectButton(VidaaBaseButton):
             self._client._token_manager.rejected_refresh_failures = 0
             self._client._token_manager.broker_rejection_failures = 0
             self._client._token_manager.last_refresh_attempt = 0.0
+            self._client._token_manager.last_refresh_connect_rc = None
+            self._client._token_manager.handling_auth_rejection = False
 
         try:
             await self._client.async_connect_and_run()
@@ -95,19 +107,33 @@ class VidaaForceReconnectButton(VidaaBaseButton):
                 if getattr(self._client, "connected", False) is True:
                     return
                 if getattr(self._client, "auth_failed", False) is True:
-                    raise HomeAssistantError(
-                        "Authentication required: Re-pair TV in Settings > Integrations.",
-                        translation_domain=DOMAIN,
-                        translation_key="auth_required",
-                    )
+                    self._raise_auth_required()
+                token_mgr = getattr(self._client, "_token_manager", None)
+                if (
+                    token_mgr is not None
+                    and getattr(token_mgr, "handling_auth_rejection", False) is not True
+                    and getattr(token_mgr, "refreshing_token", False) is not True
+                    and getattr(token_mgr, "broker_rejection_failures", 0) > 0
+                ):
+                    self._raise_token_refresh_in_progress()
                 await asyncio.sleep(0.1)
 
-            if getattr(self._client, "connected", False) is not True:
-                raise HomeAssistantError(
-                    f"Failed to reconnect to TV at {self._client.ip}: device unreachable",
-                    translation_domain=DOMAIN,
-                    translation_key="not_connected",
-                )
+            if getattr(self._client, "connected", False) is True:
+                return
+            if getattr(self._client, "auth_failed", False) is True:
+                self._raise_auth_required()
+            token_mgr = getattr(self._client, "_token_manager", None)
+            if token_mgr is not None and (
+                getattr(token_mgr, "handling_auth_rejection", False) is True
+                or getattr(token_mgr, "refreshing_token", False) is True
+                or getattr(token_mgr, "broker_rejection_failures", 0) > 0
+            ):
+                self._raise_token_refresh_in_progress()
+            raise HomeAssistantError(
+                f"Failed to reconnect to TV at {self._client.ip}: device unreachable",
+                translation_domain=DOMAIN,
+                translation_key="not_connected",
+            )
         except HomeAssistantError:
             raise
         except Exception as err:

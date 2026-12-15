@@ -268,3 +268,30 @@ async def test_token_lifecycle_tracks_handling_auth_rejection_during_clock_sync(
     await client._token_manager.async_handle_auth_rejection(134)
     assert observed_during_clock_sync == [True]
     assert client._token_manager.handling_auth_rejection is False
+
+
+@pytest.mark.anyio
+async def test_probe_capabilities_schedules_reload_only_when_options_change(mock_client, mock_entry):
+    """ProbeCapabilitiesButton schedules reload only when probed capabilities modify entry options."""
+    hass = MagicMock(spec=HomeAssistant)
+    hass.config_entries = MagicMock()
+    b_probe = VidaaProbeCapabilitiesButton(mock_client, mock_entry)
+    b_probe.hass = hass
+    mock_client.connected = mock_client.is_on = True
+    mock_client.picture_settings, mock_client.sound_settings = {91: MagicMock()}, {}
+    mock_client.async_get_picture_settings = AsyncMock()
+    mock_client.async_get_sound_settings = AsyncMock()
+
+    mock_entry.options = {}
+    with patch("asyncio.sleep", AsyncMock()):
+        await b_probe.async_press()
+    hass.config_entries.async_update_entry.assert_called_once()
+    hass.config_entries.async_schedule_reload.assert_called_once_with(mock_entry.entry_id)
+
+    hass.config_entries.async_update_entry.reset_mock()
+    hass.config_entries.async_schedule_reload.reset_mock()
+    mock_entry.options = {"enable_picture_controls": True, "enable_sound_controls": False}
+    with patch("asyncio.sleep", AsyncMock()):
+        await b_probe.async_press()
+    hass.config_entries.async_update_entry.assert_called_once()
+    hass.config_entries.async_schedule_reload.assert_not_called()

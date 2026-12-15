@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 import voluptuous as vol
 from homeassistant import config_entries
@@ -31,7 +31,13 @@ from .options_security import (
 _LOGGER = logging.getLogger(__name__)
 
 
-class VidaaOptionsFlowHandler(OptionsSecurityMixin, OptionsMqttMixin, OptionsPlaybackMixin, config_entries.OptionsFlow):
+if TYPE_CHECKING:
+    _OptionsFlowBaseClass = config_entries.OptionsFlow
+else:
+    _OptionsFlowBaseClass = getattr(config_entries, "OptionsFlowWithReload", config_entries.OptionsFlow)
+
+
+class VidaaOptionsFlowHandler(OptionsSecurityMixin, OptionsMqttMixin, OptionsPlaybackMixin, _OptionsFlowBaseClass):
     """Handle categorized VIDAA options with intuitive menu navigation."""
 
     def __init__(self, config_entry: config_entries.ConfigEntry | None = None) -> None:

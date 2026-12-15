@@ -6,6 +6,7 @@ import asyncio
 import logging
 from typing import TYPE_CHECKING, NoReturn
 
+from homeassistant import config_entries
 from homeassistant.components import persistent_notification
 from homeassistant.components.button import ButtonEntity
 from homeassistant.const import EntityCategory
@@ -233,14 +234,16 @@ class VidaaProbeCapabilitiesButton(VidaaBaseButton):
         )
 
         if pic_supported or sound_supported:
+            opts = self._entry.options
             new_options = {
-                **self._entry.options,
-                CONF_ENABLE_PICTURE_CONTROLS: pic_supported
-                or self._entry.options.get(CONF_ENABLE_PICTURE_CONTROLS, False),
-                CONF_ENABLE_SOUND_CONTROLS: sound_supported
-                or self._entry.options.get(CONF_ENABLE_SOUND_CONTROLS, False),
+                **opts,
+                CONF_ENABLE_PICTURE_CONTROLS: pic_supported or opts.get(CONF_ENABLE_PICTURE_CONTROLS, False),
+                CONF_ENABLE_SOUND_CONTROLS: sound_supported or opts.get(CONF_ENABLE_SOUND_CONTROLS, False),
             }
+            options_changed = new_options != dict(opts)
             self.hass.config_entries.async_update_entry(self._entry, options=new_options)
+            if options_changed and hasattr(config_entries, "OptionsFlowWithReload"):
+                self.hass.config_entries.async_schedule_reload(self._entry.entry_id)
             summary = "Supported controls have been enabled automatically in the integration options."
         else:
             summary = "This TV did not report any picture or sound menu items over MQTT."

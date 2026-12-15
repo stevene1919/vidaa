@@ -216,11 +216,15 @@ if "homeassistant.config_entries" not in sys.modules:
         def async_create_entry(self, *, title="", data=None):
             return {"type": "create_entry", "title": title, "data": data or {}}
 
+    class OptionsFlowWithReload(OptionsFlow):
+        automatic_reload: bool = True
+
     ConfigFlowResult = dict
     config_entries.ConfigEntryState = ConfigEntryState
     config_entries.ConfigEntry = ConfigEntry
     config_entries.ConfigFlow = ConfigFlow
     config_entries.OptionsFlow = OptionsFlow
+    config_entries.OptionsFlowWithReload = OptionsFlowWithReload
     config_entries.ConfigFlowResult = ConfigFlowResult
     ha.config_entries = config_entries
     sys.modules["homeassistant.config_entries"] = config_entries

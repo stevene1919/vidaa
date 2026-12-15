@@ -246,3 +246,39 @@ async def test_device_info_update_enriches_device_registry(mock_entry, mock_clie
         manufacturer="Toshiba",
         sw_version="V0000.06.30T",
     )
+
+
+@pytest.mark.anyio
+async def test_options_flow_with_reload_and_update_listener_registration(mock_entry, mock_client, monkeypatch):
+    """Verify OptionsFlowWithReload usage and update_listener fallback on older HA."""
+    from homeassistant import config_entries
+
+    from custom_components.vidaa.flow.options import VidaaOptionsFlowHandler
+
+    hass = MagicMock()
+    hass.data = {}
+    hass.config_entries = MagicMock()
+    hass.config_entries.async_forward_entry_setups = AsyncMock(return_value=True)
+    hass.async_add_executor_job = AsyncMock(side_effect=lambda func, *args: func(*args))
+    hass.loop = MagicMock()
+
+    monkeypatch.setattr(
+        "custom_components.vidaa.VidaaClient",
+        lambda *args, **kwargs: mock_client,
+    )
+    mock_client.has_notifications = False
+    mock_client.check_and_refresh_token = MagicMock(return_value=False)
+    mock_client.connect_and_run = MagicMock()
+
+    # 1. With OptionsFlowWithReload present, VidaaOptionsFlowHandler uses it and no update_listener is registered
+    assert hasattr(config_entries, "OptionsFlowWithReload")
+    assert getattr(VidaaOptionsFlowHandler, "automatic_reload", False) is True
+    mock_entry.add_update_listener.reset_mock()
+    await async_setup_entry(hass, mock_entry)
+    mock_entry.add_update_listener.assert_not_called()
+
+    # 2. Without OptionsFlowWithReload (legacy HA), update_listener is registered
+    monkeypatch.delattr(config_entries, "OptionsFlowWithReload", raising=False)
+    mock_entry.add_update_listener.reset_mock()
+    await async_setup_entry(hass, mock_entry)
+    mock_entry.add_update_listener.assert_called_once_with(update_listener)

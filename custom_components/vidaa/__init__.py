@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from .mqtt import VidaaMqttBridge
 
 try:
+    from homeassistant import config_entries
     from homeassistant.components import persistent_notification
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
@@ -29,6 +30,7 @@ try:
     _HAS_HA = True
 except ImportError:
     _HAS_HA = False
+    config_entries = None  # type: ignore[assignment]
     ConfigEntry = Any  # type: ignore[misc,assignment]
     HomeAssistant = Any  # type: ignore[misc,assignment]
     ConfigEntryAuthFailed = Exception  # type: ignore[misc,assignment]
@@ -220,7 +222,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: VidaaConfigEntry) -> boo
         )
 
         await hass.config_entries.async_forward_entry_setups(entry, platforms_to_setup)
-        entry.async_on_unload(entry.add_update_listener(update_listener))
+        if not hasattr(config_entries, "OptionsFlowWithReload"):
+            entry.async_on_unload(entry.add_update_listener(update_listener))
 
         register_clock_sync_hooks(hass, entry, client, track_time_interval=async_track_time_interval)
         register_device_info_enrichment(hass, entry, client)

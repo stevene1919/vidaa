@@ -92,12 +92,6 @@ async def async_turn_on_tv(
 
     targets = _resolve_mac_targets(client, mac_targets)
 
-    if targets:
-        loop = asyncio.get_running_loop()
-        await loop.run_in_executor(
-            None, functools.partial(client.send_wake_on_lan, targets, ip=getattr(client, "ip", None))
-        )
-
     if client.connected:
         now = time.time()
         last_wake = getattr(client, "_last_wake_time", 0.0)
@@ -154,7 +148,14 @@ async def async_turn_on_tv(
             client.is_on = True
             return True
         client._last_power_toggle_time = 0.0
-        return False
+        if client.connected:
+            return False
+
+    if targets:
+        loop = asyncio.get_running_loop()
+        await loop.run_in_executor(
+            None, functools.partial(client.send_wake_on_lan, targets, ip=getattr(client, "ip", None))
+        )
 
     _LOGGER.debug(
         "[%s] TV MQTT not connected. Attempting reconnect to check power state",

@@ -43,12 +43,12 @@ async def test_async_turn_on_tv_defaults_to_client_mac_and_secondary_mac_when_ta
         secondary_mac="e4:3b:c9:aa:bb:cc",
         client_id="cid",
     )
-    client.connected = True
+    client.connected = False
     client.is_on = False
     client.send_wake_on_lan = MagicMock(return_value=True)
-    client.async_send_key = AsyncMock(return_value=True)
+    client.async_ensure_connected = AsyncMock(return_value=False)
 
-    await async_turn_on_tv(client, mac_targets=None, settle_delay=0)
+    await async_turn_on_tv(client, mac_targets=None, timeout=0.05, settle_delay=0)
 
     client.send_wake_on_lan.assert_called_once_with(
         ["e8:51:77:aa:bb:cc", "e4:3b:c9:aa:bb:cc"],
@@ -101,7 +101,7 @@ async def test_async_turn_on_tv_settle_window_skips_key_power_when_waking_broadc
 
     assert res is True
     assert client.is_on is True
-    client.send_wake_on_lan.assert_called_once()
+    client.send_wake_on_lan.assert_not_called()
     client.async_send_key.assert_not_called()
 
 

@@ -214,3 +214,42 @@ async def test_async_turn_off_tv_sets_standby_guard_timestamp() -> None:
     assert client.is_on is False
     assert client._last_standby_time > 0.0
     assert client._last_power_toggle_time == 0.0
+
+
+@pytest.mark.anyio
+async def test_async_turn_on_tv_skips_wol_when_connected_in_standby() -> None:
+    """Connected standby/fake_sleep sends KEY_POWER without WoL to prevent double-toggle (#89)."""
+    client = DummyPowerClient()
+    client.connected = True
+    client.is_on = False
+
+    assert await async_turn_on_tv(client, mac_targets=["aa:bb:cc:dd:ee:ff"], settle_delay=0) is True
+    client.async_send_key.assert_awaited_once_with("KEY_POWER")
+    client.send_wake_on_lan.assert_not_called()
+    assert client.is_on is True
+
+
+@pytest.mark.anyio
+async def test_async_turn_on_tv_falls_back_to_wol_when_standby_key_drops_connection() -> None:
+    """If KEY_POWER fails because the MQTT socket dropped, fall back to WoL + reconnect."""
+    client = DummyPowerClient()
+    client.connected = True
+    client.is_on = False
+    client.nudge_reconnect = MagicMock()
+    client.async_ensure_connected = AsyncMock()
+
+    async def _fail_and_disconnect(_key: str) -> bool:
+        client.connected = False
+        return False
+
+    client.async_send_key = AsyncMock(side_effect=_fail_and_disconnect)
+
+    async def _reconnect_awake(_delay: float) -> None:
+        client.connected = True
+        client.is_on = True
+
+    with patch("asyncio.sleep", side_effect=_reconnect_awake):
+        assert await async_turn_on_tv(client, mac_targets=["aa:bb:cc:dd:ee:ff"], timeout=0.5, settle_delay=0) is True
+
+    client.send_wake_on_lan.assert_called_once_with(["aa:bb:cc:dd:ee:ff"], ip="192.168.1.100")
+    assert client.is_on is True

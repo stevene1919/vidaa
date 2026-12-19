@@ -50,7 +50,7 @@ Please report any issues or feedback on [GitHub Issues](https://github.com/steve
 
 ---
 
-Hi everyone! This **v3.7.0-beta.2** pre-release fixes automations using the **Turn on** device trigger not firing ([#88](https://github.com/stevene1919/vidaa/issues/88)).
+Hi everyone! This **v3.7.0-beta.2** pre-release fixes automations using the **Turn on** device trigger not firing ([#88](https://github.com/stevene1919/vidaa/issues/88)) and TVs that switched straight back off after being turned on from standby ([#89](https://github.com/stevene1919/vidaa/issues/89)).
 
 ---
 
@@ -60,6 +60,12 @@ Hi everyone! This **v3.7.0-beta.2** pre-release fixes automations using the **Tu
   - Automations that use the VIDAA **Turn on** trigger now run when you turn the TV on from a dashboard card, script, or the `media_player.turn_on` / `remote.turn_on` actions.
   - Previously the trigger was never connected, so Home Assistant skipped your automation and went straight to Wake-on-LAN, which could take around 30 seconds to time out when the TV was in deep standby.
   - Issue link: ([#88](https://github.com/stevene1919/vidaa/issues/88)).
+- **Fixed TV Turning Back Off After Turn On From Standby**:
+  - Turning the TV on shortly after switching it off no longer makes it light up for a second or two and then power straight back off.
+  - When the TV is still reachable in standby, the integration now wakes it with a single power command instead of also sending a Wake-on-LAN packet, which on some models woke the TV and then toggled it off again.
+  - Turning the TV on from deep sleep is unchanged and still uses Wake-on-LAN.
+  - If the power command fails while the TV is still connected, the error now reads "Failed to turn on TV" rather than mentioning Wake-on-LAN.
+  - Issue link: ([#89](https://github.com/stevene1919/vidaa/issues/89)).
 
 ---
 
@@ -67,7 +73,10 @@ Hi everyone! This **v3.7.0-beta.2** pre-release fixes automations using the **Tu
 <summary>🛠️ <b>Full Technical Details & Refactoring</b> (Click to expand)</summary>
 
 - `PluggableAction.__bool__()` is falsy until a trigger is attached, so the `turn_on` registration guard in `VidaaMediaPlayer.async_added_to_hass()` now checks `is not None`.
-- Added regression test `tests/test_turn_on_registration.py`.
+- Added regression test `tests/test_turn_on_registration.py`, plus coverage for `remote.turn_on`, `select_source` wake, and unregister on entity removal.
+- `async_turn_on_tv` now sends `KEY_POWER` without Wake-on-LAN while MQTT is connected in standby/`fake_sleep`; WoL is only sent when MQTT is disconnected or `KEY_POWER` fails and drops the connection. If `KEY_POWER` fails while still connected it returns `False` without WoL.
+- `turn_on_failed` message reworded (all locales) as it no longer implies Wake-on-LAN was attempted.
+- Added `tests/protocol/test_token_expiry.py` (token expiry boundaries, awake/proactive refresh backoff, broker-rejection escalation, sensor/diagnostics clock-offset math) and extra power/WoL unit and journey tests.
 
 </details>
 

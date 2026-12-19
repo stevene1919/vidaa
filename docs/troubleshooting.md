@@ -61,6 +61,12 @@ When an automation or manual service call fails, Home Assistant displays an erro
 ### 3. Wake-on-LAN Does Nothing When Tested Immediately After Powering Off
 * **Explanation**: You cannot test Wake-on-LAN immediately after turning off the TV. For the first ~15 minutes after power-off, the TV remains in transitional Fast Boot standby (~7.5W). In this state, the network card is not in low-power L2 sleep mode and **completely ignores Wake-on-LAN magic packets**. During this 15-minute window, the TV only wakes via software MQTT (`KEY_POWER`) or the remote.
 * **Solution**: Wait **15 to 20 minutes** after turning the TV off. Once the TV drops into true regulatory deep sleep (0.0W on a smart plug), the network chip enters low-power listening mode and will respond to Wake-on-LAN magic packets.
+* **How the integration handles this**: While the TV is still connected over MQTT in standby (`fake_sleep`), **Turn On** sends only a single `KEY_POWER` command and **no** Wake-on-LAN packet. Sending both could wake some models and then toggle them straight back off. Wake-on-LAN is used when the TV is in deep sleep (MQTT disconnected), or as a fallback if `KEY_POWER` fails and drops the connection.
+
+### 4. TV Turns On for 1–2 Seconds, Then Switches Back Off
+* **Explanation**: VIDAA power is a toggle, so a Wake-on-LAN packet plus a `KEY_POWER` command sent in quick succession can wake the TV and immediately switch it off again. Older integration versions did this when turning the TV on shortly after turning it off.
+* **Solution**: Update to the latest release, which sends only `KEY_POWER` while the TV is still connected in standby. If it still happens, enable debug logging for the integration, call `media_player.turn_on` once, and share the log lines mentioning `KEY_POWER`, `standby` and `WoL` in a GitHub issue.
+* **Related error**: `Failed to turn on TV: it did not wake up.` (`turn_on_failed`) means the TV did not respond to the wake attempt. Check that the TV is reachable on port `36669` and, for deep sleep, that Wake on LAN is enabled in the TV and the integration.
 
 ---
 

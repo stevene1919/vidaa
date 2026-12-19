@@ -134,7 +134,7 @@ class VidaaMediaPlayer(
 
         if (entry := getattr(self, "registry_entry", None)) and getattr(entry, "device_id", None):
             runtime_data = getattr(self._entry, "runtime_data", None)
-            if runtime_data and getattr(runtime_data, "turn_on", None):
+            if runtime_data and getattr(runtime_data, "turn_on", None) is not None:
                 from ..triggers.turn_on import async_get_turn_on_trigger
 
                 self.async_on_remove(

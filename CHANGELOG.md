@@ -42,6 +42,42 @@ You MUST adhere strictly to the following semantic structure for any new release
 Please report any issues or feedback on [GitHub Issues](https://github.com/stevene1919/vidaa/issues)!
 -->
 
+## [3.7.0-beta.2] - 2026-12-19
+
+### ☕ Support the Project
+
+[![Support on Ko-fi](https://img.shields.io/badge/Support%20on-Ko--fi-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/stevene_)
+
+---
+
+Hi everyone! This **v3.7.0-beta.2** pre-release fixes automations using the **Turn on** device trigger not firing ([#88](https://github.com/stevene1919/vidaa/issues/88)).
+
+---
+
+### 🌟 What's New & Highlights
+
+- **Fixed "Turn on" Automation Trigger**:
+  - Automations that use the VIDAA **Turn on** trigger now run when you turn the TV on from a dashboard card, script, or the `media_player.turn_on` / `remote.turn_on` actions.
+  - Previously the trigger was never connected, so Home Assistant skipped your automation and went straight to Wake-on-LAN, which could take around 30 seconds to time out when the TV was in deep standby.
+  - Issue link: ([#88](https://github.com/stevene1919/vidaa/issues/88)).
+
+---
+
+<details>
+<summary>🛠️ <b>Full Technical Details & Refactoring</b> (Click to expand)</summary>
+
+- `PluggableAction.__bool__()` is falsy until a trigger is attached, so the `turn_on` registration guard in `VidaaMediaPlayer.async_added_to_hass()` now checks `is not None`.
+- Added regression test `tests/test_turn_on_registration.py`.
+
+</details>
+
+---
+
+### 💬 Feedback & Bug Reports
+Please report any issues or feedback on [GitHub Issues](https://github.com/stevene1919/vidaa/issues)!
+
+---
+
 ## [3.7.0-beta.1] - 2026-12-14
 
 ### ☕ Support the Project

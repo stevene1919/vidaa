@@ -452,7 +452,7 @@
       "message": "El televisor rechazó el token de sesión; actualizando las credenciales en segundo plano (puede ser necesaria una nueva autenticación si el televisor se reinició)."
     },
     "turn_on_failed": {
-      "message": "Falló Wake-on-LAN: el televisor no despertó."
+      "message": "No se pudo encender el televisor: no despertó."
     },
     "device_off": {
       "message": "No se puede realizar la acción: el televisor está apagado actualmente."

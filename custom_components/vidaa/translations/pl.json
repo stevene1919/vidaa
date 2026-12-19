@@ -419,7 +419,7 @@
       "message": "Telewizor odrzucił token sesji; trwa odświeżanie poświadczeń w tle (ponowne uwierzytelnienie może być wymagane po odłączeniu zasilania)."
     },
     "turn_on_failed": {
-      "message": "Błąd Wake-on-LAN: telewizor się nie wybudził."
+      "message": "Nie udało się włączyć telewizora: nie wybudził się."
     },
     "not_connected": {
       "message": "Telewizor offline: urządzenie nieosiągalne."

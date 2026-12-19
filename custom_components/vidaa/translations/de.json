@@ -452,7 +452,7 @@
       "message": "Der Fernseher hat das Sitzungstoken abgelehnt; Anmeldedaten werden im Hintergrund aktualisiert (erneute Authentifizierung kann erforderlich sein, wenn der Fernseher neu gestartet wurde)."
     },
     "turn_on_failed": {
-      "message": "Wake-on-LAN fehlgeschlagen: TV ist nicht aufgewacht."
+      "message": "TV konnte nicht eingeschaltet werden: Er ist nicht aufgewacht."
     },
     "device_off": {
       "message": "Aktion kann nicht ausgeführt werden: Fernseher ist derzeit ausgeschaltet."

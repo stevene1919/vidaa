@@ -452,7 +452,7 @@
       "message": "Le téléviseur a rejeté le jeton de session ; actualisation des identifiants en arrière-plan (une réauthentification peut être nécessaire si le téléviseur a été redémarré)."
     },
     "turn_on_failed": {
-      "message": "Échec Wake-on-LAN : le téléviseur ne s’est pas réveillé."
+      "message": "Impossible d’allumer le téléviseur : il ne s’est pas réveillé."
     },
     "device_off": {
       "message": "Impossible d'effectuer l'action : le téléviseur est actuellement éteint."

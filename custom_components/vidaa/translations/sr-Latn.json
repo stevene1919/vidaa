@@ -419,7 +419,7 @@
       "message": "TV je odbio token sesije; osvežavanje akreditiva u pozadini (možda će biti potrebna ponovna autentifikacija nakon nestanka struje)."
     },
     "turn_on_failed": {
-      "message": "Wake-on-LAN nije uspeo: TV se nije probudio."
+      "message": "Uključivanje TV-a nije uspelo: nije se probudio."
     },
     "not_connected": {
       "message": "TV je van mreže: Uređaj je nedostupan."

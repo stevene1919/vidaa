@@ -419,7 +419,7 @@
       "message": "TV rejected the session token; refreshing credentials in the background (re-authentication may be required if the TV was power-cycled)."
     },
     "turn_on_failed": {
-      "message": "Wake-on-LAN failed: TV did not wake up."
+      "message": "Failed to turn on TV: it did not wake up."
     },
     "not_connected": {
       "message": "TV offline: Device unreachable."

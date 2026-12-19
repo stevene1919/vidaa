@@ -253,3 +253,41 @@ async def test_async_turn_on_tv_falls_back_to_wol_when_standby_key_drops_connect
 
     client.send_wake_on_lan.assert_called_once_with(["aa:bb:cc:dd:ee:ff"], ip="192.168.1.100")
     assert client.is_on is True
+
+
+@pytest.mark.anyio
+async def test_async_turn_on_tv_connected_key_failure_without_disconnect_returns_false() -> None:
+    """When KEY_POWER fails while MQTT stays connected, return False without sending WoL."""
+    client = DummyPowerClient()
+    client.connected = True
+    client.is_on = False
+    client.async_send_key = AsyncMock(return_value=False)
+
+    assert await async_turn_on_tv(client, mac_targets=["aa:bb:cc:dd:ee:ff"], settle_delay=0) is False
+    client.send_wake_on_lan.assert_not_called()
+    assert client._last_power_toggle_time == 0.0
+    assert client.is_on is False
+
+
+@pytest.mark.anyio
+async def test_async_turn_on_tv_reconnect_suppresses_key_power_within_cooldown() -> None:
+    """Reconnect loop skips KEY_POWER when within POWER_TOGGLE_COOLDOWN even if standby confirmed."""
+    client = DummyPowerClient()
+    client.connected = False
+    client.is_on = False
+    client.nudge_reconnect = MagicMock()
+    client.async_ensure_connected = AsyncMock()
+    client._last_power_toggle_time = time.time()
+
+    async def _reconnect_standby(_delay: float) -> None:
+        client.connected = True
+        now = time.time()
+        client._connected_time = now
+        client._last_standby_time = now + 1
+
+    with patch("asyncio.sleep", side_effect=_reconnect_standby):
+        assert await async_turn_on_tv(client, mac_targets=["aa:bb:cc:dd:ee:ff"], timeout=0.5, settle_delay=0) is True
+
+    client.send_wake_on_lan.assert_called_once()
+    client.async_send_key.assert_not_awaited()
+    assert client.is_on is True

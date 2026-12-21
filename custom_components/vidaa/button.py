@@ -14,6 +14,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from .auth_recovery import async_force_reconnect_client
 from .client import VidaaClient
 from .const import (
     CONF_ENABLE_PICTURE_CONTROLS,
@@ -21,7 +22,7 @@ from .const import (
     DOMAIN,
 )
 from .entity import VidaaEntity
-from .helpers import async_force_reconnect_client, check_client_command_readiness
+from .helpers import check_client_command_readiness
 
 if TYPE_CHECKING:
     from . import VidaaConfigEntry

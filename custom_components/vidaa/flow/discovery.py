@@ -2,20 +2,18 @@
 
 from __future__ import annotations
 
-import contextlib
 import logging
 import ssl
 import time
 from typing import TYPE_CHECKING, Any
 
 from homeassistant import config_entries
-from homeassistant.components import persistent_notification
 from homeassistant.data_entry_flow import AbortFlow
-from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from ..const import CONF_IP_ADDRESS, DOMAIN
-from ..protocol import DiscoveredTvInfo, parse_ssdp_discovery, parse_zeroconf_discovery
+from ..auth_recovery import async_probe_discovery_auth_recovery
+from ..const import CONF_IP_ADDRESS
+from ..protocol import DiscoveredTvInfo, is_token_expired, parse_ssdp_discovery, parse_zeroconf_discovery
 from ._types import _FlowAttrBase
 from .helpers import async_resolve_mac
 from .isolation import find_conflicting_entry
@@ -65,6 +63,12 @@ class DiscoveryFlowMixin(_FlowAttrBase):
 
         if not getattr(client, "refresh_token", None):
             return
+        if is_token_expired(
+            getattr(client, "refresh_token_time", 0),
+            getattr(client, "refresh_token_duration", 0),
+            clock_offset=getattr(client, "clock_offset", 0),
+        ):
+            return
 
         now = time.monotonic()
         last_attempt = getattr(client, "_last_discovery_recovery_attempt", None)
@@ -72,41 +76,17 @@ class DiscoveryFlowMixin(_FlowAttrBase):
             return
         client._last_discovery_recovery_attempt = now
 
-        async def _async_probe_recovery() -> None:
-            token_mgr = getattr(client, "_token_manager", None)
-            if token_mgr is not None and (
-                getattr(token_mgr, "refreshing_token", False) is True
-                or getattr(token_mgr, "handling_auth_rejection", False) is True
-            ):
-                return
-            refreshed = False
-            with contextlib.suppress(Exception):
-                refreshed = bool(await client.async_check_and_refresh_token(force=True))
-            if not refreshed:
-                return
-            client.auth_failed = False
-            if token_mgr is not None:
-                token_mgr.broker_rejection_failures = 0
-                token_mgr.rejected_refresh_failures = 0
-                token_mgr.last_refresh_connect_rc = None
-            hass = getattr(self, "hass", None)
-            if hass is not None:
-                with contextlib.suppress(Exception):
-                    ir.async_delete_issue(hass, DOMAIN, f"auth_token_invalidated_{existing.entry_id}")
-                with contextlib.suppress(Exception):
-                    persistent_notification.async_dismiss(hass, f"vidaa_reauth_{existing.entry_id}")
-            if getattr(client, "connected", False) is not True:
-                with contextlib.suppress(Exception):
-                    await client.async_connect_and_run()
-
         hass = getattr(self, "hass", None)
+        coro = async_probe_discovery_auth_recovery(hass, existing, client)
         if hass is not None and hasattr(hass, "async_create_background_task"):
             hass.async_create_background_task(
-                _async_probe_recovery(),
+                coro,
                 f"vidaa_discovery_recovery_{existing.entry_id}",
             )
         elif hasattr(client, "_spawn"):
-            client._spawn(_async_probe_recovery())
+            client._spawn(coro)
+        else:
+            coro.close()
 
     async def _async_handle_discovery(self, parsed: DiscoveredTvInfo | None) -> config_entries.ConfigFlowResult:
         """Handle common SSDP and Zeroconf device resolution and flow routing."""

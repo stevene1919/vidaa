@@ -38,11 +38,11 @@ def test_binary_sensor_entities(mock_client, mock_entry):
     # Remains available so user and automations can see the problem status
     assert bs_auth.available is True
 
-    # Test platform setup adds 3 binary sensors
+    # Test platform setup adds 4 binary sensors
     hass = MagicMock()
     added_sensors = []
     asyncio.run(async_setup_binary_sensors(hass, mock_entry, lambda entities: added_sensors.extend(entities)))
-    assert len(added_sensors) == 3
+    assert len(added_sensors) == 4
 
 
 def test_deprecated_hotel_mode_registry_cleanup(mock_client, mock_entry, monkeypatch):
@@ -57,7 +57,7 @@ def test_deprecated_hotel_mode_registry_cleanup(mock_client, mock_entry, monkeyp
 
     mock_reg.async_get_entity_id.assert_called_once_with("binary_sensor", "vidaa", f"{mock_entry.entry_id}_hotel_mode")
     mock_reg.async_remove.assert_called_once_with("binary_sensor.hisense_tv_hotel_mode")
-    assert len(added_sensors) == 3
+    assert len(added_sensors) == 4
 
 
 def test_in_use_binary_sensor_dormant_and_hdmi_states(mock_client, mock_entry):

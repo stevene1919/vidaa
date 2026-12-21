@@ -77,25 +77,48 @@ __all__ = [
 ]
 
 
+def _build_setting_set_payload(menu_id: int, menu_value: str | int | float) -> str:
+    """Build RemoteNOW-compatible set_value payload for picture/sound settings."""
+    if isinstance(menu_value, bool):
+        typed_value: int | str = int(menu_value)
+        value_type = "int"
+    elif isinstance(menu_value, int):
+        typed_value = menu_value
+        value_type = "int"
+    elif isinstance(menu_value, float) and menu_value.is_integer():
+        typed_value = int(menu_value)
+        value_type = "int"
+    else:
+        raw_str = str(menu_value).strip()
+        if raw_str.lstrip("-").isdigit() and raw_str not in ("", "-"):
+            typed_value = int(raw_str)
+            value_type = "int"
+        else:
+            typed_value = str(menu_value)
+            value_type = "string"
+
+    return json.dumps(
+        {
+            "action": "set_value",
+            "menu_id": int(menu_id),
+            "menu_value": typed_value,
+            "menu_value_type": value_type,
+        }
+    )
+
+
 async def async_get_picture_settings(client: _ClientAttrBase) -> None:
     """Requests current picture settings menu information from the TV asynchronously."""
     if client.connected and client.mqtt_client:
-        await client.async_publish(
-            f"{client.topics.platform}actions/picturesetting",
-            json.dumps({"action": "get_menu_info"}),
-        )
+        payload = json.dumps({"action": "get_menu_info"})
+        await client.async_publish(f"{client.topics.ui}actions/picturesetting", payload)
+        await client.async_publish(f"{client.topics.platform}actions/picturesetting", payload)
 
 
 async def async_set_picture_setting(client: _ClientAttrBase, menu_id: int, menu_value: str | int | float) -> bool:
     """Changes a specific picture setting value asynchronously."""
     if client.connected and client.mqtt_client:
-        payload = json.dumps(
-            {
-                "action": "notify_value_changed",
-                "menu_id": int(menu_id),
-                "menu_value": str(menu_value),
-            }
-        )
+        payload = _build_setting_set_payload(menu_id, menu_value)
         res = await client.async_publish(f"{client.topics.platform}actions/picturesetting", payload)
         if res and int(menu_id) in client.picture_settings:
             client.picture_settings[int(menu_id)].value = menu_value
@@ -214,13 +237,7 @@ async def async_get_sound_settings(client: _ClientAttrBase) -> None:
 async def async_set_sound_setting(client: _ClientAttrBase, menu_id: int, menu_value: str | int | float) -> bool:
     """Changes a specific sound setting value asynchronously."""
     if client.connected and client.mqtt_client:
-        payload = json.dumps(
-            {
-                "action": "notify_value_changed",
-                "menu_id": int(menu_id),
-                "menu_value": str(menu_value),
-            }
-        )
+        payload = _build_setting_set_payload(menu_id, menu_value)
         res = await client.async_publish(f"{client.topics.platform}actions/soundsetting", payload)
         if res and int(menu_id) in client.sound_settings:
             client.sound_settings[int(menu_id)].value = menu_value

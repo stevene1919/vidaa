@@ -233,6 +233,9 @@
       },
       "auth_problem": {
         "name": "Problème d’authentification"
+      },
+      "keyboard_active": {
+        "name": "Clavier actif"
       }
     },
     "button": {

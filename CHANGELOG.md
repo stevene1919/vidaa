@@ -42,6 +42,32 @@ You MUST adhere strictly to the following semantic structure for any new release
 Please report any issues or feedback on [GitHub Issues](https://github.com/stevene1919/vidaa/issues)!
 -->
 
+## [Unreleased]
+
+### 🌟 What's New & Highlights
+
+- **Improved Picture & Sound Setting Commands**:
+  - Updated picture and sound setting commands to send the standard `set_value` format with typed values and also query `ui_service` for picture menus, improving compatibility with TVs that support remote picture/sound menus.
+- **Automatic Live TV Channel List & Direct Channel Tuning**:
+  - Supported TVs now automatically fetch their Live TV channel list and tune directly to channels using their internal channel parameter when selected from the Media Browser or `play_media`.
+- **On-Screen Keyboard Active Sensor & Instant List Refreshes**:
+  - Added an optional **Keyboard active** binary sensor (disabled by default) that turns on when the TV opens its on-screen keyboard.
+  - Added automatic refreshes when the TV reports newly plugged-in inputs or updated app/channel lists.
+- **Extended Remote Key Aliases**:
+  - Added friendly aliases for transport, PVR/recording, timeshift, audio track/channel, and TV mute keys (`next`, `previous`, `timeshift`, `record`, `pvr`, `mts`, `language`, `audio_tracks`, `audio_channels`, `save_power`, `tv_mute`, `tv_unmute`).
+
+<details>
+<summary>🛠️ <b>Full Technical Details & Refactoring</b> (Click to expand)</summary>
+
+- Updated `tv/settings.py` (`_build_setting_set_payload`) to publish `action: "set_value"` with `menu_value_type` (`"int"` / `"string"`) and query both `ui_service` and `platform_service` `actions/picturesetting`.
+- Added `getchannellistinfo`, `channellist`, and `changechannel` (`channel_param`) support across `tv/channels.py`, `tv/actions_input.py`, `tv/media_actions.py`, `tv/state.py`, `tv/callbacks.py`, and `protocol/dispatcher.py`.
+- Subscribed to `vkbinvoke`, `bwsinputdata`, `sourceinsert`, `applistverchange`, and `channelverchange` broadcasts in `protocol/mqtt_session.py` and added `VidaaKeyboardActiveBinarySensor` (`binary_sensor.py`, `strings.json`, all 13 `translations/*.json`).
+- Added extended RemoteNOW `KEY_*` aliases in `tv/aliases_keys.py`, updated `docs/protocol_architecture.md`, and added unit tests in `tests/tv/test_remotenow_features.py` and `tests/tv/test_settings_actions.py`.
+
+</details>
+
+---
+
 ## [3.7.0-beta.2] - 2026-12-21
 
 ### ☕ Support the Project

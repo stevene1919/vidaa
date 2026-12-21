@@ -94,17 +94,23 @@ async def async_execute_play_media(
 
     if type_lower in ("channel", "tvshow"):
         clean_id = str(media_id).strip()
+        matched_param: str | None = None
         channels = getattr(client, "channels", []) or []
         for ch in channels:
             if isinstance(ch, dict):
                 ch_name = str(ch.get("channel_name") or ch.get("name") or "").strip().lower()
-                if (
-                    ch_name
-                    and ch_name == clean_id.lower()
-                    and (ch_num := (ch.get("channel_num") or ch.get("num") or ch.get("number")))
-                ):
-                    clean_id = str(ch_num)
+                ch_num = str(ch.get("channel_num") or ch.get("num") or ch.get("number") or "").strip()
+                if (ch_name and ch_name == clean_id.lower()) or (ch_num and ch_num == clean_id):
+                    if param := str(ch.get("channel_param") or "").strip():
+                        matched_param = param
+                    if ch_num:
+                        clean_id = ch_num
                     break
+
+        if matched_param and hasattr(client, "async_change_channel_param"):
+            res = await client.async_change_channel_param(matched_param)
+            if res:
+                return True
 
         all_ok = True
         for char in clean_id:

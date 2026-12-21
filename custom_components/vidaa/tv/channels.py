@@ -11,7 +11,10 @@ _CHANNEL_NUM_RE = re.compile(r"^\d+(?:[.-]\d+)?$")
 __all__ = [
     "channel_infos_to_client_channels",
     "format_channel_presets_text",
+    "merge_tv_channels",
     "parse_channel_presets",
+    "parse_channellist_info_payload",
+    "parse_channellist_payload",
     "record_observed_channel",
 ]
 
@@ -144,3 +147,74 @@ def record_observed_channel(
 
     channel_infos[num_str] = {"number": num_str, "name": name_str}
     return True
+
+
+def parse_channellist_info_payload(data: Any) -> list[dict[str, str]]:
+    """Parse ``platform_service/data/getchannellistinfo`` payload into list descriptors."""
+    items = data if isinstance(data, list) else (data.get("list", []) if isinstance(data, Mapping) else [])
+    if not isinstance(items, list):
+        return []
+    result: list[dict[str, str]] = []
+    for item in items:
+        if not isinstance(item, Mapping):
+            continue
+        list_para = str(item.get("list_para") or "").strip()
+        list_name = str(item.get("list_name") or "").strip()
+        if list_para:
+            result.append({"list_para": list_para, "list_name": list_name})
+    return result
+
+
+def parse_channellist_payload(data: Any) -> list[dict[str, str]]:
+    """Parse ``platform_service/data/channellist`` payload into normalized channel dicts."""
+    items = data if isinstance(data, list) else (data.get("list", []) if isinstance(data, Mapping) else [])
+    if not isinstance(items, list):
+        return []
+    channels: list[dict[str, str]] = []
+    for item in items:
+        if not isinstance(item, Mapping):
+            continue
+        num = str(item.get("channel_num") or item.get("num") or "").strip()
+        name = str(item.get("channel_name") or item.get("name") or "").strip()
+        param = str(item.get("channel_param") or "").strip()
+        if not (num or name or param):
+            continue
+        entry: dict[str, str] = {
+            "channel_num": num,
+            "channel_name": name,
+            "num": num,
+            "name": name,
+        }
+        if param:
+            entry["channel_param"] = param
+        channels.append(entry)
+    return channels
+
+
+def merge_tv_channels(
+    observed_or_presets: Mapping[str, Any],
+    tv_channels: list[dict[str, str]],
+) -> list[dict[str, str]]:
+    """Merge TV-reported channels with observed/preset channels, preserving channel_param."""
+    merged: dict[str, dict[str, str]] = {
+        str(ch["channel_num"]): dict(ch) for ch in channel_infos_to_client_channels(observed_or_presets)
+    }
+    ordered: list[dict[str, str]] = []
+    seen_nums: set[str] = set()
+    for ch in tv_channels:
+        num = str(ch.get("channel_num") or "").strip()
+        if num and num in merged:
+            combined = dict(ch)
+            if not combined.get("channel_name") and merged[num].get("channel_name"):
+                combined["channel_name"] = merged[num]["channel_name"]
+                combined["name"] = merged[num]["channel_name"]
+            ordered.append(combined)
+            seen_nums.add(num)
+        else:
+            ordered.append(dict(ch))
+            if num:
+                seen_nums.add(num)
+    for num, entry in merged.items():
+        if num not in seen_nums:
+            ordered.append(entry)
+    return ordered

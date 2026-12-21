@@ -42,6 +42,7 @@ async def async_setup_entry(
             VidaaMqttConnectedBinarySensor(client, entry),
             VidaaInUseBinarySensor(client, entry),
             VidaaAuthProblemBinarySensor(client, entry),
+            VidaaKeyboardActiveBinarySensor(client, entry),
         ]
     )
 
@@ -165,6 +166,48 @@ class VidaaAuthProblemBinarySensor(VidaaEntity, BinarySensorEntity):
     async def async_will_remove_from_hass(self) -> None:
         """Unregister callbacks."""
         self._client.unregister_auth_failed_callback(self._handle_update)
+        self._client.unregister_connected_callback(self._handle_update)
+        self._client.unregister_disconnected_callback(self._handle_update)
+
+    def _handle_update(self, *args: Any) -> None:
+        self._schedule_ha_update()
+
+
+class VidaaKeyboardActiveBinarySensor(VidaaEntity, BinarySensorEntity):
+    """Binary sensor indicating whether the TV on-screen keyboard is currently active."""
+
+    _attr_translation_key = "keyboard_active"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_entity_registry_enabled_default = False
+
+    def __init__(
+        self,
+        client: VidaaClient,
+        entry: VidaaConfigEntry,
+    ) -> None:
+        """Initialize the keyboard active binary sensor."""
+        super().__init__(client=client, entry=entry)
+        self._attr_unique_id = f"{self._entry_id}_keyboard_active"
+
+    @property
+    def available(self) -> bool:
+        """Return True when TV MQTT connection is active."""
+        return super().available and bool(self._client and self._client.connected)
+
+    @property
+    def is_on(self) -> bool:
+        """Return True when the TV reports an active on-screen keyboard."""
+        return bool(getattr(self._client, "keyboard_active", False))
+
+    async def async_added_to_hass(self) -> None:
+        """Register callbacks when added."""
+        self._client.register_keyboard_callback(self._handle_update)
+        self._client.register_connected_callback(self._handle_update)
+        self._client.register_disconnected_callback(self._handle_update)
+
+    async def async_will_remove_from_hass(self) -> None:
+        """Unregister callbacks."""
+        self._client.unregister_keyboard_callback(self._handle_update)
         self._client.unregister_connected_callback(self._handle_update)
         self._client.unregister_disconnected_callback(self._handle_update)
 

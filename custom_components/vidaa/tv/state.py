@@ -46,6 +46,7 @@ def apply_state_update(client: _ClientAttrBase, data: Any) -> None:
         client.connected_device = None
         client.current_channel = None
         client.channel_number = None
+        client.channel_param = None
         client.current_program = None
         if isinstance(getattr(client, "sources", None), list):
             for s in client.sources:
@@ -66,6 +67,7 @@ def apply_state_update(client: _ClientAttrBase, data: Any) -> None:
         client.current_app_id = None
         client.current_channel = None
         client.channel_number = None
+        client.channel_param = None
         client.current_program = None
         client.connected_device = data.get("displayname2") or data.get("source_detail")
     elif statetype == "livetv":
@@ -92,6 +94,7 @@ def apply_state_update(client: _ClientAttrBase, data: Any) -> None:
         client.connected_device = None
         client.current_channel = None
         client.channel_number = None
+        client.channel_param = None
         client.current_program = None
     elif statetype in ("launcher", "remote_launcher"):
         client.current_app = "Home Launcher"
@@ -99,6 +102,7 @@ def apply_state_update(client: _ClientAttrBase, data: Any) -> None:
         client.connected_device = None
         client.current_channel = None
         client.channel_number = None
+        client.channel_param = None
         client.current_program = None
 
     if "sourcename" in data:
@@ -137,6 +141,8 @@ def apply_state_update(client: _ClientAttrBase, data: Any) -> None:
         client.current_program = data["program_title"]
     if "channel_num" in data:
         client.channel_number = str(data["channel_num"])
+    if "channel_param" in data:
+        client.channel_param = str(data["channel_param"])
     if (statetype == "livetv" or "channel_num" in data or "channel_name" in data) and client.channel_number:
         observed = getattr(client, "_observed_channels", None)
         if not isinstance(observed, dict):
@@ -195,6 +201,8 @@ class TvStateMixin:
         self.current_channel: str | None = None
         self.current_program: str | None = None
         self.channel_number: str | None = None
+        self.channel_param: str | None = None
+        self.keyboard_active: bool = False
         self.picture_mode: str | None = None
         self.sound_mode: str | None = None
         self.backlight: int | None = None

@@ -233,6 +233,9 @@
       },
       "auth_problem": {
         "name": "Problem z uwierzytelnieniem"
+      },
+      "keyboard_active": {
+        "name": "Klawiatura aktywna"
       }
     },
     "button": {

@@ -233,6 +233,9 @@
       },
       "auth_problem": {
         "name": "认证问题"
+      },
+      "keyboard_active": {
+        "name": "键盘激活"
       }
     },
     "button": {

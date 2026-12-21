@@ -71,6 +71,24 @@ def mask_sensitive_payload(payload: str, topic: str | None = None) -> str:
     return _SENSITIVE_JSON_PATTERN.sub(r'\1"***"', payload)
 
 
+def _dispatch_json_payload(client: _ClientAttrBase, payload: str, ip: str, label: str, attr: str) -> None:
+    """Parse JSON payload and invoke ``getattr(client, attr)(data)`` if present."""
+    try:
+        data = json.loads(payload)
+        handler = getattr(client, attr, None)
+        if callable(handler):
+            handler(data)
+    except Exception as e:
+        _LOGGER.debug("[%s] Error parsing %s payload: %s", ip, label, e)
+
+
+_LIST_REFRESH_SUFFIXES: dict[str, str] = {
+    "platform_service/actions/sourceinsert": "sourcelist",
+    "ui_service/actions/applistverchange": "applist",
+    "platform_service/actions/channelverchange": "channellist",
+}
+
+
 def dispatch_incoming_mqtt_message(client: _ClientAttrBase, topic: str, payload: str) -> None:
     """Dispatches decoded MQTT messages to appropriate client futures, state updaters, and callbacks."""
     ip = getattr(client, "ip", "Unknown")
@@ -231,20 +249,47 @@ def dispatch_incoming_mqtt_message(client: _ClientAttrBase, topic: str, payload:
         f"{client.topics.mobile}platform_service/data/soundsetting",
         f"{client.topics.broadcast}platform_service/data/soundsetting",
     ):
-        try:
-            data = json.loads(payload)
-            client._dispatch_sound_update(data)
-        except Exception as e:
-            _LOGGER.debug("[%s] Error parsing soundsetting payload: %s", ip, e)
+        _dispatch_json_payload(client, payload, ip, "soundsetting", "_dispatch_sound_update")
         return
 
     if topic in (
         f"{client.topics.mobile}platform_service/data/getdeviceinfo",
         f"{client.topics.mobile}platform_service/data/gettvinfo",
     ):
-        try:
-            data = json.loads(payload)
-            client._dispatch_device_info_update(data)
-        except Exception as e:
-            _LOGGER.debug("[%s] Error parsing device info payload: %s", ip, e)
+        _dispatch_json_payload(client, payload, ip, "device info", "_dispatch_device_info_update")
         return
+
+    if topic == f"{client.topics.mobile}platform_service/data/getchannellistinfo":
+        _dispatch_json_payload(client, payload, ip, "getchannellistinfo", "_dispatch_channellist_info_update")
+        return
+
+    if topic == f"{client.topics.mobile}platform_service/data/channellist":
+        _dispatch_json_payload(client, payload, ip, "channellist", "_dispatch_channellist_update")
+        return
+
+    if topic in (
+        f"{client.topics.broadcast}ui_service/actions/vkbinvoke",
+        f"{client.topics.broadcast}platform_service/actions/vkbinvoke",
+        f"{client.topics.mobile}ui_service/actions/vkbinvoke",
+    ):
+        if hasattr(client, "_dispatch_keyboard_update"):
+            client._dispatch_keyboard_update("1" in str(payload))
+        return
+
+    if topic in (
+        f"{client.topics.broadcast}platform_service/actions/bwsinputdata",
+        f"{client.topics.mobile}platform_service/actions/bwsinputdata",
+    ):
+        try:
+            data = json.loads(payload) if payload else {}
+            if isinstance(data, dict) and hasattr(client, "_dispatch_keyboard_update"):
+                client._dispatch_keyboard_update(data.get("vkbstatus") in (1, "1", True))
+        except Exception as e:
+            _LOGGER.debug("[%s] Error parsing bwsinputdata payload: %s", ip, e)
+        return
+
+    for suffix, refresh_kind in _LIST_REFRESH_SUFFIXES.items():
+        if topic == f"{client.topics.broadcast}{suffix}":
+            if hasattr(client, "_schedule_list_refresh"):
+                client._schedule_list_refresh(refresh_kind)
+            return

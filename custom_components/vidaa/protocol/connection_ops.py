@@ -95,7 +95,7 @@ class ConnectionOperationsMixin(_ClientAttrBase):
             )
             await self.async_query_initial_state(min_interval=0.0)
 
-    def _handle_disconnected(self, *, debounce: bool = True) -> None:
+    def _handle_disconnected(self, *, debounce: bool = True, notify: bool = True) -> None:
         was_connected = self.connected
         self.connected = False
         self._connected_time = 0.0
@@ -113,7 +113,7 @@ class ConnectionOperationsMixin(_ClientAttrBase):
                 self._safe_set_future_exception(fut, ConnectionError("Disconnected from TV MQTT broker"))
         self._pending_queries.clear()
 
-        if not was_connected:
+        if not was_connected or not notify:
             return
 
         def _log_disconnect(suffix: str = "") -> None:

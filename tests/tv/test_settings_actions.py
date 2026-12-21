@@ -10,6 +10,7 @@ import pytest
 from custom_components.vidaa.tv.actions_settings import TvSettingsActionsMixin
 from custom_components.vidaa.tv.settings import (
     DEFAULT_MENU_ID_BRIGHTNESS,
+    DEFAULT_MENU_ID_PICTURE_MODE,
     DEFAULT_MENU_ID_SOUND_MODE,
     SettingMenuItem,
     async_get_picture_settings,
@@ -141,16 +142,38 @@ async def test_picture_settings_actions_async():
         json.dumps({"action": "get_menu_info"}),
     )
 
-    # async_set_picture_setting
+    # async_set_picture_setting (int)
     item = SettingMenuItem(menu_id=DEFAULT_MENU_ID_BRIGHTNESS, name="Brightness", value=50)
     client.picture_settings[DEFAULT_MENU_ID_BRIGHTNESS] = item
     res = await async_set_picture_setting(client, DEFAULT_MENU_ID_BRIGHTNESS, 60)
     assert res is True
     assert item.value == 60
+    client.async_publish.assert_awaited_with(
+        f"{client.topics.platform}actions/picturesetting",
+        json.dumps(
+            {
+                "action": "set_value",
+                "menu_id": DEFAULT_MENU_ID_BRIGHTNESS,
+                "menu_value": 60,
+                "menu_value_type": "int",
+            }
+        ),
+    )
 
-    # async_set_picture_mode
+    # async_set_picture_mode (string)
     assert await async_set_picture_mode(client, "Filmmaker Mode") is True
     assert client.picture_mode == "Filmmaker Mode"
+    client.async_publish.assert_awaited_with(
+        f"{client.topics.platform}actions/picturesetting",
+        json.dumps(
+            {
+                "action": "set_value",
+                "menu_id": DEFAULT_MENU_ID_PICTURE_MODE,
+                "menu_value": "Filmmaker Mode",
+                "menu_value_type": "string",
+            }
+        ),
+    )
 
     # async_set_backlight
     assert await async_set_backlight(client, 85) is True

@@ -8,6 +8,11 @@ from collections.abc import Callable
 from typing import Any
 
 from ..protocol._types import _ClientAttrBase
+from .channels import (
+    merge_tv_channels,
+    parse_channellist_info_payload,
+    parse_channellist_payload,
+)
 from .media import parse_applist_data, parse_sourcelist_data
 from .state import (
     apply_device_info_update,
@@ -115,6 +120,12 @@ class CallbackRegistryMixin(_ClientAttrBase):
 
     def unregister_hotel_mode_callback(self, callback: Callable[..., Any]) -> None:
         self._unregister_callback("hotel_mode", callback)
+
+    def register_keyboard_callback(self, callback: Callable[..., Any]) -> None:
+        self._register_callback("keyboard", callback)
+
+    def unregister_keyboard_callback(self, callback: Callable[..., Any]) -> None:
+        self._unregister_callback("keyboard", callback)
 
     def register_raw_message_callback(self, callback: Callable[..., Any]) -> None:
         self._register_callback("raw_message", callback)
@@ -225,6 +236,37 @@ class CallbackRegistryMixin(_ClientAttrBase):
     def _dispatch_sound_update(self, data: Any) -> None:
         apply_sound_update(self, data)
         self._dispatch("sound", data)
+
+    def _dispatch_keyboard_update(self, active: bool) -> None:
+        self.keyboard_active = bool(active)
+        self._dispatch("keyboard", self.keyboard_active)
+
+    def _dispatch_channellist_info_update(self, data: Any) -> None:
+        lists = parse_channellist_info_payload(data)
+        if not lists:
+            return
+        loop = getattr(self, "_loop", None)
+        if loop and not loop.is_closed() and hasattr(self, "async_get_channel_list"):
+            for item in lists:
+                loop.create_task(self.async_get_channel_list(item["list_para"], item["list_name"]))
+
+    def _dispatch_channellist_update(self, data: Any) -> None:
+        tv_channels = parse_channellist_payload(data)
+        if not tv_channels:
+            return
+        observed = getattr(self, "_observed_channels", {})
+        self.channels = merge_tv_channels(observed if isinstance(observed, dict) else {}, tv_channels)
+
+    def _schedule_list_refresh(self, kind: str) -> None:
+        loop = getattr(self, "_loop", None)
+        if not loop or loop.is_closed():
+            return
+        if kind == "sourcelist":
+            loop.create_task(self.async_publish(f"{self.topics.ui}actions/sourcelist", ""))
+        elif kind == "applist":
+            loop.create_task(self.async_publish(f"{self.topics.ui}actions/applist", ""))
+        elif kind == "channellist" and hasattr(self, "async_get_channel_list_info"):
+            loop.create_task(self.async_get_channel_list_info())
 
     def _dispatch_token_refreshed(self) -> None:
         self._dispatch("token_refreshed", self)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from collections.abc import Mapping
 from typing import Any, cast
 
@@ -20,6 +21,8 @@ from .const import (
     DEFAULT_WOL_TIMEOUT,
     DOMAIN,
 )
+
+_LOGGER = logging.getLogger(__name__)
 
 
 @callback
@@ -151,7 +154,7 @@ async def async_turn_on_entry(
     success = await client.async_turn_on(mac_targets)
     if success is False:
         raise HomeAssistantError(
-            "Wake-on-LAN failed: TV did not wake up.",
+            "Failed to turn on TV: it did not wake up.",
             translation_domain=DOMAIN,
             translation_key="turn_on_failed",
         )

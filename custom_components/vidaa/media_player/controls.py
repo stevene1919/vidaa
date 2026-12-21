@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import contextlib
 import logging
 from typing import Any
 
+from homeassistant.components.media_player import MediaPlayerState
 from homeassistant.exceptions import HomeAssistantError
 
 from ..const import DOMAIN
@@ -30,6 +32,11 @@ class MediaPlayerControlsMixin(_MediaPlayerAttrBase):
             self._client,
             fallback_mac=self._mac,
             context=getattr(self, "_context", None),
+        )
+        self._state = (
+            MediaPlayerState.ON
+            if (getattr(self._client, "connected", False) and getattr(self._client, "is_on", False))
+            else MediaPlayerState.OFF
         )
         self.async_write_ha_state()
 
@@ -58,6 +65,7 @@ class MediaPlayerControlsMixin(_MediaPlayerAttrBase):
                 translation_placeholders={"key": "KEY_POWER", "error": "command delivery failed"},
             )
         self._paused = False
+        self._state = MediaPlayerState.OFF
         self.async_write_ha_state()
 
     async def async_set_volume_level(self, volume: float) -> None:
@@ -121,6 +129,7 @@ class MediaPlayerControlsMixin(_MediaPlayerAttrBase):
                 translation_placeholders={"key": "KEY_PLAY", "error": "command delivery failed"},
             )
         self._paused = False
+        self._state = MediaPlayerState.OFF
         self.async_write_ha_state()
 
     async def async_media_pause(self) -> None:
@@ -147,6 +156,7 @@ class MediaPlayerControlsMixin(_MediaPlayerAttrBase):
                 translation_placeholders={"key": "KEY_STOP", "error": "command delivery failed"},
             )
         self._paused = False
+        self._state = MediaPlayerState.OFF
         self.async_write_ha_state()
 
     async def async_media_next_track(self) -> None:
@@ -180,6 +190,18 @@ class MediaPlayerControlsMixin(_MediaPlayerAttrBase):
             turn_on_coro=self.async_turn_on,
             action_description=f"playing media '{media_id}'",
         )
+
+        if str(media_id).startswith("media-source://") and getattr(self, "hass", None) is not None:
+            with contextlib.suppress(Exception):
+                from homeassistant.components import media_source
+                from homeassistant.components.media_player import async_process_play_media_url
+
+                sourced_media = await media_source.async_resolve_media(
+                    self.hass, media_id, getattr(self, "entity_id", None)
+                )
+                media_id = async_process_play_media_url(self.hass, sourced_media.url)
+                if getattr(sourced_media, "mime_type", None):
+                    media_type = str(sourced_media.mime_type)
 
         res = await async_execute_play_media(self._client, self._app_dict, media_type, media_id)
         if res is False:

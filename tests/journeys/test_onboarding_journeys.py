@@ -68,12 +68,12 @@ async def test_beginner_xapk_upload_partner_brand_early_tokenissuance_journey(tm
         assert flow.manufacturer == "Toshiba"
 
         # User enters PIN with spaces and dashes while TV pushes tokenissuance immediately on PIN accept
-        step3 = await flow.async_step_auth(user_input={"pin_code": " 12-34 "})
-        assert step3["step_id"] == "options"
-
-        result = await flow.async_step_options(user_input={"enable_wol": True})
+        result = await flow.async_step_auth(user_input={"pin_code": " 12-34 "})
 
     assert result["type"] == "create_entry"
+    assert result["options"]["enable_wol"] is True
+    assert result["options"]["enable_picture_controls"] is False
+    assert result["options"]["enable_sound_controls"] is False
     data = result["data"]
     assert data[CONF_BRAND] == "tos"
     assert data["access_token"] == "issued_access_1"
@@ -135,7 +135,7 @@ async def test_wrong_pin_retry_and_flow_abort_cleanup_journey(tmp_path: Path) ->
         assert flow.client._token_future is None
 
         right_pin_res = await flow.async_step_auth(user_input={"pin_code": "1234"})
-        assert right_pin_res["step_id"] == "options"
+        assert right_pin_res["type"] == "create_entry"
 
         # Aborting a separate in-progress flow cleans up its client cleanly
         import asyncio

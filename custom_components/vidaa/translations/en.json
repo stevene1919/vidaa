@@ -56,18 +56,6 @@
           "certfile": "Certificate File Path (.crt / .pem)",
           "keyfile": "Private Key File Path (.key / .pem)"
         }
-      },
-      "options": {
-        "title": "Device Features & Options",
-        "description": "Customize features for your VIDAA Smart TV.",
-        "data": {
-          "enable_wol": "Enable Wake-on-LAN (WoL)",
-          "include_apps_in_sources": "Include streaming apps in source list",
-          "enable_media_controls": "Enable media playback controls",
-          "enable_picture_controls": "Enable Picture Mode & Calibration Controls",
-          "enable_sound_controls": "Enable Sound Mode Selector",
-          "enable_audio_only": "Enable Audio-Only (Screen Off) switch"
-        }
       }
     },
     "error": {
@@ -101,7 +89,8 @@
           "power_network": "⚡ Power & Network",
           "playback_sources": "📺 Playback & Sources",
           "features_remote": "🎛️ Entities & Remote Controls",
-          "security": "🔒 Connection & Security"
+          "security": "🔒 Connection & Security",
+          "mqtt": "📡 MQTT Bridge"
         }
       },
       "power_network": {
@@ -125,7 +114,8 @@
           "enable_media_controls": "Enable media playback controls",
           "enable_cec_names": "Show connected HDMI-CEC device names",
           "enable_app_icons": "Show online app artwork (img.vidaahub.com)",
-          "playback_debounce": "Playback state settle window / debounce (seconds)"
+          "playback_debounce": "Playback state settle window / debounce (seconds)",
+          "channel_presets": "Live TV channel presets (Media Browser)"
         },
         "data_description": {
           "include_apps_in_sources": "Displays installed streaming apps (Netflix, YouTube, Prime Video, etc.) alongside physical HDMI inputs in the Media Player source dropdown.",
@@ -133,7 +123,8 @@
           "enable_media_controls": "Exposes media transport controls (Play, Pause, Stop, Previous, Next) on the Media Player card for supported apps and media playback.",
           "enable_cec_names": "Replaces generic input labels like 'HDMI 2' with active device names reported over HDMI-CEC (e.g. 'PlayStation 5', 'Apple TV').",
           "enable_app_icons": "Displays remote app logos from VIDAA's CDN on the Media Player, Active App sensor, and Media Browser. Automatically falls back to Material Design Icons if unreachable; disable to stay 100% local.",
-          "playback_debounce": "Duration in seconds to filter out rapid transient state flickers when streaming apps launch or buffer."
+          "playback_debounce": "Duration in seconds to filter out rapid transient state flickers when streaming apps launch or buffer.",
+          "channel_presets": "Optional list of Live TV channels (one per line, e.g. '7: Seven HD' or '10.1 = Ten HD') to display in the Media Browser alongside recently tuned channels."
         }
       },
       "features_remote": {
@@ -168,7 +159,7 @@
         "data_description": {
           "auth_profile": "Select the encryption and pairing protocol. 'Auto Detect' automatically negotiates based on TV model and firmware version.",
           "brand": "Select the TV manufacturer brand to load OEM-specific MQTT topics and client IDs. Use 'Auto Detect' unless pairing fails.",
-          "use_ssl": "Enables TLS/SSL encryption on port 36669. Required for all modern VIDAA TVs (VIDAA U4+). Only disable for older pre-2022 firmware on port 3160.",
+          "use_ssl": "Enables TLS/SSL encryption on port 36669. Required for all modern VIDAA TVs (VIDAA U4+). Only disable for older pre-2022 firmware (protocol 3160).",
           "cert_file": "Upload an updated VIDAA APK, XAPK, or .p12 keystore to extract and install new certificates into Home Assistant storage."
         },
         "sections": {
@@ -177,9 +168,29 @@
             "description": "Enter custom filesystem paths for client certificate and private key files."
           }
         }
+      },
+      "mqtt": {
+        "title": "Home Assistant MQTT Bridge",
+        "description": "Optionally publish normalized TV state to Home Assistant's MQTT broker and accept MQTT control commands. {mqtt_status}",
+        "data": {
+          "enable_mqtt": "Enable MQTT Bridge",
+          "mqtt_topic_prefix": "Base Topic Prefix",
+          "mqtt_allow_commands": "Allow Remote Control via MQTT",
+          "mqtt_individual_topics": "Publish Individual State Topics",
+          "mqtt_discovery": "Publish Home Assistant MQTT Discovery"
+        },
+        "data_description": {
+          "enable_mqtt": "Publishes TV availability, normalized state JSON, and device capabilities to your Home Assistant MQTT broker.",
+          "mqtt_topic_prefix": "Base topic path for this TV (e.g. vidaa/living_room_tv). Must not contain MQTT wildcards (+ or #).",
+          "mqtt_allow_commands": "Subscribes to the prefix/set and prefix/set/action topics so external tools (such as Node-RED or scripts) can control the TV.",
+          "mqtt_individual_topics": "In addition to the JSON state topic, also publish individual retained topics for power, volume, muted, source, app, channel, picture_mode, and sound_mode.",
+          "mqtt_discovery": "Publishes retained Home Assistant MQTT Discovery configs under homeassistant/component/node_id/config so secondary Home Assistant instances or compatible hubs can auto-discover the TV."
+        }
       }
     },
     "error": {
+      "invalid_mqtt_topic": "Invalid MQTT topic prefix. Use a non-empty topic path without spaces, '//', or wildcards (+ or #).",
+      "duplicate_mqtt_topic": "This MQTT topic prefix is already used by another VIDAA TV entry. Choose a unique prefix for each TV.",
       "certs_not_found": "Certificate or private key file was not found at the specified path. Please check the file location and permissions.",
       "invalid_ssl_cert": "SSL certificate or private key failed validation. Verify that the files are in valid unencrypted PEM or supported PKCS#12 format and match each other.",
       "invalid_mac": "Invalid MAC address. Must be a 12-digit hexadecimal address (e.g. AA:BB:CC:DD:EE:FF).",
@@ -222,6 +233,9 @@
       },
       "auth_problem": {
         "name": "Authentication problem"
+      },
+      "keyboard_active": {
+        "name": "Keyboard active"
       }
     },
     "button": {
@@ -255,6 +269,18 @@
       },
       "contrast": {
         "name": "Contrast"
+      },
+      "color": {
+        "name": "Color"
+      },
+      "sharpness": {
+        "name": "Sharpness"
+      },
+      "bass": {
+        "name": "Bass"
+      },
+      "treble": {
+        "name": "Treble"
       }
     },
     "switch": {
@@ -392,8 +418,11 @@
     "auth_required": {
       "message": "Authentication required: Re-pair TV in Settings > Integrations."
     },
+    "token_refresh_in_progress": {
+      "message": "TV rejected the session token; refreshing credentials in the background (re-authentication may be required if the TV was power-cycled)."
+    },
     "turn_on_failed": {
-      "message": "Wake-on-LAN failed: TV did not wake up."
+      "message": "Failed to turn on TV: it did not wake up."
     },
     "not_connected": {
       "message": "TV offline: Device unreachable."
@@ -533,7 +562,14 @@
   },
   "device_automation": {
     "trigger_type": {
-      "vidaa.turn_on": "Device is requested to turn on"
+      "vidaa.turn_on": "Device is requested to turn on",
+      "active_app_changed": "Active app changed",
+      "input_source_changed": "Input source changed",
+      "mqtt_connection_lost": "MQTT connection lost",
+      "mqtt_connection_restored": "MQTT connection restored"
+    },
+    "extra_fields": {
+      "to": "Target app or source (optional)"
     }
   },
   "triggers": {

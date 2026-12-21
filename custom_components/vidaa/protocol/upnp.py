@@ -17,7 +17,30 @@ except ImportError:
 
 import aiohttp
 
-from ..tv.upnp_desc import parse_upnp_description_properties
+from .upnp_controls import (
+    PATH_AV_TRANSPORT,
+    PATH_LAN_CONTROL,
+    PATH_RENDERING_CONTROL,
+    SERVICE_AV_TRANSPORT,
+    SERVICE_LAN_CONTROL,
+    SERVICE_RENDERING_CONTROL,
+    UpnpControlsMixin,
+)
+from .upnp_desc import parse_upnp_description_properties
+
+__all__ = [
+    "CANDIDATE_UPNP_PORTS",
+    "DEFAULT_UPNP_PORT",
+    "PATH_AV_TRANSPORT",
+    "PATH_LAN_CONTROL",
+    "PATH_RENDERING_CONTROL",
+    "SERVICE_AV_TRANSPORT",
+    "SERVICE_LAN_CONTROL",
+    "SERVICE_RENDERING_CONTROL",
+    "SOAP_ENVELOPE",
+    "HisenseUpnpClient",
+    "VidaaUpnpClient",
+]
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -36,16 +59,8 @@ SOAP_ENVELOPE = (
     "</s:Envelope>"
 )
 
-SERVICE_RENDERING_CONTROL = "urn:schemas-upnp-org:service:RenderingControl:1"
-SERVICE_AV_TRANSPORT = "urn:schemas-upnp-org:service:AVTransport:1"
-SERVICE_LAN_CONTROL = "urn:schemas-upnp-org:service:HisenseLanControl:1"
 
-PATH_RENDERING_CONTROL = "/upnp/control/mingusrcr"
-PATH_AV_TRANSPORT = "/upnp/control/mingusavtr"
-PATH_LAN_CONTROL = "/upnp/control/hisense_lan_control"
-
-
-class VidaaUpnpClient:
+class VidaaUpnpClient(UpnpControlsMixin):
     """Asynchronous client for VIDAA OS Smart TV UPnP / DLNA endpoints."""
 
     def __init__(
@@ -76,10 +91,16 @@ class VidaaUpnpClient:
             await self._session.close()
             await asyncio.sleep(0.05)
 
+    def _candidate_ports(self) -> list[int]:
+        """Return candidate UPnP ports, trying the last active port first."""
+        if self._active_port is not None:
+            return [self._active_port, *(p for p in CANDIDATE_UPNP_PORTS if p != self._active_port)]
+        return list(CANDIDATE_UPNP_PORTS)
+
     async def async_probe(self) -> dict[str, Any] | None:
         """Probes candidate UPnP ports and returns basic device info if alive."""
         session = await self._get_session()
-        ports_to_try = [self.port] if self._active_port == self.port else list(CANDIDATE_UPNP_PORTS)
+        ports_to_try = self._candidate_ports()
         for port in ports_to_try:
             url = f"http://{self.host}:{port}/MediaServer/rendererdevicedesc.xml"
             try:
@@ -108,7 +129,7 @@ class VidaaUpnpClient:
         import email.utils
 
         session = await self._get_session()
-        ports_to_try = [self.port] if self._active_port == self.port else list(CANDIDATE_UPNP_PORTS)
+        ports_to_try = self._candidate_ports()
         for port in ports_to_try:
             url = f"http://{self.host}:{port}/MediaServer/rendererdevicedesc.xml"
             try:
@@ -152,7 +173,7 @@ class VidaaUpnpClient:
             "model_description": None,
         }
         session = await self._get_session()
-        ports_to_try = [self.port] if self._active_port == self.port else list(CANDIDATE_UPNP_PORTS)
+        ports_to_try = self._candidate_ports()
         for port in ports_to_try:
             url = f"http://{self.host}:{port}/MediaServer/rendererdevicedesc.xml"
             try:
@@ -222,9 +243,12 @@ class VidaaUpnpClient:
         action: str,
         args: str = "",
     ) -> tuple[int, str]:
-        """Dispatches a SOAP action to the active or default UPnP port."""
-        port = self._active_port or self.port
-        url = f"http://{self.host}:{port}{control_path}"
+        """Dispatches a SOAP action across candidate UPnP ports."""
+        ports = (
+            self._candidate_ports()
+            if self._active_port is not None or self.port == DEFAULT_UPNP_PORT
+            else [self.port, *(p for p in CANDIDATE_UPNP_PORTS if p != self.port)]
+        )
         headers = {
             "Content-Type": 'text/xml; charset="utf-8"',
             "SOAPAction": f'"{service}#{action}"',
@@ -232,109 +256,23 @@ class VidaaUpnpClient:
         }
         data = SOAP_ENVELOPE.format(action=action, service=service, args=args).encode("utf-8")
         session = await self._get_session()
-        try:
-            async with session.post(
-                url, headers=headers, data=data, timeout=aiohttp.ClientTimeout(total=self._timeout)
-            ) as resp:
-                text = await resp.text()
-                return resp.status, text
-        except (TimeoutError, aiohttp.ClientError) as err:
-            _LOGGER.debug("UPnP SOAP error on %s (%s): %s", url, action, err)
-            return 0, str(err)
-        except Exception as err:
-            _LOGGER.warning("Unexpected UPnP error on %s (%s): %s", url, action, err)
-            return 0, str(err)
-
-    async def async_get_volume(self) -> int | None:
-        """Retrieves master volume level (0-100) via RenderingControl."""
-        status, resp_xml = await self.async_send_soap(
-            PATH_RENDERING_CONTROL,
-            SERVICE_RENDERING_CONTROL,
-            "GetVolume",
-            "<InstanceID>0</InstanceID><Channel>Master</Channel>",
-        )
-        if status == 200:
+        last_err = ""
+        for port in ports:
+            url = f"http://{self.host}:{port}{control_path}"
             try:
-                root = ET.fromstring(resp_xml)
-                vol = root.find(".//CurrentVolume")
-                if vol is not None and vol.text and vol.text.isdigit():
-                    return int(vol.text)
+                async with session.post(
+                    url, headers=headers, data=data, timeout=aiohttp.ClientTimeout(total=self._timeout)
+                ) as resp:
+                    text = await resp.text()
+                    self._active_port = port
+                    return resp.status, text
+            except (TimeoutError, aiohttp.ClientError) as err:
+                _LOGGER.debug("UPnP SOAP error on %s (%s): %s", url, action, err)
+                last_err = str(err)
             except Exception as err:
-                _LOGGER.debug("Failed parsing GetVolume XML response: %s", err)
-        return None
-
-    async def async_set_volume(self, volume: int) -> bool:
-        """Sets master volume level (0-100) via RenderingControl."""
-        clamped = max(0, min(100, volume))
-        status, _ = await self.async_send_soap(
-            PATH_RENDERING_CONTROL,
-            SERVICE_RENDERING_CONTROL,
-            "SetVolume",
-            f"<InstanceID>0</InstanceID><Channel>Master</Channel><DesiredVolume>{clamped}</DesiredVolume>",
-        )
-        return status == 200
-
-    async def async_get_mute(self) -> bool | None:
-        """Retrieves master mute status via RenderingControl."""
-        status, resp_xml = await self.async_send_soap(
-            PATH_RENDERING_CONTROL,
-            SERVICE_RENDERING_CONTROL,
-            "GetMute",
-            "<InstanceID>0</InstanceID><Channel>Master</Channel>",
-        )
-        if status == 200:
-            try:
-                root = ET.fromstring(resp_xml)
-                mute = root.find(".//CurrentMute")
-                if mute is not None and mute.text:
-                    return mute.text in ("1", "true", "True")
-            except Exception as err:
-                _LOGGER.debug("Failed parsing GetMute XML response: %s", err)
-        return None
-
-    async def async_set_mute(self, mute: bool) -> bool:
-        """Sets master mute status (True/False) via RenderingControl."""
-        desired = "1" if mute else "0"
-        status, _ = await self.async_send_soap(
-            PATH_RENDERING_CONTROL,
-            SERVICE_RENDERING_CONTROL,
-            "SetMute",
-            f"<InstanceID>0</InstanceID><Channel>Master</Channel><DesiredMute>{desired}</DesiredMute>",
-        )
-        return status == 200
-
-    async def async_get_transport_info(self) -> dict[str, str] | None:
-        """Retrieves media playback state from AVTransport."""
-        status, resp_xml = await self.async_send_soap(
-            PATH_AV_TRANSPORT,
-            SERVICE_AV_TRANSPORT,
-            "GetTransportInfo",
-            "<InstanceID>0</InstanceID>",
-        )
-        if status == 200:
-            try:
-                root = ET.fromstring(resp_xml)
-                state = root.find(".//CurrentTransportState")
-                st = root.find(".//CurrentTransportStatus")
-                speed = root.find(".//CurrentSpeed")
-                return {
-                    "state": state.text if state is not None and state.text else "UNKNOWN",
-                    "status": st.text if st is not None and st.text else "UNKNOWN",
-                    "speed": speed.text if speed is not None and speed.text else "1",
-                }
-            except Exception as err:
-                _LOGGER.debug("Failed parsing GetTransportInfo XML response: %s", err)
-        return None
-
-    async def async_send_lan_control(self, op_class: str, op_type: str, op_para: str = "") -> tuple[int, str]:
-        """Sends proprietary LanControlInfo command (available on VIDAA U6+)."""
-        args = f"<OpClass>{op_class}</OpClass><OpType>{op_type}</OpType><OpPara>{op_para}</OpPara>"
-        return await self.async_send_soap(
-            PATH_LAN_CONTROL,
-            SERVICE_LAN_CONTROL,
-            "LanControlInfo",
-            args,
-        )
+                _LOGGER.warning("Unexpected UPnP error on %s (%s): %s", url, action, err)
+                return 0, str(err)
+        return 0, last_err
 
 
 # Backwards-compatible alias during migration

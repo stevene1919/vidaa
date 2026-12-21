@@ -8,10 +8,12 @@ from homeassistant.components.media_player import (
     BrowseMedia,
     MediaClass,
     MediaType,
+    SearchMedia,
+    SearchMediaQuery,
 )
 
-from ..artwork import extract_http_icon_url, should_use_app_artwork
-from ..const import CONF_ENABLE_CEC_NAMES, DEFAULT_ENABLE_CEC_NAMES
+from ..artwork import extract_http_icon_url, resolve_artwork_url
+from ..const import CONF_ENABLE_CEC_NAMES, CONF_SOURCES, DEFAULT_ENABLE_CEC_NAMES
 from ..tv.media import build_media_player_source_list
 from ._types import _MediaPlayerAttrBase
 
@@ -97,11 +99,19 @@ class MediaPlayerBrowseMixin(_MediaPlayerAttrBase):
     def _build_apps_browser(self) -> BrowseMedia:
         """Build items list of installed applications."""
         items: list[BrowseMedia] = []
-        use_artwork = should_use_app_artwork(self._entry)
+        use_artwork = True
+        configured_sources = self._options.get(CONF_SOURCES)
+        allowed_lower = (
+            {str(s).strip().lower() for s in configured_sources}
+            if isinstance(configured_sources, (list, tuple, set)) and configured_sources
+            else None
+        )
         for app_name, app_info in self._app_dict.items():
+            if allowed_lower is not None and str(app_name).strip().lower() not in allowed_lower:
+                continue
             thumb = None
             if use_artwork and isinstance(app_info, dict):
-                thumb = extract_http_icon_url(app_info.get("httpIcon"))
+                thumb = resolve_artwork_url(self._entry, extract_http_icon_url(app_info.get("httpIcon")))
 
             items.append(
                 BrowseMedia(
@@ -136,6 +146,7 @@ class MediaPlayerBrowseMixin(_MediaPlayerAttrBase):
             connected_device=self._resolve_connected_device(),
             enable_cec=enable_cec,
             include_apps=False,
+            configured_sources=self._options.get(CONF_SOURCES),
         )
 
         items: list[BrowseMedia] = [
@@ -190,3 +201,50 @@ class MediaPlayerBrowseMixin(_MediaPlayerAttrBase):
             children=items,
             children_media_class=MediaClass.CHANNEL,
         )
+
+    async def async_search_media(self, query: SearchMediaQuery) -> SearchMedia:
+        """Search installed apps, input sources, and live channel presets."""
+        scope_type = str(query.media_content_type or "").strip().lower()
+        scope_id = str(query.media_content_id or "").strip().lower()
+
+        candidates: list[BrowseMedia] = []
+        if scope_type in ("apps", str(MediaType.APP).lower()) or scope_id == "apps":
+            candidates.extend(self._build_apps_browser().children or [])
+        elif scope_type in ("inputs", "sources", "source") or scope_id == "inputs":
+            candidates.extend(self._build_inputs_browser().children or [])
+        elif (
+            scope_type in ("channels", str(MediaType.CHANNEL).lower(), str(MediaType.TVSHOW).lower())
+            or scope_id == "channels"
+        ):
+            candidates.extend(self._build_channels_browser().children or [])
+        else:
+            candidates.extend(self._build_apps_browser().children or [])
+            candidates.extend(self._build_inputs_browser().children or [])
+            candidates.extend(self._build_channels_browser().children or [])
+
+        filter_classes = (
+            {str(cls).lower() for cls in query.media_filter_classes} if query.media_filter_classes else None
+        )
+        needle = str(query.search_query or "").strip().lower()
+
+        scored: list[tuple[int, int, BrowseMedia]] = []
+        for idx, item in enumerate(candidates):
+            if filter_classes is not None and str(item.media_class).lower() not in filter_classes:
+                continue
+            title_l = str(item.title or "").lower()
+            id_l = str(item.media_content_id or "").lower()
+            if not needle:
+                scored.append((0, idx, item))
+                continue
+            if needle in (title_l, id_l):
+                rank = 0
+            elif title_l.startswith(needle) or id_l.startswith(needle):
+                rank = 1
+            elif needle in title_l or needle in id_l:
+                rank = 2
+            else:
+                continue
+            scored.append((rank, idx, item))
+
+        scored.sort(key=lambda entry: (entry[0], entry[1]))
+        return SearchMedia(result=[entry[2] for entry in scored])

@@ -42,6 +42,18 @@
       },
       "contrast": {
         "default": "mdi:contrast-circle"
+      },
+      "color": {
+        "default": "mdi:palette"
+      },
+      "sharpness": {
+        "default": "mdi:tune-variant"
+      },
+      "bass": {
+        "default": "mdi:speaker"
+      },
+      "treble": {
+        "default": "mdi:sine-wave"
       }
     },
     "remote": {

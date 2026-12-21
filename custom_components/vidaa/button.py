@@ -6,6 +6,7 @@ import asyncio
 import logging
 from typing import TYPE_CHECKING
 
+from homeassistant import config_entries
 from homeassistant.components import persistent_notification
 from homeassistant.components.button import ButtonEntity
 from homeassistant.const import EntityCategory
@@ -13,6 +14,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from .auth_recovery import async_force_reconnect_client
 from .client import VidaaClient
 from .const import (
     CONF_ENABLE_PICTURE_CONTROLS,
@@ -53,6 +55,14 @@ class VidaaBaseButton(VidaaEntity, ButtonEntity):
 
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
+    def _notification_device_name(self) -> str:
+        return str(
+            getattr(self._entry, "title", None)
+            or getattr(self._client, "device_name", None)
+            or getattr(self._client, "name", None)
+            or "VIDAA TV"
+        )
+
 
 class VidaaForceReconnectButton(VidaaBaseButton):
     """Button to force reconnect the MQTT client."""
@@ -65,55 +75,7 @@ class VidaaForceReconnectButton(VidaaBaseButton):
 
     async def async_press(self) -> None:
         """Handle button press."""
-        if getattr(self._client, "auth_failed", False) is True:
-            raise HomeAssistantError(
-                "Authentication required: Re-pair TV in Settings > Integrations.",
-                translation_domain=DOMAIN,
-                translation_key="auth_required",
-            )
-        _LOGGER.info("Manually forcing MQTT reconnection to TV at %s", self._client.ip)
-        await self._client.async_disconnect()
-
-        # Reset backoff counters so manual force reconnect attempts immediately
-        if hasattr(self._client, "_token_manager"):
-            self._client._token_manager.rejected_refresh_failures = 0
-            self._client._token_manager.broker_rejection_failures = 0
-            self._client._token_manager.last_refresh_attempt = 0.0
-
-        try:
-            await self._client.async_connect_and_run()
-            # Wait briefly to confirm successful connection or surface immediate rejection
-            for _ in range(30):
-                if getattr(self._client, "connected", False) is True:
-                    return
-                if getattr(self._client, "auth_failed", False) is True:
-                    raise HomeAssistantError(
-                        "Authentication required: Re-pair TV in Settings > Integrations.",
-                        translation_domain=DOMAIN,
-                        translation_key="auth_required",
-                    )
-                await asyncio.sleep(0.1)
-
-            if getattr(self._client, "connected", False) is not True:
-                raise HomeAssistantError(
-                    f"Failed to reconnect to TV at {self._client.ip}: device unreachable",
-                    translation_domain=DOMAIN,
-                    translation_key="not_connected",
-                )
-        except HomeAssistantError:
-            raise
-        except Exception as err:
-            if getattr(self._client, "auth_failed", False) is True:
-                raise HomeAssistantError(
-                    "Authentication required: Re-pair TV in Settings > Integrations.",
-                    translation_domain=DOMAIN,
-                    translation_key="auth_required",
-                ) from err
-            raise HomeAssistantError(
-                f"Failed to reconnect to TV at {self._client.ip}: {err}",
-                translation_domain=DOMAIN,
-                translation_key="not_connected",
-            ) from err
+        await async_force_reconnect_client(getattr(self, "hass", None), self._entry_id, self._client)
 
 
 class VidaaSyncClockButton(VidaaBaseButton):
@@ -162,11 +124,13 @@ class VidaaProbeCapabilitiesButton(VidaaBaseButton):
         """Register connection callbacks when added."""
         self._client.register_connected_callback(self._handle_connection_change)
         self._client.register_disconnected_callback(self._handle_connection_change)
+        self._client.register_auth_failed_callback(self._handle_connection_change)
 
     async def async_will_remove_from_hass(self) -> None:
         """Unregister connection callbacks."""
         self._client.unregister_connected_callback(self._handle_connection_change)
         self._client.unregister_disconnected_callback(self._handle_connection_change)
+        self._client.unregister_auth_failed_callback(self._handle_connection_change)
 
     def _handle_connection_change(self, *args: object) -> None:
         self._schedule_ha_update()
@@ -197,19 +161,21 @@ class VidaaProbeCapabilitiesButton(VidaaBaseButton):
         )
 
         if pic_supported or sound_supported:
+            opts = self._entry.options
             new_options = {
-                **self._entry.options,
-                CONF_ENABLE_PICTURE_CONTROLS: pic_supported
-                or self._entry.options.get(CONF_ENABLE_PICTURE_CONTROLS, False),
-                CONF_ENABLE_SOUND_CONTROLS: sound_supported
-                or self._entry.options.get(CONF_ENABLE_SOUND_CONTROLS, False),
+                **opts,
+                CONF_ENABLE_PICTURE_CONTROLS: pic_supported or opts.get(CONF_ENABLE_PICTURE_CONTROLS, False),
+                CONF_ENABLE_SOUND_CONTROLS: sound_supported or opts.get(CONF_ENABLE_SOUND_CONTROLS, False),
             }
+            options_changed = new_options != dict(opts)
             self.hass.config_entries.async_update_entry(self._entry, options=new_options)
+            if options_changed and hasattr(config_entries, "OptionsFlowWithReload"):
+                self.hass.config_entries.async_schedule_reload(self._entry.entry_id)
             summary = "Supported controls have been enabled automatically in the integration options."
         else:
             summary = "This TV did not report any picture or sound menu items over MQTT."
 
-        device_name = getattr(self._client, "name", None) or "VIDAA TV"
+        device_name = self._notification_device_name()
         persistent_notification.async_create(
             self.hass,
             message=(
@@ -237,14 +203,15 @@ class VidaaTriggerReauthButton(VidaaBaseButton):
         _LOGGER.info("[%s] Manually triggering re-pairing flow for TV", self._client.ip)
         if hasattr(self._client, "_dispatch_auth_failed"):
             self._client._dispatch_auth_failed()
-        self._entry.async_start_reauth(self.hass)
-        device_name = getattr(self._client, "name", None) or "VIDAA TV"
+        else:
+            self._entry.async_start_reauth(self.hass)
+        device_name = self._notification_device_name()
         persistent_notification.async_create(
             self.hass,
             message=(
                 f"Re-authentication requested for **{device_name}** (`{self._client.ip}`).\n\n"
                 f"Open [Settings > System > Repairs](/config/repairs) or "
-                f"[Settings > Devices & Services](/config/integrations) and click **Reconfigure** "
+                f"[Settings > Devices & Services](/config/integrations) and click **Re-authenticate** "
                 f"to display the 4-digit PIN on your TV and complete pairing."
             ),
             title=f"{device_name}: Re-authentication Requested",

@@ -4,10 +4,8 @@ from __future__ import annotations
 
 import sys
 import types
-from contextlib import contextmanager
-from pathlib import Path
 
-import voluptuous as vol
+from tests.stubs.components_extra import register_extra_components
 
 if "homeassistant" not in sys.modules:
     ha = types.ModuleType("homeassistant")
@@ -57,6 +55,7 @@ class MediaPlayerEntityFeature:
     PLAY = 16384
     SELECT_SOUND_MODE = 65536
     BROWSE_MEDIA = 131072
+    SEARCH_MEDIA = 2097152
 
 
 class MediaClass:
@@ -281,156 +280,7 @@ persistent_notification.async_dismiss = _pn_async_dismiss
 components.persistent_notification = persistent_notification
 sys.modules["homeassistant.components.persistent_notification"] = persistent_notification
 
-# notify
-notify = types.ModuleType("homeassistant.components.notify")
-
-
-class NotifyEntity:
-    _attr_has_entity_name = True
-
-    def async_write_ha_state(self):
-        pass
-
-
-notify.NotifyEntity = NotifyEntity
-components.notify = notify
-sys.modules["homeassistant.components.notify"] = notify
-
-# switch
-switch = types.ModuleType("homeassistant.components.switch")
-
-
-class SwitchEntity:
-    _attr_has_entity_name = True
-    _attr_should_poll = False
-
-    def schedule_update_ha_state(self):
-        pass
-
-    def async_write_ha_state(self):
-        pass
-
-    @property
-    def is_on(self):
-        return getattr(self, "_attr_is_on", False)
-
-
-class SwitchDeviceClass:
-    SWITCH = "switch"
-
-
-switch.SwitchEntity = SwitchEntity
-switch.SwitchDeviceClass = SwitchDeviceClass
-components.switch = switch
-sys.modules["homeassistant.components.switch"] = switch
-
-# select
-select = types.ModuleType("homeassistant.components.select")
-
-
-class SelectEntity:
-    _attr_has_entity_name = True
-    _attr_should_poll = False
-
-    def schedule_update_ha_state(self):
-        pass
-
-    def async_write_ha_state(self):
-        pass
-
-    @property
-    def current_option(self):
-        return getattr(self, "_attr_current_option", None)
-
-    @property
-    def options(self):
-        return getattr(self, "_attr_options", [])
-
-
-select.SelectEntity = SelectEntity
-components.select = select
-sys.modules["homeassistant.components.select"] = select
-
-# number
-number = types.ModuleType("homeassistant.components.number")
-
-
-class NumberMode:
-    AUTO = "auto"
-    BOX = "box"
-    SLIDER = "slider"
-
-
-class NumberEntity:
-    _attr_has_entity_name = True
-    _attr_should_poll = False
-
-    def schedule_update_ha_state(self):
-        pass
-
-    def async_write_ha_state(self):
-        pass
-
-    @property
-    def native_value(self):
-        return getattr(self, "_attr_native_value", None)
-
-    @property
-    def native_min_value(self):
-        return getattr(self, "_attr_native_min_value", 0.0)
-
-    @property
-    def native_max_value(self):
-        return getattr(self, "_attr_native_max_value", 100.0)
-
-    @property
-    def native_step(self):
-        return getattr(self, "_attr_native_step", 1.0)
-
-    @property
-    def mode(self):
-        return getattr(self, "_attr_mode", NumberMode.AUTO)
-
-
-number.NumberEntity = NumberEntity
-number.NumberMode = NumberMode
-components.number = number
-sys.modules["homeassistant.components.number"] = number
-
-# device_automation
-device_automation = types.ModuleType("homeassistant.components.device_automation")
-
-
-class InvalidDeviceAutomationConfig(Exception):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args)
-        self.kwargs = kwargs
-
-
-DEVICE_TRIGGER_BASE_SCHEMA = vol.Schema(
-    {
-        vol.Required("platform"): "device",
-        vol.Required("domain"): str,
-        vol.Required("device_id"): str,
-    }
-)
-device_automation.InvalidDeviceAutomationConfig = InvalidDeviceAutomationConfig
-device_automation.DEVICE_TRIGGER_BASE_SCHEMA = DEVICE_TRIGGER_BASE_SCHEMA
-components.device_automation = device_automation
-sys.modules["homeassistant.components.device_automation"] = device_automation
-
-# file_upload
-file_upload = types.ModuleType("homeassistant.components.file_upload")
-
-
-@contextmanager
-def process_uploaded_file(hass, file_id):
-    yield Path(file_id)
-
-
-file_upload.process_uploaded_file = process_uploaded_file
-components.file_upload = file_upload
-sys.modules["homeassistant.components.file_upload"] = file_upload
+register_extra_components(components)
 
 components.__path__ = []
 ha.components = components

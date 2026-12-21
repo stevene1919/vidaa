@@ -131,14 +131,22 @@ stateDiagram-v2
 | `/remoteapp/mobile/broadcast/ui_service/volume` | `Subscribe` | Secondary broadcast topic for volume changes |
 | `/remoteapp/mobile/{client_id}/ui_service/data/sourcelist` | `Subscribe` | Response containing available physical inputs |
 | `/remoteapp/mobile/{client_id}/ui_service/data/applist` | `Subscribe` | Response containing installed Smart TV applications |
-| `/remoteapp/tv/platform_service/{client_id}/actions/picturesetting` | `Publish` | Query picture menu (`get_menu_info`) or update parameter (`notify_value_changed`) |
-| `/remoteapp/tv/platform_service/{client_id}/actions/soundsetting` | `Publish` | Query sound menu (`get_menu_info`) or update EQ preset (`notify_value_changed`) |
+| `/remoteapp/tv/platform_service/{client_id}/actions/picturesetting` | `Publish` | Query picture menu (`get_menu_info`) or update parameter (`set_value` with `menu_value_type`) |
+| `/remoteapp/tv/ui_service/{client_id}/actions/picturesetting` | `Publish` | Secondary picture menu query (`get_menu_info`) for platforms routing settings through `ui_service` |
+| `/remoteapp/tv/platform_service/{client_id}/actions/soundsetting` | `Publish` | Query sound menu (`get_menu_info`) or update EQ preset (`set_value` with `menu_value_type`) |
+| `/remoteapp/tv/platform_service/{client_id}/actions/getchannellistinfo` | `Publish` | Query available Live TV channel list categories |
+| `/remoteapp/tv/platform_service/{client_id}/actions/channellist` | `Publish` | Fetch TV channel list entries (including `channel_param`) |
+| `/remoteapp/tv/ui_service/{client_id}/actions/changechannel` | `Publish` | Tune directly to a Live TV channel by `channel_param` |
 | `/remoteapp/tv/platform_service/{client_id}/actions/txtinputdata` | `Publish` | Inject text into active input field (`{"text": "...", "action": "insert"}`) |
 | `/remoteapp/tv/platform_service/{client_id}/actions/bwsinputdata` | `Publish` | Inject text into web browser address / search bar |
 | `/remoteapp/mobile/{client_id}/platform_service/data/picturesetting` | `Subscribe` | Response containing picture menu tree & active picture parameters |
 | `/remoteapp/mobile/{client_id}/platform_service/data/soundsetting` | `Subscribe` | Response containing sound menu tree & active equalizer parameters |
 | `/remoteapp/mobile/broadcast/platform_service/data/picturesetting` | `Subscribe` | Broadcast state push when picture mode or brightness changes on TV |
 | `/remoteapp/mobile/broadcast/platform_service/data/soundsetting` | `Subscribe` | Broadcast state push when sound mode or audio setting changes on TV |
+| `/remoteapp/mobile/broadcast/ui_service/actions/vkbinvoke` | `Subscribe` | On-screen keyboard open/close state broadcast (`1` / `0`) |
+| `/remoteapp/mobile/broadcast/platform_service/actions/sourceinsert` | `Subscribe` | Hardware input insertion event triggering source list refresh |
+| `/remoteapp/mobile/broadcast/ui_service/actions/applistverchange` | `Subscribe` | App list version change broadcast triggering app list refresh |
+| `/remoteapp/mobile/broadcast/platform_service/actions/channelverchange` | `Subscribe` | Channel list version change broadcast triggering channel list refresh |
 | `/remoteapp/mobile/{client_id}/ui_service/data/capability` | `Subscribe` | TV capabilities descriptor (e.g. hardware capabilities) |
 
 ### 🖱️ Web Browser vs TV UI Mode
@@ -184,7 +192,7 @@ Different VIDAA models expose varying subsets of the MQTT protocol depending on 
    - In standard manual standby (**Tier 1 / `fake_sleep` / Fast Power On**), the embedded MQTT daemon stays resident and active tokens are preserved.
    - Under statutory automated energy-saving shutdowns (**Tier 2 / Auto Standby with No Signal / Auto Sleep**), the TV powers down the application processor to meet mandatory standby thresholds ($\le 0.5\text{W}$), terminating the broker process.
    - Upon next power-up or wake, the broker starts with an unpopulated token table and actively rejects previously valid credentials with `rc: 4` (*Bad username or password*) or MQTT v5 reason code `134` (*Bad authentication data*).
-   - The integration specifically tracks broker rejection return codes (`connect_rc in (4, 5, 134, 135)`) versus standard standby timeouts (`connect_rc == 0`). On active broker auth rejection, it uses a dedicated fast retry cadence (`15s` → `25s`, ~40s total across 3 attempts—safely exceeding slow cold-boot projector init windows) before auto-escalating to Home Assistant's native Core Repairs re-authentication flow, while preserving exponential backoff for ordinary standby timeouts.
+   - The integration specifically tracks broker rejection return codes (`connect_rc in (4, 5, 134, 135)`) versus standard standby timeouts (`connect_rc == 0`). On active broker auth rejection, it uses a dedicated fast retry cadence (`15s` → `30s` → `60s`, ~105s total across 4 attempts—safely exceeding slow cold-boot init and brief maintenance wakes) before auto-escalating to Home Assistant's native Core Repairs re-authentication flow, while preserving exponential backoff for ordinary standby timeouts.
 
 > [!WARNING]
 > **Dirty Resets & USB Power Brownouts**:
@@ -208,7 +216,7 @@ flowchart TD
     
     subgraph Services["UPnP Services (Port 38400)"]
         RC["RenderingControl:1<br/>GetVolume / SetVolume / GetMute"]
-        AVT["AVTransport:1<br/>GetTransportInfo / Play / Pause / Stop"]
+        AVT["AVTransport:1<br/>GetTransportInfo / SetAVTransportURI / Play / Stop"]
         LCI["LanControlInfo:1<br/>GetLanControlInfo / SetLanControlInfo"]
     end
     
@@ -222,9 +230,9 @@ flowchart TD
   1. **`RenderingControl:1`** (`/upnp/control/RenderingControl1`):
      - **Actions:** `GetVolume`, `SetVolume`, `GetMute`, `SetMute`, `GetVolumeDB`.
      - **Advantage:** Unauthenticated, zero-handshake control channel. Volume adjustments take effect instantaneously on the hardware amplifier without waiting for MQTT broker connection establishment or TLS certificate negotiation.
-  2. **`AVTransport:1`** (`/upnp/control/AVTransport1`):
-     - **Actions:** `GetTransportInfo`, `Play`, `Pause`, `Stop`, `Seek`, `GetMediaInfo`.
-     - **Transport States:** Reports live media playback states (`PLAYING`, `PAUSED_PLAYBACK`, `STOPPED`).
+  2. **`AVTransport:1`** (`/upnp/control/mingusavtr` / `/upnp/control/AVTransport1`):
+     - **Actions:** `GetTransportInfo`, `SetAVTransportURI`, `Play`, `Stop`.
+     - **Capabilities:** Reports live media playback states (`PLAYING`, `PAUSED_PLAYBACK`, `STOPPED`) and supports direct UPnP HTTP media casting (`SetAVTransportURI` + `Play`) in `play_media` for TTS announcements, local media, and audio/video streams.
   3. **`LanControlInfo:1`** (`urn:schemas-upnp-org:service:LanControlInfo:1` via `/upnp/control/LanControlInfo`):
      - Proprietary VIDAA OS LAN control interface (`hisense_lan_control.xml`) discovered during companion application protocol analysis.
      - Exposes direct payload exchange (`GetLanControlInfo`, `SetLanControlInfo`) for local companion control commands.

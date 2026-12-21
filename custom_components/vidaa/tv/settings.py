@@ -4,11 +4,10 @@ from __future__ import annotations
 
 import json
 import logging
-import re
-from dataclasses import dataclass, field
 from typing import Any
 
 from ..protocol._types import _ClientAttrBase
+from .settings_parse import SettingMenuItem, find_menu_item_by_name, parse_settings_payload
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -63,185 +62,63 @@ __all__ = [
     "async_get_picture_settings",
     "async_get_sound_settings",
     "async_set_backlight",
+    "async_set_bass",
     "async_set_brightness",
+    "async_set_color",
     "async_set_contrast",
     "async_set_picture_mode",
     "async_set_picture_setting",
+    "async_set_sharpness",
     "async_set_sound_mode",
     "async_set_sound_setting",
+    "async_set_treble",
     "find_menu_item_by_name",
     "parse_settings_payload",
 ]
 
 
-@dataclass
-class SettingMenuItem:
-    """Represents a single setting menu option or slider."""
+def _build_setting_set_payload(menu_id: int, menu_value: str | int | float) -> str:
+    """Build RemoteNOW-compatible set_value payload for picture/sound settings."""
+    if isinstance(menu_value, bool):
+        typed_value: int | str = int(menu_value)
+        value_type = "int"
+    elif isinstance(menu_value, int):
+        typed_value = menu_value
+        value_type = "int"
+    elif isinstance(menu_value, float) and menu_value.is_integer():
+        typed_value = int(menu_value)
+        value_type = "int"
+    else:
+        raw_str = str(menu_value).strip()
+        if raw_str.lstrip("-").isdigit() and raw_str not in ("", "-"):
+            typed_value = int(raw_str)
+            value_type = "int"
+        else:
+            typed_value = str(menu_value)
+            value_type = "string"
 
-    menu_id: int
-    name: str
-    value: str | int | float
-    options: list[str] = field(default_factory=list)
-    min_value: int | float | None = None
-    max_value: int | float | None = None
-    step: int | float | None = None
-    raw_data: dict[str, Any] = field(default_factory=dict)
-
-    @property
-    def menu_name(self) -> str:
-        """Alias for name."""
-        return self.name
-
-    @property
-    def menu_value(self) -> str | int | float:
-        """Alias for value."""
-        return self.value
-
-    @property
-    def is_select(self) -> bool:
-        """Return True if this menu item represents a select / choice."""
-        return bool(self.options)
-
-    @property
-    def is_slider(self) -> bool:
-        """Return True if this menu item represents a numeric slider."""
-        return self.min_value is not None or self.max_value is not None
-
-    @property
-    def menu_type(self) -> str:
-        """Return the menu type: 'select', 'slider', or 'value'."""
-        if self.is_select:
-            return "select"
-        if self.is_slider:
-            return "slider"
-        return "value"
-
-    @classmethod
-    def from_dict(cls, data: Any) -> SettingMenuItem | None:
-        """Parses a menu item from raw TV JSON payload."""
-        if not isinstance(data, dict):
-            return None
-
-        raw_id = None
-        for key in ("menu_id", "id", "menuid"):
-            if key in data and data[key] is not None:
-                raw_id = data[key]
-                break
-        if raw_id is None:
-            return None
-
-        try:
-            menu_id = int(raw_id)
-        except (ValueError, TypeError):
-            return None
-
-        name = str(data.get("menu_name") or data.get("name") or f"Menu_{menu_id}").strip()
-        raw_value = data.get("menu_value") if data.get("menu_value") is not None else data.get("value", "")
-        value: str | int | float = raw_value if isinstance(raw_value, (str, int, float)) else str(raw_value or "")
-
-        # Parse options if available
-        options_raw = data.get("menu_opts") or data.get("options") or data.get("opts") or []
-        options: list[str] = []
-        if isinstance(options_raw, list):
-            for option in options_raw:
-                if isinstance(option, str):
-                    options.append(option.strip())
-                elif isinstance(option, dict) and "name" in option:
-                    options.append(str(option["name"]).strip())
-                elif isinstance(option, dict) and "value" in option:
-                    options.append(str(option["value"]).strip())
-
-        minimum_value = data.get("min_value", data.get("min"))
-        maximum_value = data.get("max_value", data.get("max"))
-        step_value = data.get("step")
-
-        return cls(
-            menu_id=menu_id,
-            name=name,
-            value=value,
-            options=options,
-            min_value=minimum_value,
-            max_value=maximum_value,
-            step=step_value,
-            raw_data=data,
-        )
-
-
-def parse_settings_payload(payload: dict[str, Any] | list[Any]) -> list[SettingMenuItem]:
-    """Parses a TV settings JSON payload (either dict with menu_info/item list, or raw list) into SettingMenuItems."""
-    items_to_parse: list[Any] = []
-    if isinstance(payload, list):
-        items_to_parse = payload
-    elif isinstance(payload, dict):
-        if "menu_info" in payload and isinstance(payload["menu_info"], list):
-            items_to_parse = payload["menu_info"]
-        elif "items" in payload and isinstance(payload["items"], list):
-            items_to_parse = payload["items"]
-        elif "data" in payload and isinstance(payload["data"], list):
-            items_to_parse = payload["data"]
-        elif "menu_id" in payload or "id" in payload:
-            items_to_parse = [payload]
-
-    results: list[SettingMenuItem] = []
-    for raw_item in items_to_parse:
-        item = SettingMenuItem.from_dict(raw_item)
-        if item:
-            results.append(item)
-    return results
-
-
-def find_menu_item_by_name(
-    menu_items: list[SettingMenuItem] | dict[int, SettingMenuItem],
-    target_name: str,
-    default_id: int | None = None,
-) -> SettingMenuItem | None:
-    """Finds a SettingMenuItem matching target name or fallback ID."""
-    items = list(menu_items.values()) if isinstance(menu_items, dict) else menu_items
-    if not items:
-        return None
-
-    normalized_target = re.sub(r"[^a-z0-9]", "", str(target_name).lower())
-
-    # 1. Normalized exact match on name
-    for item in items:
-        normalized_name = re.sub(r"[^a-z0-9]", "", str(item.name).lower())
-        if normalized_target and normalized_name == normalized_target:
-            return item
-
-    # 2. Substring match
-    for item in items:
-        normalized_name = re.sub(r"[^a-z0-9]", "", str(item.name).lower())
-        if normalized_target and (normalized_target in normalized_name or normalized_name in normalized_target):
-            return item
-
-    # 3. Fallback by menu ID
-    if default_id is not None:
-        for item in items:
-            if item.menu_id == default_id:
-                return item
-
-    return None
+    return json.dumps(
+        {
+            "action": "set_value",
+            "menu_id": int(menu_id),
+            "menu_value": typed_value,
+            "menu_value_type": value_type,
+        }
+    )
 
 
 async def async_get_picture_settings(client: _ClientAttrBase) -> None:
     """Requests current picture settings menu information from the TV asynchronously."""
     if client.connected and client.mqtt_client:
-        await client.async_publish(
-            f"{client.topics.platform}actions/picturesetting",
-            json.dumps({"action": "get_menu_info"}),
-        )
+        payload = json.dumps({"action": "get_menu_info"})
+        await client.async_publish(f"{client.topics.ui}actions/picturesetting", payload)
+        await client.async_publish(f"{client.topics.platform}actions/picturesetting", payload)
 
 
 async def async_set_picture_setting(client: _ClientAttrBase, menu_id: int, menu_value: str | int | float) -> bool:
     """Changes a specific picture setting value asynchronously."""
     if client.connected and client.mqtt_client:
-        payload = json.dumps(
-            {
-                "action": "notify_value_changed",
-                "menu_id": int(menu_id),
-                "menu_value": str(menu_value),
-            }
-        )
+        payload = _build_setting_set_payload(menu_id, menu_value)
         res = await client.async_publish(f"{client.topics.platform}actions/picturesetting", payload)
         if res and int(menu_id) in client.picture_settings:
             client.picture_settings[int(menu_id)].value = menu_value
@@ -259,37 +136,93 @@ async def async_set_picture_mode(client: _ClientAttrBase, mode: str) -> bool:
     return res
 
 
-async def async_set_backlight(client: _ClientAttrBase, level: int) -> bool:
-    """Sets the TV backlight level (0–100) asynchronously."""
-    bl_item = find_menu_item_by_name(client.picture_settings, "Backlight", DEFAULT_MENU_ID_BACKLIGHT)
-    menu_id = bl_item.menu_id if bl_item else DEFAULT_MENU_ID_BACKLIGHT
-    clamped = max(0, min(100, int(level)))
-    res = await client.async_set_picture_setting(menu_id, clamped)
+async def _async_set_numeric_setting(
+    client: _ClientAttrBase,
+    settings_store: dict[int, Any] | list[Any],
+    *,
+    is_sound: bool,
+    target_name: str,
+    default_id: int,
+    client_attr: str,
+    level: int,
+) -> bool:
+    item = find_menu_item_by_name(settings_store, target_name, default_id)
+    menu_id = item.menu_id if item else default_id
+    min_val = int(item.min_value) if item and isinstance(item.min_value, (int, float)) else 0
+    max_val = int(item.max_value) if item and isinstance(item.max_value, (int, float)) else 100
+    if min_val > max_val:
+        min_val, max_val = 0, 100
+    clamped = max(min_val, min(max_val, int(level)))
+    setter = client.async_set_sound_setting if is_sound else client.async_set_picture_setting
+    res = await setter(menu_id, clamped)
     if res:
-        client.backlight = clamped
+        setattr(client, client_attr, clamped)
     return res
+
+
+async def async_set_backlight(client: _ClientAttrBase, level: int) -> bool:
+    """Sets the TV backlight level asynchronously."""
+    return await _async_set_numeric_setting(
+        client,
+        client.picture_settings,
+        is_sound=False,
+        target_name="Backlight",
+        default_id=DEFAULT_MENU_ID_BACKLIGHT,
+        client_attr="backlight",
+        level=level,
+    )
 
 
 async def async_set_brightness(client: _ClientAttrBase, level: int) -> bool:
-    """Sets the TV brightness level (0–100) asynchronously."""
-    br_item = find_menu_item_by_name(client.picture_settings, "Brightness", DEFAULT_MENU_ID_BRIGHTNESS)
-    menu_id = br_item.menu_id if br_item else DEFAULT_MENU_ID_BRIGHTNESS
-    clamped = max(0, min(100, int(level)))
-    res = await client.async_set_picture_setting(menu_id, clamped)
-    if res:
-        client.brightness = clamped
-    return res
+    """Sets the TV brightness level asynchronously."""
+    return await _async_set_numeric_setting(
+        client,
+        client.picture_settings,
+        is_sound=False,
+        target_name="Brightness",
+        default_id=DEFAULT_MENU_ID_BRIGHTNESS,
+        client_attr="brightness",
+        level=level,
+    )
 
 
 async def async_set_contrast(client: _ClientAttrBase, level: int) -> bool:
-    """Sets the TV contrast level (0–100) asynchronously."""
-    ct_item = find_menu_item_by_name(client.picture_settings, "Contrast", DEFAULT_MENU_ID_CONTRAST)
-    menu_id = ct_item.menu_id if ct_item else DEFAULT_MENU_ID_CONTRAST
-    clamped = max(0, min(100, int(level)))
-    res = await client.async_set_picture_setting(menu_id, clamped)
-    if res:
-        client.contrast = clamped
-    return res
+    """Sets the TV contrast level asynchronously."""
+    return await _async_set_numeric_setting(
+        client,
+        client.picture_settings,
+        is_sound=False,
+        target_name="Contrast",
+        default_id=DEFAULT_MENU_ID_CONTRAST,
+        client_attr="contrast",
+        level=level,
+    )
+
+
+async def async_set_color(client: _ClientAttrBase, level: int) -> bool:
+    """Sets the TV color level asynchronously."""
+    return await _async_set_numeric_setting(
+        client,
+        client.picture_settings,
+        is_sound=False,
+        target_name="Color",
+        default_id=DEFAULT_MENU_ID_COLOR,
+        client_attr="color",
+        level=level,
+    )
+
+
+async def async_set_sharpness(client: _ClientAttrBase, level: int) -> bool:
+    """Sets the TV sharpness level asynchronously."""
+    return await _async_set_numeric_setting(
+        client,
+        client.picture_settings,
+        is_sound=False,
+        target_name="Sharpness",
+        default_id=DEFAULT_MENU_ID_SHARPNESS,
+        client_attr="sharpness",
+        level=level,
+    )
 
 
 async def async_get_sound_settings(client: _ClientAttrBase) -> None:
@@ -304,13 +237,7 @@ async def async_get_sound_settings(client: _ClientAttrBase) -> None:
 async def async_set_sound_setting(client: _ClientAttrBase, menu_id: int, menu_value: str | int | float) -> bool:
     """Changes a specific sound setting value asynchronously."""
     if client.connected and client.mqtt_client:
-        payload = json.dumps(
-            {
-                "action": "notify_value_changed",
-                "menu_id": int(menu_id),
-                "menu_value": str(menu_value),
-            }
-        )
+        payload = _build_setting_set_payload(menu_id, menu_value)
         res = await client.async_publish(f"{client.topics.platform}actions/soundsetting", payload)
         if res and int(menu_id) in client.sound_settings:
             client.sound_settings[int(menu_id)].value = menu_value
@@ -326,3 +253,29 @@ async def async_set_sound_mode(client: _ClientAttrBase, mode: str) -> bool:
     if res:
         client.sound_mode = mode
     return res
+
+
+async def async_set_bass(client: _ClientAttrBase, level: int) -> bool:
+    """Sets the TV bass level asynchronously."""
+    return await _async_set_numeric_setting(
+        client,
+        client.sound_settings,
+        is_sound=True,
+        target_name="Bass",
+        default_id=DEFAULT_MENU_ID_BASS,
+        client_attr="bass",
+        level=level,
+    )
+
+
+async def async_set_treble(client: _ClientAttrBase, level: int) -> bool:
+    """Sets the TV treble level asynchronously."""
+    return await _async_set_numeric_setting(
+        client,
+        client.sound_settings,
+        is_sound=True,
+        target_name="Treble",
+        default_id=DEFAULT_MENU_ID_TREBLE,
+        client_attr="treble",
+        level=level,
+    )

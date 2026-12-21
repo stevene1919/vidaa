@@ -77,10 +77,11 @@ VIDAA 电视要求在 36669 端口进行双向 TLS 认证。
 
 - **100% 局域网本地控制 (`iot_class: local_push`)**：完全脱机运行，无云端依赖，支持隔离的 IoT VLAN。
 - **便捷的浏览器证书与 App 上传管线**：直接在 Home Assistant 网页端上传官方 `.apk`/`.xapk` 包、PKCS#12 密钥库（`.p12`/`.pfx`）或 `.pem` 证书，支持全内存解压、内置密码解密与品牌自动识别，完全无需命令行或 Samba 共享。
-- **媒体播放器 (`media_player`)**：开关机、音量调节、输入源切换、频道切换、应用快速启动及上下文按键（电视模式换台、应用内切歌）。
-- **画质与音效调节 (`select` 与 `number`)**：图像模式（`标准`、`影院`、`动态`、`体育`、`Filmmaker`）、亮度、对比度与背光微调；声音模式与音频输出设备切换。
+- **媒体播放器 (`media_player`)**：开关机、音量调节、输入源切换、频道切换、应用快速启动、上下文按键、支持预设与自动记录频道的**媒体浏览器**、**媒体搜索** (`media_player.search_media`) 以及基于 **UPnP `AVTransport` 的媒体投屏**（`play_media` 支持 HTTP 链接与 `media-source://`）。
+- **画质与音效调节 (`select` 与 `number`)**：图像模式（`标准`、`影院`、`动态`、`体育`、`Filmmaker`）、亮度/对比度/背光微调，以及在电视菜单探测到时动态创建的**色彩饱和度**、**画面锐度**、**低音增益**和**高音增益**滑块；声音模式与音频输出切换。
 - **专用虚拟遥控器 (`remote`)**：方向导航键、数字键、主页/菜单、四色按键及自定义长按连发。
-- **开机自动化触发器 (`device_trigger`)**：原生支持 `vidaa.turn_on` 触发器，用于自动化控制智能插座通电或发送局域网唤醒。
+- **设备自动化触发器 (`device_trigger`)**：原生支持 `vidaa.turn_on` 触发器，以及**当前应用已更改**、**输入源已更改**、**MQTT 连接已断开**与**MQTT 连接已恢复**设备触发器。
+- **可选双向 MQTT 桥接**：通过 Home Assistant 内置 MQTT 集成发布规范化状态/信息，支持可选的 **Home Assistant MQTT 自动发现** (`mqtt_discovery`) 与远程控制命令，方便接入 Node-RED 与外部脚本（[MQTT 桥接指南](../mqtt_bridge.md)）。
 
 ---
 
@@ -96,3 +97,4 @@ VIDAA 电视要求在 36669 端口进行双向 TLS 认证。
 | 🔒 **[高级 SSL 证书](../certificates.md)** | 证书路径、自建 PEM 证书与 OpenSSL 命令行操作。 |
 | 🧪 **[CLI 测试与诊断工具](../cli_tools.md)** | 独立排错工具（`scripts/test_client.py`、`scripts/diag.sh`）。 |
 | 🩺 **[故障排除与排错指南](../troubleshooting.md)** | 网络连接、证书认证及配对失败排查方案。 |
+| 📡 **[Home Assistant MQTT 桥接](../mqtt_bridge.md)** | 面向 Node-RED 与外部脚本的可选双向 MQTT 状态发布及远程控制。 |

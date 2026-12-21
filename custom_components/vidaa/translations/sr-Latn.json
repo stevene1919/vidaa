@@ -56,18 +56,6 @@
           "certfile": "Putanja do datoteke sertifikata (.crt / .pem)",
           "keyfile": "Putanja do datoteke privatnog ključa (.key / .pem)"
         }
-      },
-      "options": {
-        "title": "Funkcije i opcije uređaja",
-        "description": "Prilagodite funkcije za vaš VIDAA Smart TV.",
-        "data": {
-          "enable_wol": "Omogući Wake-on-LAN (WoL)",
-          "include_apps_in_sources": "Uključi striming aplikacije u listu izvora",
-          "enable_media_controls": "Omogući kontrole reprodukcije medija",
-          "enable_picture_controls": "Omogući kontrole režima i kalibracije slike",
-          "enable_sound_controls": "Omogući birač režima zvuka",
-          "enable_audio_only": "Omogući prekidač Samo zvuk (isključen ekran)"
-        }
       }
     },
     "error": {
@@ -101,7 +89,8 @@
           "power_network": "⚡ Napajanje i mreža",
           "playback_sources": "📺 Reprodukcija i izvori",
           "features_remote": "🎛️ Entiteti i daljinski upravljač",
-          "security": "🔒 Povezivanje i bezbednost"
+          "security": "🔒 Povezivanje i bezbednost",
+          "mqtt": "📡 MQTT most"
         }
       },
       "power_network": {
@@ -125,7 +114,8 @@
           "enable_media_controls": "Omogući kontrole reprodukcije medija",
           "enable_cec_names": "Prikaži nazive povezanih HDMI-CEC uređaja",
           "enable_app_icons": "Prikaži onlajn ikonice aplikacija (img.vidaahub.com)",
-          "playback_debounce": "Vreme stabilizacije stanja reprodukcije / debounce (sekunde)"
+          "playback_debounce": "Vreme stabilizacije stanja reprodukcije / debounce (sekunde)",
+          "channel_presets": "Unapred podešeni TV kanali (Pregledač medija)"
         },
         "data_description": {
           "include_apps_in_sources": "Prikazuje instalirane striming aplikacije (Netflix, YouTube, Prime Video itd.) pored fizičkih HDMI ulaza u padajućem meniju izvora medija plejera.",
@@ -133,7 +123,8 @@
           "enable_media_controls": "Prikazuje kontrole reprodukcije (Pusti, Pauziraj, Zaustavi, Prethodno, Sledeće) na kartici medija plejera za podržane aplikacije i sadržaj.",
           "enable_cec_names": "Zamenjuje generičke oznake ulaza poput 'HDMI 2' nazivima aktivnih uređaja prijavljenih putem HDMI-CEC-a (npr. 'PlayStation 5', 'Apple TV').",
           "enable_app_icons": "Prikazuje logotipe aplikacija sa VIDAA CDN-a na medija plejeru, senzoru aktivne aplikacije i pregledaču medija. Automatski prelazi na Material Design ikonice ako nije dostupno; onemogućite za 100% lokalni rad.",
-          "playback_debounce": "Trajanje u sekundama za filtriranje brzih prolaznih promena stanja prilikom pokretanja ili baferovanja striming aplikacija."
+          "playback_debounce": "Trajanje u sekundama za filtriranje brzih prolaznih promena stanja prilikom pokretanja ili baferovanja striming aplikacija.",
+          "channel_presets": "Opciona lista TV kanala uživo (jedan po redu, npr. '7: RTS 1' ili '10.1 = RTS 2') za prikaz u Pregledaču medija uz nedavno gledane kanale."
         }
       },
       "features_remote": {
@@ -168,7 +159,7 @@
         "data_description": {
           "auth_profile": "Izaberite protokol šifrovanja i uparivanja. 'Automatsko otkrivanje' automatski prilagođava protokol na osnovu modela TV-a i verzije firmvera.",
           "brand": "Izaberite brend proizvođača TV-a za učitavanje specifičnih MQTT tema i ID-jeva klijenta. Koristite 'Automatsko otkrivanje' osim ako uparivanje ne uspe.",
-          "use_ssl": "Omogućava TLS/SSL šifrovanje na portu 36669. Obavezno za sve moderne VIDAA televizore (VIDAA U4+). Onemogućite samo za stariji firmver pre 2022. godine na portu 3160.",
+          "use_ssl": "Omogućava TLS/SSL šifrovanje na portu 36669. Obavezno za sve moderne VIDAA televizore (VIDAA U4+). Onemogućite samo za stariji firmver pre 2022. godine (protokol 3160).",
           "cert_file": "Otpremite ažurirani VIDAA APK, XAPK ili .p12 skladište ključeva da biste izdvojili i instalirali nove sertifikate u skladište Home Assistant-a."
         },
         "sections": {
@@ -176,6 +167,24 @@
             "name": "Ručne putanje sertifikata (napredno)",
             "description": "Unesite prilagođene putanje sistema datoteka za klijentski sertifikat i privatni ključ."
           }
+        }
+      },
+      "mqtt": {
+        "title": "Home Assistant MQTT most",
+        "description": "Opciono objavljuje normalizovano stanje TV-a na Home Assistant MQTT broker i prihvata MQTT komande za upravljanje. {mqtt_status}",
+        "data": {
+          "enable_mqtt": "Omogući MQTT most",
+          "mqtt_topic_prefix": "Osnovni prefiks teme",
+          "mqtt_allow_commands": "Dozvoli daljinsko upravljanje putem MQTT-a",
+          "mqtt_individual_topics": "Objavljuj pojedinačne teme stanja",
+          "mqtt_discovery": "Objavi Home Assistant MQTT auto-otkrivanje"
+        },
+        "data_description": {
+          "enable_mqtt": "Objavljuje dostupnost TV-a, normalizovani JSON status i mogućnosti uređaja na vaš Home Assistant MQTT broker.",
+          "mqtt_topic_prefix": "Osnovna putanja teme za ovaj TV (npr. vidaa/living_room_tv). Ne sme sadržati MQTT džokere (+ ili #).",
+          "mqtt_allow_commands": "Pretplaćuje se na teme prefix/set i prefix/set/action kako bi spoljni alati (kao što su Node-RED ili skripte) mogli da upravljaju TV-om.",
+          "mqtt_individual_topics": "Pored JSON teme stanja, objavljuje pojedinačne sačuvane teme za power, volume, muted, source, app, channel, picture_mode i sound_mode.",
+          "mqtt_discovery": "Objavljuje zadržane MQTT Discovery konfiguracije pod homeassistant/component/node_id/config kako bi druge Home Assistant instance ili kompatibilni habovi automatski otkrili TV."
         }
       }
     },
@@ -187,7 +196,9 @@
       "file_too_large": "Otpremljena datoteka premašuje ograničenje veličine od 150 MB.",
       "no_p12_found": "U otpremljenoj arhivi nije pronađeno kompatibilno VIDAA PKCS#12 skladište ključeva.",
       "p12_decrypt_failed": "Dešifrovanje skladišta sertifikata nije uspelo. Lozinka arhive nije mogla biti potvrđena.",
-      "invalid_pem_bundle": "Otpremljena PEM/CRT datoteka mora da sadrži i sertifikat i nešifrovani privatni ključ."
+      "invalid_pem_bundle": "Otpremljena PEM/CRT datoteka mora da sadrži i sertifikat i nešifrovani privatni ključ.",
+      "invalid_mqtt_topic": "Neispravan prefiks MQTT teme. Koristite nepraznu putanju bez razmaka, \"//\" ili džokera (+ ili #).",
+      "duplicate_mqtt_topic": "Ovaj prefiks MQTT teme već koristi drugi VIDAA TV unos. Izaberite jedinstven prefiks za svaki TV."
     }
   },
   "entity": {
@@ -222,6 +233,9 @@
       },
       "auth_problem": {
         "name": "Problem sa autentifikacijom"
+      },
+      "keyboard_active": {
+        "name": "Tastatura aktivna"
       }
     },
     "button": {
@@ -255,6 +269,18 @@
       },
       "contrast": {
         "name": "Kontrast"
+      },
+      "color": {
+        "name": "Boja slike"
+      },
+      "sharpness": {
+        "name": "Oštrina slike"
+      },
+      "bass": {
+        "name": "Duboki tonovi"
+      },
+      "treble": {
+        "name": "Visoki tonovi"
       }
     },
     "switch": {
@@ -392,8 +418,11 @@
     "auth_required": {
       "message": "Potrebna je autentifikacija: Ponovo uparite TV u Podešavanja > Integracije."
     },
+    "token_refresh_in_progress": {
+      "message": "TV je odbio token sesije; osvežavanje akreditiva u pozadini (možda će biti potrebna ponovna autentifikacija nakon nestanka struje)."
+    },
     "turn_on_failed": {
-      "message": "Wake-on-LAN nije uspeo: TV se nije probudio."
+      "message": "Uključivanje TV-a nije uspelo: nije se probudio."
     },
     "not_connected": {
       "message": "TV je van mreže: Uređaj je nedostupan."
@@ -454,9 +483,9 @@
     "auth_profile": {
       "options": {
         "auto": "Automatsko otkrivanje (preporučeno)",
-        "modern": "VIDAA 2.0 / 2024+ (vidaa_2024)",
+        "modern": "VIDAA 2.0 / 2024+ (Moderni)",
         "middle": "VIDAA 1.5 / Srednji (3000–3285)",
-        "remotenow": "RemoteNOW / 2018–2023 (standardno)",
+        "remotenow": "RemoteNOW / 2018–2023 (Standardni)",
         "legacy": "Stariji statični (pre 2022. / statični podaci)"
       }
     },
@@ -533,7 +562,14 @@
   },
   "device_automation": {
     "trigger_type": {
-      "vidaa.turn_on": "Zatraženo je uključivanje uređaja"
+      "vidaa.turn_on": "Zatraženo je uključivanje uređaja",
+      "active_app_changed": "Aktivna aplikacija je promenjena",
+      "input_source_changed": "Ulazni izvor je promenjen",
+      "mqtt_connection_lost": "MQTT veza je prekinuta",
+      "mqtt_connection_restored": "MQTT veza je ponovo uspostavljena"
+    },
+    "extra_fields": {
+      "to": "Ciljna aplikacija ili izvor (opciono)"
     }
   },
   "triggers": {

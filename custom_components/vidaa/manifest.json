@@ -1,6 +1,10 @@
 {
   "domain": "vidaa",
   "name": "VIDAA Smart TV",
+  "after_dependencies": [
+    "http",
+    "mqtt"
+  ],
   "codeowners": [
     "@stevene1919"
   ],
@@ -22,7 +26,7 @@
       "st": "urn:schemas-upnp-org:device:MediaRenderer:1"
     }
   ],
-  "version": "3.6.2",
+  "version": "3.7.0",
   "zeroconf": [
     {
       "type": "_airplay._tcp.local.",

@@ -148,3 +148,16 @@ def test_do_publish_mocked(monkeypatch) -> None:
         '{"action": "set_value", "menu_id": 4, "menu_value": 1, "menu_value_type": "int"}',
     )
     mock_client.async_disconnect.assert_awaited_once()
+
+
+def test_mqtt_schema_import_without_homeassistant() -> None:
+    """Pure-Python MQTT schema module imports cleanly without homeassistant."""
+    import importlib.util
+    from pathlib import Path
+
+    schema_path = Path(__file__).resolve().parent.parent / "custom_components" / "vidaa" / "mqtt" / "schema.py"
+    spec = importlib.util.spec_from_file_location("vidaa_mqtt_schema_isolated", schema_path)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    assert mod.validate_topic_prefix("vidaa/tv") == "vidaa/tv"

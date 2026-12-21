@@ -4,14 +4,16 @@ from __future__ import annotations
 
 import logging
 import ssl
+import time
 from typing import TYPE_CHECKING, Any
 
 from homeassistant import config_entries
 from homeassistant.data_entry_flow import AbortFlow
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
+from ..auth_recovery import async_probe_discovery_auth_recovery
 from ..const import CONF_IP_ADDRESS
-from ..protocol import DiscoveredTvInfo, parse_ssdp_discovery, parse_zeroconf_discovery
+from ..protocol import DiscoveredTvInfo, is_token_expired, parse_ssdp_discovery, parse_zeroconf_discovery
 from ._types import _FlowAttrBase
 from .helpers import async_resolve_mac
 from .isolation import find_conflicting_entry
@@ -22,9 +24,69 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 
+DISCOVERY_AUTH_RECOVERY_COOLDOWN = 300.0
+
 
 class DiscoveryFlowMixin(_FlowAttrBase):
     """Mixin for SSDP and Zeroconf device discovery steps."""
+
+    def _find_existing_entry_for_recovery(self, unique_id: str | None) -> config_entries.ConfigEntry | None:
+        """Find an existing config entry matching unique_id, IP, or MAC for passive recovery."""
+        if not hasattr(self, "_async_current_entries"):
+            return None
+        entries = self._async_current_entries()
+        if unique_id:
+            for entry in entries:
+                if getattr(entry, "unique_id", None) == unique_id:
+                    return entry
+        existing, _ = find_conflicting_entry(
+            entries,
+            ip_address=getattr(self, "ip_address", None),
+            macs=(getattr(self, "mac_address", None), getattr(self, "secondary_mac_address", None)),
+        )
+        return existing
+
+    def _maybe_trigger_discovery_recovery(self, existing: config_entries.ConfigEntry | None) -> None:
+        """Nudge reconnect or run a silent token-refresh probe on passive SSDP/Zeroconf wake."""
+        if existing is None:
+            return
+        rt_data = getattr(existing, "runtime_data", None)
+        client = getattr(rt_data, "client", None) if rt_data else None
+        if client is None or getattr(client, "connected", False) is True:
+            return
+
+        if getattr(client, "auth_failed", False) is not True:
+            nudge_fn = getattr(client, "nudge_reconnect", None)
+            if callable(nudge_fn):
+                nudge_fn()
+            return
+
+        if not getattr(client, "refresh_token", None):
+            return
+        if is_token_expired(
+            getattr(client, "refresh_token_time", 0),
+            getattr(client, "refresh_token_duration", 0),
+            clock_offset=getattr(client, "clock_offset", 0),
+        ):
+            return
+
+        now = time.monotonic()
+        last_attempt = getattr(client, "_last_discovery_recovery_attempt", None)
+        if isinstance(last_attempt, (int, float)) and (now - last_attempt) < DISCOVERY_AUTH_RECOVERY_COOLDOWN:
+            return
+        client._last_discovery_recovery_attempt = now
+
+        hass = getattr(self, "hass", None)
+        coro = async_probe_discovery_auth_recovery(hass, existing, client)
+        if hass is not None and hasattr(hass, "async_create_background_task"):
+            hass.async_create_background_task(
+                coro,
+                f"vidaa_discovery_recovery_{existing.entry_id}",
+            )
+        elif hasattr(client, "_spawn"):
+            client._spawn(coro)
+        else:
+            coro.close()
 
     async def _async_handle_discovery(self, parsed: DiscoveredTvInfo | None) -> config_entries.ConfigFlowResult:
         """Handle common SSDP and Zeroconf device resolution and flow routing."""
@@ -44,7 +106,12 @@ class DiscoveryFlowMixin(_FlowAttrBase):
         unique_id = self.mac_address or parsed.unique_id
         if unique_id:
             await self.async_set_unique_id(unique_id)
-            self._abort_if_unique_id_configured(updates={CONF_IP_ADDRESS: self.ip_address})
+            try:
+                self._abort_if_unique_id_configured(updates={CONF_IP_ADDRESS: self.ip_address})
+            except AbortFlow as err:
+                if err.reason == "already_configured":
+                    self._maybe_trigger_discovery_recovery(self._find_existing_entry_for_recovery(unique_id))
+                raise
 
         if hasattr(self, "_async_current_entries"):
             existing, match_reason = find_conflicting_entry(
@@ -63,6 +130,7 @@ class DiscoveryFlowMixin(_FlowAttrBase):
                         existing,
                         data={**existing.data, CONF_IP_ADDRESS: self.ip_address},
                     )
+                self._maybe_trigger_discovery_recovery(existing)
                 return self.async_abort(reason="already_configured")
 
         return await self.async_step_discovery_confirm()

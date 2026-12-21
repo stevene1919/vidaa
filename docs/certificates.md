@@ -63,8 +63,8 @@ Newly uploaded or extracted certificates are written as PEM files (`hisense.crt`
 
 Starting in version **3.6.1**, the configuration flow includes a native file upload selector (`FileSelector`):
 
-1. Go to **Settings → Devices & Services → Add Integration → VIDAA Smart TV**.
-2. If no certificates exist on disk, Home Assistant presents the **Upload VIDAA App or Certificate Archive** form.
+1. Go to **Settings → Devices & Services → Add Integration → VIDAA Smart TV** (or **Configure** on an auto-discovered TV).
+2. Enter your TV's local IP address (manual setup only). If no certificates exist on disk, Home Assistant presents the **Upload VIDAA App or Certificate Archive** form.
 3. Select or drag & drop any supported archive (**under Home Assistant's 100 MB UI upload limit**):
    - **Android APK (Recommended):** `com.universal.remote.multi.apk` (choose a standalone `.apk` under 100 MB; avoid fat multi-arch bundles over 100 MB)
    - Android XAPK bundle: `VIDAA Smart TV.xapk` *(only if under 100 MB; for larger bundles, extract the `.p12` inside and upload that instead)*

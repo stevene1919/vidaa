@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -74,6 +75,48 @@ async def test_entity_enriched_device_info(mock_client, mock_entry):
 
 
 @pytest.mark.anyio
+async def test_entity_device_info_omits_unset_optional_fields_without_item_writes(mock_client, mock_entry, monkeypatch):
+    """Test DeviceInfo omits unset optional fields and works with non-mapping dataclass constructors."""
+    # 1. With all optional fields unset, none of them are passed to DeviceInfo
+    mock_client.hw_version = None
+    mock_client.serial_number = None
+    mock_client.upnp_location = None
+    mock_client.ip = None
+    mock_client.mac_wifi = None
+    mock_client.mac_ethernet = None
+    mock_entry.data = {
+        "model": "58A53FXVT",
+        "manufacturer": "Hisense",
+        "sw_version": "V1.0",
+    }
+
+    entity = VidaaEntity(client=mock_client, entry=mock_entry)
+    minimal_info = entity.device_info
+    for omitted in ("hw_version", "serial_number", "configuration_url", "connections"):
+        assert omitted not in minimal_info
+
+    # 2. Patch DeviceInfo with a pure dataclass-style object (no __setitem__) to prove zero item writes
+    monkeypatch.setattr(
+        "custom_components.vidaa.entity.DeviceInfo",
+        lambda **kwargs: SimpleNamespace(**kwargs),
+    )
+    minimal_ns = entity.device_info
+    assert minimal_ns.name == mock_entry.title
+    assert not hasattr(minimal_ns, "hw_version")
+    assert not hasattr(minimal_ns, "connections")
+
+    mock_client.hw_version = "HW_REV_3"
+    mock_client.serial_number = "SN_123"
+    mock_client.ip = "192.168.1.50"
+    mock_client.mac_wifi = "AA-BB-CC-DD-EE-FF"
+    enriched_ns = entity.device_info
+    assert enriched_ns.hw_version == "HW_REV_3"
+    assert enriched_ns.serial_number == "SN_123"
+    assert enriched_ns.configuration_url == "http://192.168.1.50:38400/MediaServer/rendererdevicedesc.xml"
+    assert enriched_ns.connections == {("mac", "aa:bb:cc:dd:ee:ff")}
+
+
+@pytest.mark.anyio
 async def test_media_player_browse_media(mock_client, mock_entry):
     """Test media browser tree for applications, inputs, and channels."""
     player = VidaaMediaPlayer(client=mock_client, entry=mock_entry)
@@ -106,6 +149,14 @@ async def test_media_player_browse_media(mock_client, mock_entry):
     channels_node = await player.async_browse_media(media_content_type=MediaType.CHANNEL, media_content_id="channels")
     assert channels_node.title == "Live Channels"
     assert any("ABC HD" in c.title for c in channels_node.children)
+
+    # CONF_SOURCES filtering applies to both apps and inputs browsers
+    mock_entry.options = {"sources": ["YouTube", "HDMI 1"]}
+    player._options = dict(mock_entry.options)
+    filtered_apps = await player.async_browse_media(media_content_type="apps", media_content_id="apps")
+    assert [c.title for c in filtered_apps.children] == ["YouTube"]
+    filtered_inputs = await player.async_browse_media(media_content_type="inputs", media_content_id="inputs")
+    assert all(c.title == "HDMI 1" for c in filtered_inputs.children)
 
 
 @pytest.mark.anyio

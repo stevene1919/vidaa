@@ -4,40 +4,23 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 import voluptuous as vol
 from homeassistant import config_entries
-from homeassistant.helpers import selector
 from homeassistant.helpers.device_registry import format_mac
 
 from ..const import (
-    CONF_ENABLE_APP_ICONS,
-    CONF_ENABLE_AUDIO_ONLY,
-    CONF_ENABLE_CEC_NAMES,
-    CONF_ENABLE_MEDIA_CONTROLS,
-    CONF_ENABLE_PICTURE_CONTROLS,
-    CONF_ENABLE_SOUND_CONTROLS,
+    CONF_ENABLE_MQTT,
     CONF_ENABLE_WOL,
-    CONF_INCLUDE_APPS_IN_SOURCES,
-    CONF_KEY_DELAY,
-    CONF_KEY_REPEAT,
     CONF_MAC_ADDRESS,
-    CONF_PLAYBACK_DEBOUNCE,
     CONF_SECONDARY_MAC_ADDRESS,
-    CONF_SOURCES,
-    DEFAULT_ENABLE_APP_ICONS,
-    DEFAULT_ENABLE_AUDIO_ONLY,
-    DEFAULT_ENABLE_CEC_NAMES,
-    DEFAULT_ENABLE_MEDIA_CONTROLS,
-    DEFAULT_ENABLE_PICTURE_CONTROLS,
-    DEFAULT_ENABLE_SOUND_CONTROLS,
+    DEFAULT_ENABLE_MQTT,
     DEFAULT_ENABLE_WOL,
-    DEFAULT_INCLUDE_APPS_IN_SOURCES,
-    DEFAULT_KEY_DELAY,
-    DEFAULT_KEY_REPEAT,
-    DEFAULT_PLAYBACK_DEBOUNCE,
 )
+from ..mqtt import is_mqtt_available
+from .options_mqtt import OptionsMqttMixin
+from .options_playback import OptionsPlaybackMixin
 from .options_security import (
     OptionsSecurityMixin,
     check_certs_exist,
@@ -48,7 +31,13 @@ from .options_security import (
 _LOGGER = logging.getLogger(__name__)
 
 
-class VidaaOptionsFlowHandler(OptionsSecurityMixin, config_entries.OptionsFlow):
+if TYPE_CHECKING:
+    _OptionsFlowBaseClass = config_entries.OptionsFlow
+else:
+    _OptionsFlowBaseClass = getattr(config_entries, "OptionsFlowWithReload", config_entries.OptionsFlow)
+
+
+class VidaaOptionsFlowHandler(OptionsSecurityMixin, OptionsMqttMixin, OptionsPlaybackMixin, _OptionsFlowBaseClass):
     """Handle categorized VIDAA options with intuitive menu navigation."""
 
     def __init__(self, config_entry: config_entries.ConfigEntry | None = None) -> None:
@@ -69,14 +58,19 @@ class VidaaOptionsFlowHandler(OptionsSecurityMixin, config_entries.OptionsFlow):
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> config_entries.ConfigFlowResult:
         """Present categorized options menu."""
+        menu_options = [
+            "power_network",
+            "playback_sources",
+            "features_remote",
+            "security",
+        ]
+        if is_mqtt_available(getattr(self, "hass", None)) or bool(
+            self.config_entry.options.get(CONF_ENABLE_MQTT, DEFAULT_ENABLE_MQTT)
+        ):
+            menu_options.append("mqtt")
         return self.async_show_menu(
             step_id="init",
-            menu_options=[
-                "power_network",
-                "playback_sources",
-                "features_remote",
-                "security",
-            ],
+            menu_options=menu_options,
         )
 
     async def async_step_power_network(
@@ -139,156 +133,6 @@ class VidaaOptionsFlowHandler(OptionsSecurityMixin, config_entries.OptionsFlow):
             ),
             description_placeholders={"primary_mac": primary_mac or "Unknown"},
             errors=errors,
-        )
-
-    async def async_step_playback_sources(
-        self, user_input: dict[str, Any] | None = None
-    ) -> config_entries.ConfigFlowResult:
-        """Input sources and media playback options."""
-        if user_input is not None:
-            updated_options = {**self.config_entry.options, **user_input}
-            return self.async_create_entry(title="", data=updated_options)
-
-        options = self.config_entry.options
-
-        client = (
-            getattr(self.config_entry.runtime_data, "client", None)
-            if hasattr(self.config_entry, "runtime_data")
-            else None
-        )
-        discovered_sources: list[str] = []
-        if client:
-            sources_dict = getattr(client, "source_dict", {}) or {}
-            apps_dict = getattr(client, "app_dict", {}) or {}
-            from ..tv.media import build_media_player_source_list
-
-            discovered_sources = build_media_player_source_list(
-                source_dict=sources_dict,
-                app_dict=apps_dict,
-                enable_cec=options.get(CONF_ENABLE_CEC_NAMES, DEFAULT_ENABLE_CEC_NAMES),
-                include_apps=True,
-            )
-
-        schema_dict: dict[Any, Any] = {
-            vol.Optional(
-                CONF_INCLUDE_APPS_IN_SOURCES,
-                default=options.get(
-                    CONF_INCLUDE_APPS_IN_SOURCES,
-                    DEFAULT_INCLUDE_APPS_IN_SOURCES,
-                ),
-            ): bool,
-        }
-
-        if discovered_sources:
-            selected_sources = options.get(CONF_SOURCES)
-            if not selected_sources:
-                selected_sources = discovered_sources
-            schema_dict[
-                vol.Optional(
-                    CONF_SOURCES,
-                    default=selected_sources,
-                )
-            ] = selector.SelectSelector(
-                selector.SelectSelectorConfig(
-                    options=discovered_sources,
-                    multiple=True,
-                    mode=selector.SelectSelectorMode.DROPDOWN,
-                )
-            )
-
-        schema_dict.update(
-            {
-                vol.Optional(
-                    CONF_ENABLE_MEDIA_CONTROLS,
-                    default=options.get(CONF_ENABLE_MEDIA_CONTROLS, DEFAULT_ENABLE_MEDIA_CONTROLS),
-                ): bool,
-                vol.Optional(
-                    CONF_ENABLE_CEC_NAMES,
-                    default=options.get(CONF_ENABLE_CEC_NAMES, DEFAULT_ENABLE_CEC_NAMES),
-                ): bool,
-                vol.Optional(
-                    CONF_ENABLE_APP_ICONS,
-                    default=options.get(CONF_ENABLE_APP_ICONS, DEFAULT_ENABLE_APP_ICONS),
-                ): bool,
-                vol.Optional(
-                    CONF_PLAYBACK_DEBOUNCE,
-                    default=options.get(CONF_PLAYBACK_DEBOUNCE, DEFAULT_PLAYBACK_DEBOUNCE),
-                ): selector.NumberSelector(
-                    selector.NumberSelectorConfig(
-                        min=0.0,
-                        max=5.0,
-                        step=0.05,
-                        unit_of_measurement="s",
-                        mode=selector.NumberSelectorMode.SLIDER,
-                    )
-                ),
-            }
-        )
-
-        return self.async_show_form(
-            step_id="playback_sources",
-            data_schema=cast(Any, vol.Schema(schema_dict)),
-        )
-
-    async def async_step_features_remote(
-        self, user_input: dict[str, Any] | None = None
-    ) -> config_entries.ConfigFlowResult:
-        """Entities, device features, and remote timing controls."""
-        if user_input is not None:
-            if CONF_KEY_REPEAT in user_input:
-                try:
-                    user_input[CONF_KEY_REPEAT] = round(float(user_input[CONF_KEY_REPEAT]))
-                except (ValueError, TypeError):
-                    user_input[CONF_KEY_REPEAT] = DEFAULT_KEY_REPEAT
-            updated_options = {**self.config_entry.options, **user_input}
-            return self.async_create_entry(title="", data=updated_options)
-
-        options = self.config_entry.options
-
-        return self.async_show_form(
-            step_id="features_remote",
-            data_schema=cast(
-                Any,
-                vol.Schema(
-                    {
-                        vol.Optional(
-                            CONF_ENABLE_PICTURE_CONTROLS,
-                            default=options.get(CONF_ENABLE_PICTURE_CONTROLS, DEFAULT_ENABLE_PICTURE_CONTROLS),
-                        ): bool,
-                        vol.Optional(
-                            CONF_ENABLE_SOUND_CONTROLS,
-                            default=options.get(CONF_ENABLE_SOUND_CONTROLS, DEFAULT_ENABLE_SOUND_CONTROLS),
-                        ): bool,
-                        vol.Optional(
-                            CONF_ENABLE_AUDIO_ONLY,
-                            default=options.get(CONF_ENABLE_AUDIO_ONLY, DEFAULT_ENABLE_AUDIO_ONLY),
-                        ): bool,
-                        vol.Optional(
-                            CONF_KEY_DELAY,
-                            default=options.get(CONF_KEY_DELAY, DEFAULT_KEY_DELAY),
-                        ): selector.NumberSelector(
-                            selector.NumberSelectorConfig(
-                                min=0.05,
-                                max=2.0,
-                                step=0.05,
-                                unit_of_measurement="s",
-                                mode=selector.NumberSelectorMode.SLIDER,
-                            )
-                        ),
-                        vol.Optional(
-                            CONF_KEY_REPEAT,
-                            default=int(options.get(CONF_KEY_REPEAT, DEFAULT_KEY_REPEAT)),
-                        ): selector.NumberSelector(
-                            selector.NumberSelectorConfig(
-                                min=1,
-                                max=10,
-                                step=1,
-                                mode=selector.NumberSelectorMode.BOX,
-                            )
-                        ),
-                    }
-                ),
-            ),
         )
 
     # --------------------------------------------------------------------------

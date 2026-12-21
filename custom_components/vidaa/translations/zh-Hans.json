@@ -11,8 +11,8 @@
         },
         "sections": {
           "advanced_options": {
-            "name": "Advanced Connection & OEM Brand",
-            "description": "Optional: override automatic profile negotiation and OEM manufacturer brand detection."
+            "name": "高级连接与 OEM 品牌",
+            "description": "可选：覆盖自动配置文件协商和 OEM 制造商检测。"
           }
         }
       },
@@ -47,18 +47,6 @@
           "use_ssl": "使用加密的 SSL/TLS 连接",
           "certfile": "证书文件路径 (.crt / .pem)",
           "keyfile": "私钥文件路径 (.key / .pem)"
-        }
-      },
-      "options": {
-        "title": "设备功能与选项",
-        "description": "自定义您的海信 VIDAA 电视功能。",
-        "data": {
-          "enable_wol": "启用局域网唤醒 (WoL) 开机",
-          "include_apps_in_sources": "在播放器输入源列表中包含智能电视应用",
-          "enable_media_controls": "启用媒体播放控制 (播放/暂停、停止、跳过)",
-          "enable_picture_controls": "启用图像模式选择与校准滑块 (背光、亮度、对比度)",
-          "enable_sound_controls": "启用声音模式均衡器预设选择器",
-          "enable_audio_only": "启用“仅音频/关闭屏幕”切换开关"
         }
       },
       "upload": {
@@ -101,7 +89,8 @@
           "power_network": "⚡ 电源与网络",
           "playback_sources": "📺 播放与输入源",
           "features_remote": "🎛️ 实体与遥控控制",
-          "security": "🔒 连接与安全性"
+          "security": "🔒 连接与安全性",
+          "mqtt": "📡 MQTT 桥接"
         }
       },
       "power_network": {
@@ -112,8 +101,8 @@
           "secondary_mac_address": "辅助 MAC 地址 (Wi-Fi 或以太网)"
         },
         "data_description": {
-          "enable_wol": "Broadcasts magic packets to wake the TV from deep sleep or standby when network interfaces power down.",
-          "secondary_mac_address": "Enter the TV's second physical network interface MAC (e.g. Ethernet MAC if connected via Wi-Fi, or vice-versa). WoL magic packets will be broadcast simultaneously to both MAC addresses."
+          "enable_wol": "当网络接口断电时，广播网络唤醒幻数据包以从深度睡眠或待机状态唤醒电视。",
+          "secondary_mac_address": "输入电视的第二个物理网卡 MAC 地址（例如连接 Wi-Fi 时输入有线 MAC，反之亦然）。WoL 幻数据包将同时广播到两个 MAC 地址。"
         }
       },
       "playback_sources": {
@@ -125,15 +114,17 @@
           "enable_media_controls": "启用媒体播放控制 (播放/暂停、停止、跳过)",
           "enable_cec_names": "在输入源中显示已连接的 HDMI-CEC 设备名称 (例如 'HDMI 2 (PlayStation 5)')",
           "enable_app_icons": "显示在线应用图标 (img.vidaahub.com)",
-          "playback_debounce": "播放状态稳定防抖窗口时间 (秒)"
+          "playback_debounce": "播放状态稳定防抖窗口时间 (秒)",
+          "channel_presets": "直播电视频道预设（媒体浏览器）"
         },
         "data_description": {
           "playback_debounce": "流媒体应用启动或缓冲时用于过滤快速瞬态闪烁的秒数。",
-          "include_apps_in_sources": "Displays installed streaming apps (Netflix, YouTube, Prime Video, etc.) alongside physical HDMI inputs in the Media Player source dropdown.",
-          "sources": "Select which inputs and apps appear in the source selector. Leave empty or select all to display every detected source.",
-          "enable_media_controls": "Exposes media transport controls (Play, Pause, Stop, Previous, Next) on the Media Player card for supported apps and media playback.",
-          "enable_cec_names": "Replaces generic input labels like 'HDMI 2' with active device names reported over HDMI-CEC (e.g. 'PlayStation 5', 'Apple TV').",
-          "enable_app_icons": "在媒体播放器、当前应用传感器和媒体浏览器中显示来自 VIDAA CDN 的远程应用图标。无法访问时自动回退至 Material Design Icons；关闭后可保持 100% 本地运行。"
+          "include_apps_in_sources": "在媒体播放器输入源下拉列表中同时显示已安装的流媒体应用（Netflix、YouTube、Prime Video 等）和物理 HDMI 输入。",
+          "sources": "选择在输入源选择器中显示的输入和应用。留空或全选将显示所有检测到的输入源。",
+          "enable_media_controls": "在支持的应用和媒体播放时于媒体播放器卡片上显示播放控制按钮（播放、暂停、停止、上一个、下一个）。",
+          "enable_cec_names": "使用通过 HDMI-CEC 上报的活跃设备名称（例如 'PlayStation 5'、'Apple TV'）替换 'HDMI 2' 等通用标签。",
+          "enable_app_icons": "在媒体播放器、当前应用传感器和媒体浏览器中显示来自 VIDAA CDN 的远程应用图标。无法访问时自动回退至 Material Design Icons；关闭后可保持 100% 本地运行。",
+          "channel_presets": "可选的直播电视频道列表（每行一个，例如 '7: CCTV-1' 或 '10.1 = 东方卫视'），与最近观看的频道一起显示在媒体浏览器中。"
         }
       },
       "features_remote": {
@@ -149,9 +140,9 @@
         "data_description": {
           "enable_picture_controls": "Creates picture mode selector and backlight, brightness, and contrast slider entities. Disabling removes these entities from Home Assistant.",
           "enable_sound_controls": "Creates an equalizer sound preset selector entity (Standard, Theatre, Music, Speech, Late Night, Sports).",
-          "enable_audio_only": "Creates a switch entity to turn off the display panel while keeping audio streaming active (ideal for music, radio, and podcasts).",
-          "key_delay": "Delay between sequential keystrokes when sending remote button sequences or automated commands.",
-          "key_repeat": "Number of times a keystroke is transmitted per command when no explicit repeat count is specified."
+          "enable_audio_only": "创建一个开关实体，用于关闭显示屏面板同时保持音频继续播放（适合音乐、广播和播客）。",
+          "key_delay": "发送遥控按键序列或自动化命令时连续按键之间的延迟时间。",
+          "key_repeat": "未指定重复次数时，每次命令发送按键的重复次数。"
         }
       },
       "security": {
@@ -166,16 +157,34 @@
           "cert_file": "上传新证书或应用程序 (.apk / .p12 / .pem)"
         },
         "data_description": {
-          "auth_profile": "Select the encryption and pairing protocol. 'Auto Detect' automatically negotiates based on TV model and firmware version.",
-          "brand": "Select the TV manufacturer brand to load OEM-specific MQTT topics and client IDs. Use 'Auto Detect' unless pairing fails.",
-          "use_ssl": "Enables TLS/SSL encryption on port 36669. Required for all modern VIDAA TVs (VIDAA U4+). Only disable for older pre-2022 firmware on port 3160.",
-          "cert_file": "Upload an updated VIDAA APK, XAPK, or .p12 keystore to extract and install new certificates into Home Assistant storage."
+          "auth_profile": "选择加密和配对协议。'Auto Detect' 会根据电视型号和固件版本自动协商。",
+          "brand": "选择电视制造商品牌以加载 OEM 专用 MQTT 主题和客户端 ID。除非配对失败，否则请使用 'Auto Detect'。",
+          "use_ssl": "在端口 36669 上启用 TLS/SSL 加密。所有现代 VIDAA 电视（VIDAA U4+）均需开启。仅在 2022 年之前的旧版固件（协议 3160）上禁用。",
+          "cert_file": "上传新版 VIDAA APK、XAPK 或 .p12 密钥库，自动提取并将新证书安装到 Home Assistant 存储中。"
         },
         "sections": {
           "manual_certificates": {
             "name": "手动证书路径（高级）",
             "description": "输入客户端证书和私钥文件的自定义文件系统路径。"
           }
+        }
+      },
+      "mqtt": {
+        "title": "Home Assistant MQTT 桥接",
+        "description": "可选将规范化的电视状态发布到 Home Assistant 的 MQTT 代理，并接收 MQTT 控制命令。{mqtt_status}",
+        "data": {
+          "enable_mqtt": "启用 MQTT 桥接",
+          "mqtt_topic_prefix": "基础主题前缀",
+          "mqtt_allow_commands": "允许通过 MQTT 远程控制",
+          "mqtt_individual_topics": "发布独立状态主题",
+          "mqtt_discovery": "发布 Home Assistant MQTT 自动发现"
+        },
+        "data_description": {
+          "enable_mqtt": "将电视在线状态、规范化的 JSON 状态以及设备功能发布到您的 Home Assistant MQTT 代理。",
+          "mqtt_topic_prefix": "此电视的基础主题路径（例如 vidaa/living_room_tv）。不能包含 MQTT 通配符（+ 或 #）。",
+          "mqtt_allow_commands": "订阅 prefix/set 和 prefix/set/action 主题，以便外部工具（如 Node-RED 或脚本）控制电视。",
+          "mqtt_individual_topics": "除 JSON 状态主题外，还为 power、volume、muted、source、app、channel、picture_mode 和 sound_mode 发布独立的保留主题。",
+          "mqtt_discovery": "在 homeassistant/component/node_id/config 下发布保留的 MQTT 自动发现配置，以便其他 Home Assistant 实例或兼容网关自动发现此电视。"
         }
       }
     },
@@ -187,7 +196,9 @@
       "file_too_large": "上传的文件超过了 150 MB 的大小限制。",
       "no_p12_found": "在上传的压缩包中未找到兼容的 VIDAA PKCS#12 密钥库。",
       "p12_decrypt_failed": "解密证书密钥库失败。无法验证归档密码。",
-      "invalid_pem_bundle": "上传的 PEM/CRT 文件必须同时包含证书和对应的未加密私钥。"
+      "invalid_pem_bundle": "上传的 PEM/CRT 文件必须同时包含证书和对应的未加密私钥。",
+      "invalid_mqtt_topic": "无效的 MQTT 主题前缀。请使用不包含空格、\"//\" 或通配符（+ 或 #）的非空主题路径。",
+      "duplicate_mqtt_topic": "此 MQTT 主题前缀已被另一个 VIDAA 电视条目使用。请为每台电视选择唯一的前缀。"
     }
   },
   "entity": {
@@ -221,7 +232,10 @@
         "name": "使用中"
       },
       "auth_problem": {
-        "name": "Authentication problem"
+        "name": "认证问题"
+      },
+      "keyboard_active": {
+        "name": "键盘激活"
       }
     },
     "button": {
@@ -255,6 +269,18 @@
       },
       "contrast": {
         "name": "对比度"
+      },
+      "color": {
+        "name": "色彩饱和度"
+      },
+      "sharpness": {
+        "name": "画面锐度"
+      },
+      "bass": {
+        "name": "低音增益"
+      },
+      "treble": {
+        "name": "高音增益"
       }
     },
     "switch": {
@@ -384,7 +410,7 @@
   },
   "exceptions": {
     "device_config_entry_not_loaded": {
-      "message": "设备 {device_id} 的 VIDAA 集成未加载。"
+      "message": "设备 {device_id} 的 VIDAA 集成尚未加载。"
     },
     "device_not_valid": {
       "message": "设备 {device_id} 不是有效的 VIDAA 设备。"
@@ -393,55 +419,58 @@
       "message": "实体 {entity_id} 不是有效的 VIDAA 实体。"
     },
     "unhandled_trigger_type": {
-      "message": "不支持触发器类型 {trigger_type}。"
+      "message": "不支持的触发器类型：{trigger_type}。"
     },
     "auth_required": {
-      "message": "Authentication required: Re-pair TV in Settings > Integrations."
+      "message": "需要重新认证：请在 设置 > 设备与服务 中重新配对电视。"
+    },
+    "token_refresh_in_progress": {
+      "message": "电视拒绝了会话令牌；正在后台刷新凭据（如果电视曾断电重启，可能需要重新认证）。"
     },
     "turn_on_failed": {
-      "message": "Wake-on-LAN failed: TV did not wake up."
+      "message": "无法开启电视：电视未唤醒。"
     },
     "device_off": {
       "message": "无法执行操作：电视当前已关机。"
     },
     "ambiguous_target": {
-      "message": "Multiple VIDAA Smart TVs are configured. Please specify a target TV, or use 'all' to target every TV."
+      "message": "已配置多台 VIDAA 智能电视。请指定目标电视，或使用 'all' 控制所有电视。"
     },
     "no_target_device": {
-      "message": "No matching VIDAA Smart TV was found for the specified service call target."
+      "message": "未找到与指定目标匹配的 VIDAA 智能电视。"
     },
     "not_connected": {
-      "message": "TV offline: Device unreachable."
+      "message": "电视离线：无法连接设备。"
     },
     "send_key_failed": {
-      "message": "Failed to send key {key}: {error}"
+      "message": "发送按键 {key} 失败：{error}"
     },
     "empty_key_sequence": {
-      "message": "Sequence must contain at least one key."
+      "message": "按键序列必须包含至少一个按键。"
     },
     "send_key_sequence_failed": {
-      "message": "Failed to send sequence key {key}: {error}"
+      "message": "发送序列按键 {key} 失败：{error}"
     },
     "invalid_channel_digits": {
-      "message": "Channel {channel} contains no valid digits."
+      "message": "频道 {channel} 不包含有效数字。"
     },
     "change_channel_digit_failed": {
-      "message": "Failed to send channel digit {digit}: {error}"
+      "message": "发送频道数字 {digit} 失败：{error}"
     },
     "change_channel_confirm_failed": {
-      "message": "Failed to send channel confirm key: {error}"
+      "message": "发送频道确认键失败：{error}"
     },
     "launch_app_failed": {
-      "message": "Failed to launch app {app_name}: {error}"
+      "message": "启动应用 {app_name} 失败：{error}"
     },
     "set_picture_setting_failed": {
-      "message": "Failed to set picture setting (menu_id={menu_id}): {error}"
+      "message": "设置图像参数失败 (menu_id={menu_id})：{error}"
     },
     "set_sound_setting_failed": {
-      "message": "Failed to set sound setting (menu_id={menu_id}): {error}"
+      "message": "设置声音参数失败 (menu_id={menu_id})：{error}"
     },
     "send_text_input_failed": {
-      "message": "Failed to send text input: {error}"
+      "message": "发送文本输入失败：{error}"
     },
     "cannot_connect": {
       "message": "无法连接到位于 {ip} 的 VIDAA 电视：{error}"
@@ -454,9 +483,9 @@
     "auth_profile": {
       "options": {
         "auto": "自动检测 (推荐)",
-        "modern": "VIDAA 2.0 / 2024+ (vidaa_2024)",
+        "modern": "VIDAA 2.0 / 2024+（现代）",
         "middle": "VIDAA 1.5 / 中期版本 (3000–3285)",
-        "remotenow": "RemoteNOW / 2018–2023 (标准)",
+        "remotenow": "RemoteNOW / 2018–2023（标准）",
         "legacy": "传统静态认证 (2022 年前 / 静态凭据)"
       }
     },
@@ -503,11 +532,11 @@
         },
         "error": {
           "certificates_still_missing": "仍未检测到证书。请确认 hisense.crt 和 hisense.key 已正确放置。",
-          "file_too_large": "The uploaded file exceeds the 150 MB size limit.",
-          "invalid_cert_archive": "Could not extract a valid VIDAA certificate keystore from the uploaded file.",
-          "no_p12_found": "No compatible VIDAA PKCS#12 keystore was found inside the uploaded archive.",
-          "p12_decrypt_failed": "Failed to decrypt the certificate keystore. The archive password could not be verified.",
-          "invalid_pem_bundle": "Uploaded PEM/CRT file must contain both a certificate and an unencrypted private key."
+          "file_too_large": "上传的文件超过了 150 MB 大小限制。",
+          "invalid_cert_archive": "无法从上传的文件中提取有效的 VIDAA 证书密钥库。请检查 APK 或 P12 文件。",
+          "no_p12_found": "上传的归档文件中未找到兼容的 VIDAA PKCS#12 密钥库。",
+          "p12_decrypt_failed": "解密证书密钥库失败。无法验证归档密码。",
+          "invalid_pem_bundle": "上传的 PEM/CRT 文件必须同时包含证书和未加密的私钥。"
         }
       }
     },
@@ -523,8 +552,8 @@
       }
     },
     "legacy_folder_detected": {
-      "title": "Legacy integration folder detected",
-      "description": "The integration has successfully upgraded to VIDAA Smart TV (`{new_domain}`). The old folder `custom_components/{legacy_domain}` is still present on your storage. Please remove `custom_components/{legacy_domain}` and restart Home Assistant to avoid potential component collisions."
+      "title": "检测到旧版集成文件夹",
+      "description": "集成已成功升级为 VIDAA Smart TV (`{new_domain}`)。旧文件夹 `custom_components/{legacy_domain}` 仍存在于存储中。请删除 `custom_components/{legacy_domain}` 并重启 Home Assistant 以避免潜在冲突。"
     },
     "hostname_not_supported": {
       "title": "已配置主机名而非 IP 地址 ({name})",
@@ -533,20 +562,30 @@
   },
   "device_automation": {
     "trigger_type": {
-      "vidaa.turn_on": "请求打开设备"
+      "vidaa.turn_on": "请求打开设备",
+      "vidaa": {
+        "turn_on": "请求打开设备"
+      },
+      "active_app_changed": "当前应用已更改",
+      "input_source_changed": "输入源已更改",
+      "mqtt_connection_lost": "MQTT 连接已断开",
+      "mqtt_connection_restored": "MQTT 连接已恢复"
+    },
+    "extra_fields": {
+      "to": "目标应用或输入源（可选）"
     }
   },
   "triggers": {
     "turn_on": {
-      "name": "请求开启",
-      "description": "当请求打开一台或多台海信 VIDAA 电视时触发。",
+      "name": "开机",
+      "description": "当请求打开一台或多台 VIDAA 智能电视时触发。",
       "fields": {
         "device_id": {
-          "description": "要监听的电视。至少需要选择一个设备或实体。",
+          "description": "要监听的电视。至少需要一个设备或实体。",
           "name": "设备"
         },
         "entity_id": {
-          "description": "要监听的电视媒体播放器。至少需要选择一个实体或设备。",
+          "description": "要监听的电视媒体播放器。至少需要一个设备或实体。",
           "name": "实体"
         }
       }

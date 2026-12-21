@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import sys
 import types
 from unittest.mock import MagicMock
@@ -36,6 +37,11 @@ if "homeassistant.core" not in sys.modules:
         def __init__(self):
             self.config_entries = MagicMock()
             self.services = MagicMock()
+            self.bus = MagicMock()
+            self.bus.async_listen_once = MagicMock(return_value=lambda: None)
+            self.bus.async_listen = MagicMock(return_value=lambda: None)
+            self.config = MagicMock()
+            self.config.components = set()
             self.data = {}
 
     class ServiceCall:
@@ -51,9 +57,12 @@ if "homeassistant.core" not in sys.modules:
         OPTIONAL = "optional"
 
     def callback(func):
+        with contextlib.suppress(AttributeError, TypeError):
+            func._hass_callback = True
         return func
 
     core.HomeAssistant = HomeAssistant
+    core.Event = MagicMock
     core.ServiceCall = ServiceCall
     core.SupportsResponse = SupportsResponse
     core.callback = callback
@@ -65,6 +74,8 @@ if "homeassistant.core" not in sys.modules:
 # const
 if "homeassistant.const" not in sys.modules:
     const = types.ModuleType("homeassistant.const")
+    const.EVENT_COMPONENT_LOADED = "component_loaded"
+    const.EVENT_HOMEASSISTANT_STOP = "homeassistant_stop"
     const.STATE_OFF = "off"
     const.STATE_ON = "on"
     const.STATE_PAUSED = "paused"
@@ -97,6 +108,11 @@ if "homeassistant.const" not in sys.modules:
 # config_entries
 if "homeassistant.config_entries" not in sys.modules:
     config_entries = types.ModuleType("homeassistant.config_entries")
+    config_entries.SOURCE_USER = "user"
+    config_entries.SOURCE_REAUTH = "reauth"
+    config_entries.SOURCE_RECONFIGURE = "reconfigure"
+    config_entries.SOURCE_SSDP = "ssdp"
+    config_entries.SOURCE_ZEROCONF = "zeroconf"
 
     class ConfigEntryState:
         LOADED = "loaded"
@@ -205,11 +221,15 @@ if "homeassistant.config_entries" not in sys.modules:
         def async_create_entry(self, *, title="", data=None):
             return {"type": "create_entry", "title": title, "data": data or {}}
 
+    class OptionsFlowWithReload(OptionsFlow):
+        automatic_reload: bool = True
+
     ConfigFlowResult = dict
     config_entries.ConfigEntryState = ConfigEntryState
     config_entries.ConfigEntry = ConfigEntry
     config_entries.ConfigFlow = ConfigFlow
     config_entries.OptionsFlow = OptionsFlow
+    config_entries.OptionsFlowWithReload = OptionsFlowWithReload
     config_entries.ConfigFlowResult = ConfigFlowResult
     ha.config_entries = config_entries
     sys.modules["homeassistant.config_entries"] = config_entries

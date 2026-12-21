@@ -26,7 +26,7 @@ When an automation or manual service call fails, Home Assistant displays an erro
 | **`Failed to send key sequence at step {index} ({key}): {error}`**<br>(`send_key_sequence_failed`) | The sequence was interrupted (e.g. TV disconnected, command timed out, or unmapped key at step *N*). | Check the error details for the specific key step that failed. Increase `delay` between keys (e.g., to `0.5`s or `1.0`s) to give the TV OS time to process each keypress. |
 | **`Channel digits must contain numbers only: {channel}`**<br>(`invalid_channel_digits`) | The `change_channel` action received non-numeric characters (e.g., letters or spaces). | Provide only numeric digits or dot-separated channel numbers (e.g. `10`, `70`, `7.1`). |
 | **`Failed to send channel digit {digit}: {error}`**<br>(`change_channel_digit_failed`) | Communication with the TV failed while sending one of the numeric channel keys (`KEY_0` - `KEY_9`). | Ensure the TV is currently in Live TV / Antenna tuner mode before changing channels. If the TV is in an HDMI input or streaming app, tune to Live TV first. |
-| **`Failed to send channel confirmation key {key}: {error}`**<br>(`change_channel_confirm_failed`) | The TV failed to receive the trailing confirmation key (`KEY_OK` / `KEY_ENTER`). | Increase `digit_delay` in the service call (e.g., `digit_delay: 0.5`) to allow slower TV tuners to register digits before confirmation. |
+| **`Failed to send channel confirmation key {key}: {error}`**<br>(`change_channel_confirm_failed`) | The TV failed to receive the trailing confirmation key (`KEY_OK` / `KEY_ENTER`). | Increase `delay` in the service call (e.g., `delay: 0.5`) to allow slower TV tuners to register digits before confirmation. |
 | **`Failed to launch app {app_name}: {error}`**<br>(`launch_app_failed`) | The app name or app ID is not installed on this TV, or the TV OS rejected the launch payload. | Verify that the app is installed and visible in the TV's native app launcher. Check `media_player.<tv_name>` attributes for the list of available sources/apps. |
 | **`Failed to set picture setting {setting} to {value}: {error}`**<br>(`set_picture_setting_failed`) | The requested picture preset or numeric value is out of range or not supported on this TV model. | Use the built-in UI select/number entities (e.g., `select.<tv_name>_picture_mode`) or check supported modes in the TV settings menu. |
 | **`Failed to set sound setting {setting} to {value}: {error}`**<br>(`set_sound_setting_failed`) | The requested sound mode is unsupported or ARC/eARC soundbar control is overriding TV internal sound modes. | If an external soundbar or AV receiver is connected via eARC, sound modes may be locked by the external audio device. |
@@ -36,15 +36,15 @@ When an automation or manual service call fails, Home Assistant displays an erro
 
 ## 🔌 Connection & Network Issues
 
-### 1. TV Shows "Unavailable" When Powered Off
+### 1. TV Shows "Off" or Secondary Controls Show "Unavailable" When Powered Off
 * **Explanation:** VIDAA OS operates in two tiers of standby:
-  1. **Light Standby (Screen Off)**: MQTT broker stays active for ~5-15 minutes after power-off.
-  2. **Deep Standby (Cold Sleep)**: The TV powers down its main system board and Wi-Fi chip to comply with EU/international eco-power regulations (<0.5W). In this state, the TV cannot maintain a TCP/MQTT socket connection and will appear **unavailable** in Home Assistant.
+  1. **Light Standby (Screen Off)**: MQTT broker stays active for ~5–15 minutes after power-off.
+  2. **Deep Standby (Cold Sleep)**: The TV powers down its main system board and Wi-Fi chip to comply with EU/international eco-power regulations (<0.5W). In this state, the TV cannot maintain a TCP/MQTT socket connection: `media_player.<tv>` remains available in the **`off`** state (so Wake-on-LAN can wake it), while secondary entities that require a live MQTT connection become **`unavailable`**.
 * **Solution:**
   * Go to TV **Settings** → **Network** / **System** → **Advanced Settings** and enable:
     * **Wake on LAN / Network Standby** (or **Mobile App Turn On / TV Auto Action**)
     * **Fast Start / Fast Boot** (if available)
-  * Configure Wake-on-LAN in the integration's Options Flow (burst count 3-5 packets) so Home Assistant can wake the TV over the network when you press Power On.
+  * Enable **Wake on LAN** (and set **Secondary MAC Address** if applicable) under **Power & Network** in the integration's Options Flow so Home Assistant automatically sends multi-burst WoL magic packets when you press Power On.
   * See [`power_and_standby_settings.md`](power_and_standby_settings.md) for TV firmware setting guides.
 
 ### 2. Connection Refused on Port 36669
@@ -61,6 +61,12 @@ When an automation or manual service call fails, Home Assistant displays an erro
 ### 3. Wake-on-LAN Does Nothing When Tested Immediately After Powering Off
 * **Explanation**: You cannot test Wake-on-LAN immediately after turning off the TV. For the first ~15 minutes after power-off, the TV remains in transitional Fast Boot standby (~7.5W). In this state, the network card is not in low-power L2 sleep mode and **completely ignores Wake-on-LAN magic packets**. During this 15-minute window, the TV only wakes via software MQTT (`KEY_POWER`) or the remote.
 * **Solution**: Wait **15 to 20 minutes** after turning the TV off. Once the TV drops into true regulatory deep sleep (0.0W on a smart plug), the network chip enters low-power listening mode and will respond to Wake-on-LAN magic packets.
+* **How the integration handles this**: While the TV is still connected over MQTT in standby (`fake_sleep`), **Turn On** sends only a single `KEY_POWER` command and **no** Wake-on-LAN packet. Sending both could wake some models and then toggle them straight back off. Wake-on-LAN is used when the TV is in deep sleep (MQTT disconnected), or as a fallback if `KEY_POWER` fails and drops the connection. (If the TV dropped into deep sleep abruptly without closing its TCP socket, a turn-on attempt during the brief keepalive window before MQTT detects the disconnect may need a second press to trigger Wake-on-LAN.)
+
+### 4. TV Turns On for 1–2 Seconds, Then Switches Back Off
+* **Explanation**: VIDAA power is a toggle, so a Wake-on-LAN packet plus a `KEY_POWER` command sent in quick succession can wake the TV and immediately switch it off again. Older integration versions did this when turning the TV on shortly after turning it off.
+* **Solution**: Update to the latest release, which sends only `KEY_POWER` while the TV is still connected in standby. If it still happens, enable debug logging for the integration, call `media_player.turn_on` once, and share the log lines mentioning `KEY_POWER`, `standby` and `WoL` in a GitHub issue.
+* **Related error**: `Failed to turn on TV: it did not wake up.` (`turn_on_failed`) means the TV did not respond to the wake attempt. Check that the TV is reachable on port `36669` and, for deep sleep, that Wake on LAN is enabled in the TV and the integration.
 
 ---
 
@@ -71,7 +77,7 @@ When an automation or manual service call fails, Home Assistant displays an erro
 * **TV Hardware Clock Drift (Firewall-Blocked / Isolated IoT LANs):** VIDAA OS lacks a battery-backed Real-Time Clock (RTC). If the TV is completely cut off from the internet by a router firewall or DNS sinkhole (e.g. AdGuard / Pi-hole) without an NTP redirect rule, its internal clock will drift or reset after reboots/power cycles. The TV's MQTT broker rejects modern timestamped authentication challenges if the TV's internal clock differs from real time by more than ±60–120 seconds, resulting in a silent connection failure (`rc: 5 / 135`) without ever displaying the 4-digit PIN. Temporarily allow outbound internet access (or check TV Settings → System → Time/Date, verify the time, and power-cycle the TV). See [Section 6 of Network Requirements](network_requirements.md#6-tv-hardware-clock-ntp-sync--isolated-iot-lans-wan-blocked) for long-term UDP 123 NAT redirection.
 * **Mobile App Conflict:** VIDAA TVs typically allow only one active remote control session at a time. If the official **RemoteNOW** or **VIDAA** mobile app is currently running on a phone or tablet, close the mobile app completely before starting pairing in Home Assistant.
 * **Keystore Bundle Filename:** Verify that `client_mobile_android.p12` or `El.p12` is in `/config/ssl/`.
-* **Stale Pairing Cache:** In Home Assistant, restart the config flow or trigger re-pairing via the **Start re-authentication** button (`button.<tv_name>_start_re_authentication` or `button.<tv_name>_trigger_re_pairing`).
+* **Stale Pairing Cache:** In Home Assistant, restart the config flow or trigger re-pairing via the **Start re-authentication** button (`button.<tv_name>_start_re_authentication`).
 * **Expired PIN:** PIN codes displayed on the TV screen expire after 60 seconds. Enter the 4-digit code promptly.
 
 ### 2. Frequent Token Loss or Prompts to Re-Authenticate
@@ -81,6 +87,7 @@ When an automation or manual service call fails, Home Assistant displays an erro
   * Power streaming sticks from a wall AC adapter rather than the TV's USB ports.
   * In TV Settings, disable **Auto Standby with No Signal**.
   * Keep Home Assistant's client certificates properly configured in `/config/ssl/` as documented in [`certificates.md`](certificates.md) to enable automatic mutual TLS authentication.
+  * If a transient standby wake triggered re-authentication (`rc: 4` / `rc: 134`), try pressing **Force Reconnect** (`button.<tv_name>_force_reconnect`) while the TV is awake — it will attempt a live reconnect and automatically clear the re-authentication warning if the TV accepts the session again.
 
 * **Automated Alerts via Authentication Problem Sensor:**
   * When stored tokens are wiped or invalidated by the TV broker, the diagnostic entity `binary_sensor.<tv_name>_authentication_problem` turns `on` and Home Assistant displays a persistent Repairs notification. You can automate instant notifications using:
@@ -98,8 +105,8 @@ When an automation or manual service call fails, Home Assistant displays an erro
           message: "The TV broker invalidated stored tokens. Open Home Assistant Repairs to re-pair."
     ```
 
-### 3. Broker Rejection or "Not Authorized" Error (`rc: 5` / `rc: 135`)
-An MQTT return code of `rc: 5` (MQTT 3.1.1) or `rc: 135` (MQTT 5.0) indicates that the mutual TLS handshake completed successfully, but the TV's internal broker explicitly rejected the generated client credentials. This is caused by one of two issues:
+### 3. Broker Rejection or "Not Authorized" Error (`rc: 4` / `rc: 5` / `rc: 134` / `rc: 135`)
+An MQTT return code of `rc: 4` / `rc: 5` (MQTT 3.1.1) or `rc: 134` / `rc: 135` (MQTT 5.0) indicates that the mutual TLS handshake completed successfully, but the TV's internal broker rejected the session token or generated credentials (`rc: 4` / `134` typically means an invalidated/expired token; `rc: 5` / `135` typically means clock drift or brand mismatch). This is caused by one of three issues:
 
 * **Cause A: TV Hardware Clock Drift / Missing NTP (WAN-Blocked Sets):**
   * Modern VIDAA firmware validates the HMAC-SHA256 / MD5 password signature against the TV's internal real-time clock. If the TV's system clock is skewed by more than ~60–120 seconds relative to real UTC time, authentication fails with `rc: 5 / 135`.
@@ -115,6 +122,12 @@ An MQTT return code of `rc: 5` (MQTT 3.1.1) or `rc: 135` (MQTT 5.0) indicates th
     * Keep **Brand Profile** set to **Auto Detect (Recommended)**. When enabled, the integration queries UPnP port `38400` / `18400` to extract `brand=` from `<modelDescription>` or cascades through supported candidate OEM brands (`tos`, `loe`, `tpv`, `shp`, `jvc`, `tpo`).
     * If adding a device across an isolated VLAN where UPnP is blocked and cascade is exhausted, open **Settings → Devices & Services → VIDAA Smart TV → Configure → Security** and manually select your device's brand from the dropdown.
     * Inspect `sensor.<tv_name>_session_status` attributes (`brand_profile`, `active_brand`, `auth_profile`) to view the currently configured brand profile and active OEM brand in real time.
+
+* **Cause C: Invalidated or Wiped Session Token (`rc: 4` / `rc: 134`):**
+  * The TV stores issued session tokens in volatile RAM. If the TV rebooted, experienced a firmware background wake/reset, or entered deep standby without preserving RAM, it rejects the stored token with `rc: 4` / `134`.
+  * **Fix:**
+    * Wait ~2 minutes (the integration retries up to 4 times across ~105s) or press **Force Reconnect** while the TV is awake.
+    * If the TV still rejects the token, open **Settings → System → Repairs** and complete the **Re-authenticate** 4-digit PIN prompt.
 
 ### 4. Baseline Verification: Testing with the Official VIDAA App (iOS & Android)
 * If Home Assistant fails to discover your TV or the 4-digit pairing PIN never appears on your TV screen, testing with the official companion mobile app is the fastest way to confirm whether your TV hardware and network are ready:
@@ -173,8 +186,6 @@ An MQTT return code of `rc: 5` (MQTT 3.1.1) or `rc: 135` (MQTT 5.0) indicates th
   * When inspecting the TV's internal web browser or local system logs, you may see Phoenix service calls (`vowOS.tvinfo.getBrightness()`, `setBrightness()`, `vowOS.tvinfo.getContrast()`).
   * These services run via internal TV loopback daemons (`http://127.0.0.1:9009` / `https://127.0.0.1:9888`) bound strictly to `localhost` inside the TV's operating system.
   * They are firewalled against inbound LAN connections for security and are **not bridged to the TV's external MQTT daemon**. Home Assistant communicates purely out-of-band over the local network via MQTT and cannot invoke TV-internal loopback APIs.
-
----
 
 ---
 

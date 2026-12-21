@@ -29,7 +29,7 @@ for p in (REPO_ROOT, SCRIPT_DIR, HA_CONFIG_DIR):
 
 # Check required core client dependencies
 missing = []
-for pkg in ("aiomqtt", "cryptography"):
+for pkg in ("aiomqtt", "cryptography", "defusedxml", "aiohttp"):
     try:
         __import__(pkg)
     except ImportError:
@@ -50,6 +50,8 @@ from custom_components.vidaa.protocol.discovery import (
     BRAND_MAP,
     format_drift_human,
     get_arp_mac,
+)
+from custom_components.vidaa.tv.fingerprint import (
     get_tv_timestamp,
     probe_upnp_services,
 )
@@ -984,12 +986,12 @@ def do_state(
 
 
 def do_wake(ip: str, mac: str) -> None:
-    print(f"\n[WOL] Sending Wake-on-LAN magic packet to {mac} (Target IP: {ip})...")
+    print(f"\n[WOL] Sending Wake-on-LAN magic packet (Target IP: {ip})...")
     success = VidaaClient.send_wake_on_lan(mac=mac, ip=ip)
     if success:
-        print(f"✅ Wake-on-LAN magic packet successfully broadcast for MAC {mac}.")
+        print(f"✅ Wake-on-LAN magic packet successfully broadcast for target {ip}.")
     else:
-        print(f"❌ Failed to send Wake-on-LAN packet for MAC {mac}.")
+        print(f"❌ Failed to send Wake-on-LAN packet for target {ip}.")
 
 
 def do_upnp(ip: str) -> None:

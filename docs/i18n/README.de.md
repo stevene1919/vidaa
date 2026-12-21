@@ -77,10 +77,11 @@ Unterstützt offiziell **alle Smart-TVs mit VIDAA OS** (Kopplung per **4-stellig
 
 - **100 % Lokale LAN-Steuerung (`iot_class: local_push`)**: Vollständig lokal, keine Cloud-Abhängigkeit, funktioniert in isolierten IoT-VLANs.
 - **Komfortabler Browser-Upload für Zertifikate**: Laden Sie offizielle App-Pakete (`.apk`/`.xapk`), PKCS#12-Schlüsseldateien (`.p12`/`.pfx`) oder `.pem`-Bundles direkt über die Home Assistant-Weboberfläche hoch – mit automatischer Extraktion im Arbeitsspeicher, Kennwort-Entschlüsselung und Marken-Erkennung ganz ohne Terminal- oder Samba-Befehle.
-- **Mediaplayer**: Ein-/Ausschalten, Lautstärkeregelung, Eingangsquellen, Senderumschaltung, App-Start und kontextsensitive Tasten (Senderwechsel im Live-TV, Titelsprung in Apps).
-- **Bild & Tonjustierung (`select` & `number`)**: Bildmodi (`Standard`, `Kino`, `Dynamisch`, `Sport`, `Filmmaker`) und Helligkeit/Kontrast/Hintergrundbeleuchtung einstellen; Tonmodi und Tonausgabe umschalten.
+- **Mediaplayer (`media_player`)**: Ein-/Ausschalten, Lautstärkeregelung, Eingangsquellen, Senderumschaltung, App-Start, kontextsensitive Tasten (Senderwechsel im Live-TV, Titelsprung in Apps), **Medienbrowser** mit Live-TV-Sender-Voreinstellungen, **Mediensuche** (`media_player.search_media`) sowie **UPnP-`AVTransport`-Medienwiedergabe** (`play_media` für HTTP-URLs & `media-source://`).
+- **Bild & Tonjustierung (`select` & `number`)**: Bildmodi (`Standard`, `Kino`, `Dynamisch`, `Sport`, `Filmmaker`), Helligkeit/Kontrast/Hintergrundbeleuchtung sowie deaktivierbare **Farbsättigungs-**, **Bildschärfe-**, **Tiefen-** und **Höhen-Regler** (automatisch erkannt beim TV-Probe-Lauf); Tonmodi und Tonausgabe.
 - **Dedizierte Fernbedienung (`remote`)**: Steuerkreuz-Navigation, Zifferntasten, Menü, Farbtasten und konfigurierbare Tastenwiederholung.
-- **Einschalt-Automationen (`device_trigger`)**: Native Unterstützung für `vidaa.turn_on`-Trigger zum Schalten von Zwischensteckern oder Wake-on-LAN.
+- **Geräte-Automationen & Trigger (`device_trigger`)**: Native Unterstützung für `vidaa.turn_on` (Zwischenstecker / Wake-on-LAN) sowie Geräte-Trigger für **Aktive App geändert**, **Eingangsquelle geändert**, **MQTT-Verbindung getrennt** und **MQTT-Verbindung wiederhergestellt**.
+- **Optionale bidirektionale MQTT-Brücke**: Stellt normalisierten TV-Status/Infos, optionale **Home Assistant MQTT-Discovery** (`mqtt_discovery`) und optionale Steuerbefehle über die integrierte Home Assistant MQTT-Integration für Node-RED, sekundäre HA-Instanzen und externe Tools bereit ([MQTT-Brücken-Leitfaden](../mqtt_bridge.md)).
 
 ---
 
@@ -96,3 +97,4 @@ Unterstützt offiziell **alle Smart-TVs mit VIDAA OS** (Kopplung per **4-stellig
 | 🔒 **[Erweiterte SSL-Zertifikate](../certificates.md)** | Dateipfade, eigene PEM-Zertifikate und OpenSSL-Befehle. |
 | 🧪 **[CLI-Test & Diagnose-Tools](../cli_tools.md)** | Eigenständige Werkzeuge (`scripts/test_client.py`, `scripts/diag.sh`). |
 | 🩺 **[Fehlerbehebung & Problembehebung](../troubleshooting.md)** | Diagnose und Lösungen für Verbindungs- und Kopplungsfehler. |
+| 📡 **[Home Assistant MQTT-Brücke](../mqtt_bridge.md)** | Optionale bidirektionale MQTT-Statusveröffentlichung und Fernsteuerung für Node-RED und Skripte. |

@@ -30,6 +30,22 @@ class TvUpnpMixin(_ClientAttrBase):
         """Retrieves playback transport info (PLAYING, STOPPED, etc.) via UPnP AVTransport."""
         return await self.upnp.async_get_transport_info()
 
+    async def async_upnp_set_av_transport_uri(self, uri: str, metadata: str = "") -> bool:
+        """Sets active media URI via UPnP AVTransport SetAVTransportURI."""
+        return await self.upnp.async_set_av_transport_uri(uri, metadata)
+
+    async def async_upnp_play(self, speed: str = "1") -> bool:
+        """Starts UPnP AVTransport playback."""
+        return await self.upnp.async_play(speed)
+
+    async def async_upnp_stop(self) -> bool:
+        """Stops UPnP AVTransport playback."""
+        return await self.upnp.async_stop()
+
+    async def async_upnp_play_uri(self, uri: str, metadata: str = "") -> bool:
+        """Casts a media URI via UPnP AVTransport (SetAVTransportURI + Play)."""
+        return await self.upnp.async_play_uri(uri, metadata)
+
     async def async_upnp_probe(self) -> dict[str, Any] | None:
         """Probes UPnP endpoint for fast sub-second reachability and status."""
         return await self.upnp.async_probe()

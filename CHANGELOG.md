@@ -39,10 +39,136 @@ You MUST adhere strictly to the following semantic structure for any new release
 ---
 
 ### 💬 Feedback & Bug Reports
-Please report any issues or feedback on [GitHub Issues](https://github.com/stevene1919/vidaa/issues) or Discussions!
+Please report any issues or feedback on [GitHub Issues](https://github.com/stevene1919/vidaa/issues)!
 -->
 
-## [Unreleased]
+## [3.7.0] - 2026-12-22
+
+### ☕ Support the Project
+
+[![Support on Ko-fi](https://img.shields.io/badge/Support%20on-Ko--fi-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/stevene_)
+
+---
+
+Hi everyone! **v3.7.0** is a stability, compatibility, and protocol-refinement release that fixes **Turn on** device trigger automations ([#88](https://github.com/stevene1919/vidaa/issues/88)), prevents TVs from turning back off after waking from standby ([#89](https://github.com/stevene1919/vidaa/issues/89)), resolves Home Assistant 2026.12+ deprecation warnings ([#85](https://github.com/stevene1919/vidaa/issues/85)), and expands channel, keyboard, and remote key support.
+
+---
+
+### 🌟 What's New & Highlights
+
+- **Fixed "Turn on" Automation Trigger**:
+  - Automations that use the VIDAA **Turn on** trigger now run when you turn the TV on from a dashboard card, script, or the `media_player.turn_on` / `remote.turn_on` actions.
+  - Previously the trigger was never connected, so Home Assistant skipped your automation and went straight to Wake-on-LAN, which could take around 30 seconds to time out when the TV was in deep standby.
+  - Issue link: ([#88](https://github.com/stevene1919/vidaa/issues/88)).
+- **Fixed TV Turning Back Off After Turn On From Standby**:
+  - Turning the TV on shortly after switching it off no longer makes it light up for a second or two and then power straight back off.
+  - When the TV is still reachable in standby, the integration now wakes it with a single power command instead of also sending a Wake-on-LAN packet, which on some models woke the TV and then toggled it off again.
+  - Turning the TV on from deep sleep is unchanged and still uses Wake-on-LAN.
+  - If the power command fails while the TV is still connected, the error now reads "Failed to turn on TV" rather than mentioning Wake-on-LAN.
+  - Issue link: ([#89](https://github.com/stevene1919/vidaa/issues/89)).
+- **More Resilient Reconnect & Recovery**:
+  - Widened the broker-rejection retry window (~105 seconds across 4 attempts) so brief standby/maintenance wakes do not prematurely lock the integration into a re-authentication prompt.
+  - Pressing **Force reconnect** now tries a live reconnect even when re-authentication is flagged, clearing the warning automatically if the TV accepts the session again, and reports clearly when a background token refresh is in progress.
+  - Added passive SSDP/Zeroconf self-healing: when Home Assistant sees the TV announce itself on the network while disconnected or flagged for re-authentication, it quietly nudges reconnection or tries a background token refresh (with no polling and no requirement for SSDP/UPnP).
+- **Home Assistant 2026.12+ Compatibility & Docs**:
+  - Updated the integration's **Configure** options flow and device info registration to eliminate Home Assistant 2026.12+ deprecation warnings ([#85](https://github.com/stevene1919/vidaa/issues/85)).
+  - Updated the [Compatibility Matrix](docs/compatibility_matrix.md) with newly reported TV models (`50A6101EE`, `MSD6886` VIDAA 5.x, `65U70QEVS`, `75U79D Pro`) and documented the DLNA `Content-Length` requirement for UPnP casting.
+- **Improved Picture & Sound Setting Commands**:
+  - Updated picture and sound setting commands to match the format expected by compatible VIDAA TVs, improving reliability when changing picture modes, sound modes, and calibration sliders.
+- **Automatic Live TV Channel List & Direct Channel Tuning**:
+  - Supported TVs now automatically fetch their Live TV channel list and tune directly to channels without simulating number button presses when selected from the Media Browser or `play_media`.
+- **On-Screen Keyboard Active Sensor & Instant List Refreshes**:
+  - Added an optional **Keyboard active** binary sensor (disabled by default) that turns on when the TV opens its on-screen keyboard.
+  - Added automatic refreshes when the TV reports newly plugged-in inputs or updated app/channel lists.
+- **Extended Remote Key Aliases**:
+  - Added friendly aliases for transport, PVR/recording, timeshift, audio track/channel, and TV mute keys (`next`, `previous`, `timeshift`, `record`, `pvr`, `mts`, `language`, `audio_tracks`, `audio_channels`, `save_power`, `tv_mute`, `tv_unmute`).
+
+---
+
+<details>
+<summary>🛠️ <b>Full Technical Details & Refactoring</b> (Click to expand)</summary>
+
+- `PluggableAction.__bool__()` is falsy until a trigger is attached, so the `turn_on` registration guard in `VidaaMediaPlayer.async_added_to_hass()` now checks `is not None`.
+- Added regression test `tests/test_turn_on_registration.py`, plus coverage for `remote.turn_on`, `select_source` wake, and unregister on entity removal.
+- `async_turn_on_tv` now sends `KEY_POWER` without Wake-on-LAN while MQTT is connected in standby/`fake_sleep`; WoL is only sent when MQTT is disconnected or `KEY_POWER` fails and drops the connection. If `KEY_POWER` fails while still connected it returns `False` without WoL.
+- `turn_on_failed` message reworded (all locales) as it no longer implies Wake-on-LAN was attempted.
+- Added `tests/protocol/test_token_expiry.py` (token expiry boundaries, awake/proactive refresh backoff, broker-rejection escalation, sensor/diagnostics clock-offset math) and extra power/WoL unit and journey tests.
+- Removed unused `CONF_REFRESH_IN_STANDBY` / `DEFAULT_REFRESH_IN_STANDBY` constants from `const.py`.
+- Widened `TokenLifecycleManager` broker rejection retry window (`MAX_BROKER_REJECTION_ATTEMPTS = 4`, `BROKER_REJECTION_DELAYS = (15.0, 30.0, 60.0)`).
+- Extracted `async_force_reconnect_client` in `helpers.py` so `VidaaForceReconnectButton` attempts live recovery even when `auth_failed` is set and surfaces `token_refresh_in_progress` on active rejection/refresh, and added passive SSDP/Zeroconf recovery in `DiscoveryFlowMixin._maybe_trigger_discovery_recovery` with a 300s cooldown (`tests/platforms/test_auth_recovery.py`).
+- Migrated `VidaaOptionsFlowHandler` to `OptionsFlowWithReload` and passed optional `DeviceInfo` fields to the constructor in `entity.py` to resolve Home Assistant 2026.12 deprecation warnings.
+- Documented DLNA `Content-Length` requirement for UPnP casting (`docs/services_and_automations.md`) and updated `docs/compatibility_matrix.md` from recent issues.
+- Updated `tv/settings.py` (`_build_setting_set_payload`) to publish `action: "set_value"` with `menu_value_type` (`"int"` / `"string"`) and query both `ui_service` and `platform_service` `actions/picturesetting`.
+- Added `getchannellistinfo`, `channellist`, and `changechannel` (`channel_param`) support across `tv/channels.py`, `tv/actions_input.py`, `tv/media_actions.py`, `tv/state.py`, `tv/callbacks.py`, and `protocol/dispatcher.py`.
+- Subscribed to `vkbinvoke`, `bwsinputdata`, `sourceinsert`, `applistverchange`, and `channelverchange` broadcasts in `protocol/mqtt_session.py` and added `VidaaKeyboardActiveBinarySensor` (`binary_sensor.py`, `strings.json`, all 13 `translations/*.json`).
+- Added extended RemoteNOW `KEY_*` aliases in `tv/aliases_keys.py`, updated `docs/protocol_architecture.md`, and added unit tests in `tests/tv/test_remotenow_features.py` and `tests/tv/test_settings_actions.py`.
+
+</details>
+
+---
+
+### 💬 Feedback & Bug Reports
+Please report any issues or feedback on [GitHub Issues](https://github.com/stevene1919/vidaa/issues)!
+
+---
+
+## [3.7.0-beta.1] - 2026-12-14
+
+### ☕ Support the Project
+
+If this integration makes controlling your smart home entertainment a breeze, consider supporting continued open-source development and reverse-engineering:
+
+[![Support on Ko-fi](https://img.shields.io/badge/Support%20on-Ko--fi-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/stevene_)
+
+---
+
+This **v3.7.0-beta.1** pre-release introduces an optional bidirectional Home Assistant MQTT Bridge with optional Auto-Discovery, browsable Live TV channel presets, Media Search, UPnP `AVTransport` casting, extended device triggers, extra probed picture/sound sliders, complete 12-locale translations, and Home Assistant 2026.12+ & legacy TV fixes ([#85](https://github.com/stevene1919/vidaa/issues/85), [#87](https://github.com/stevene1919/vidaa/issues/87)).
+
+---
+
+### 🌟 What's New & Highlights
+
+- **MQTT Bridge Auto-Discovery**: Added an optional **Publish Home Assistant MQTT Discovery** toggle so secondary Home Assistant instances or compatible hubs can automatically discover the TV and its controls without manual YAML.
+- **Browsable Live TV Channel Presets**: Configure your favourite Live TV channels in **Playback & Sources** (or let the TV populate them automatically as you tune) to browse and launch channels directly from the Media Browser.
+- **Media Search (`async_search_media`)**: Search across installed apps, input sources, and Live TV channel presets from Home Assistant's Media Browser and Assist/Voice.
+- **UPnP `AVTransport` Media Casting**: Added `SetAVTransportURI`, `Play`, and `Stop` UPnP casting support for HTTP media URLs and `media-source://` items (such as TTS announcements and local media) in `play_media`.
+- **Additional Device Triggers**: Expanded device automation triggers beyond **Turn on** to include **Active app changed**, **Input source changed**, **MQTT connection lost**, and **MQTT connection restored** (with optional target filtering).
+- **Extra Probed Picture & Sound Sliders**: Added disabled-by-default **Color**, **Sharpness**, **Bass**, and **Treble** calibration sliders that automatically appear when reported by the TV's menu probe.
+
+- **Optional Bidirectional Home Assistant MQTT Bridge**:
+  - Expose normalized TV availability, state JSON, and device capabilities directly through Home Assistant's built-in MQTT integration — no TV certificates or pairing required for external tools like Node-RED, scripts, or secondary dashboards.
+  - Opt in to remote control topics (`<prefix>/set` and `<prefix>/set/<action>`) for power, volume, mute, media transport, audio-only mode, sources, apps, keys, channels, text input, and picture/sound settings, plus optional per-attribute retained topics and a read-only `<prefix>/get` refresh/poll trigger.
+  - Automatically starts if Home Assistant's MQTT integration finishes loading after VIDAA, re-syncs state on broker reconnect, and ignores retained command messages for safety.
+- **Streamlined Onboarding**:
+  - Removed the extra post-pairing options step during initial setup and applied safe defaults automatically, getting new TVs into Home Assistant faster while keeping all advanced options available under **Configure**.
+- **Complete 12-Locale Translations & Documentation**:
+  - Completed and verified translations across all 12 supported languages and localized READMEs (`de`, `es`, `fr`, `it`, `pl`, `pt`, `pt-BR`, `ru`, `sr`, `sr-Latn`, `uk`, `zh-Hans`).
+- **Connection, Power & Compatibility Hardening**:
+  - **Token Refresh & Session Recovery**: Prevented token refresh failures or concurrent reconnects from dropping the TV connection or overwriting valid credentials, and eliminated a spurious 2-second disconnect flap during integration reloads.
+  - **Legacy Certificate & UPnP Support**: Restored compatibility for older RSA/SHA-1 client certificates under OpenSSL 3.x, added UPnP port fallback (`38400` / `18400`) for both XML queries and SOAP actions, and ensured `verify_ssl=True` fails closed if the CA file is missing.
+  - **Home Assistant 2026.12+ & Legacy TV Fixes ([#85](https://github.com/stevene1919/vidaa/issues/85), [#87](https://github.com/stevene1919/vidaa/issues/87))**: Updated `DeviceInfo` construction to pass optional fields cleanly for Home Assistant 2026.12+ ([#85](https://github.com/stevene1919/vidaa/issues/85)), and enabled `gettvstate` state querying on connect strictly for `legacy`/`static` auth profiles ([#87](https://github.com/stevene1919/vidaa/issues/87)).
+  - **Power & Wake-on-LAN Reliability**: Prevented overlapping turn-on calls in standby from sending duplicate power toggles, isolated per-target Wake-on-LAN errors, improved reauth brand/turn-off state handling, and consistently applied source filtering in the Media Browser.
+
+---
+
+<details>
+<summary>🛠️ <b>Full Technical Details & Refactoring</b> (Click to expand)</summary>
+
+- **MQTT Bridge (`custom_components/vidaa/mqtt/`)**:
+  - Added `VidaaMqttBridge`, `MqttPublishMixin`, schema/topic validators (`is_mqtt_loaded`, `is_mqtt_available`, `validate_topic_prefix`), and command handlers with `fallback` from `audio_output_mode` to `volume_type`, serialized availability publishing (`_availability_lock`), `_generation`/`_starting` lifecycle guards, `@callback` event listeners, and bounded `channel` (10 digits) / `key_sequence` (50 keys) limits.
+- **Protocol & TV Engine (`protocol/`, `tv/`)**:
+  - Wrapped `async_refresh_tokens()` in `try/finally` with `_refresh_session_paused` coordination, truthy `accesstoken` checks, and `or` fallbacks; prevented `async_handle_auth_rejection()` / `schedule_rejected_retry()` from cancelling an active `auth_refresh_task`.
+  - Suppressed disconnect debounce timers on intentional `_mqtt_session_loop` cancellation and cancelled/awaited `_clock_sync_task` in `async_disconnect()` before closing `upnp`.
+  - Added `DEFAULT:@SECLEVEL=1` cipher configuration in `build_mqtt_ssl_context()`, fail-closed `verify_ssl=True` CA file validation, `try/finally` cleanup of pairing futures, `async_send_soap()` candidate-port fallback, and post-settle cooldown re-checks in `async_turn_on_tv()`.
+- **Codebase Modularization & Compliance**:
+  - Modularized oversized files across `protocol/`, `tv/`, `sensor/`, `services/`, and `mqtt/` so every Python module under `custom_components/vidaa/` stays at or below 300 lines, enforced by `test_module_size_limit_compliance` and translation parity checks.
+
+</details>
+
+---
+
+### 💬 Feedback & Bug Reports
+Please report any issues or feedback on [GitHub Issues](https://github.com/stevene1919/vidaa/issues)!
 
 ---
 
@@ -97,7 +223,7 @@ Welcome to **v3.6.2**! 🎉 This release polishes day-to-day playback reliabilit
 ---
 
 ### 💬 Feedback & Bug Reports
-Please report any issues or feedback on [GitHub Issues](https://github.com/stevene1919/vidaa/issues) or Discussions!
+Please report any issues or feedback on [GitHub Issues](https://github.com/stevene1919/vidaa/issues)!
 
 ---
 
@@ -118,6 +244,13 @@ Welcome to **v3.6.1**! 🎉 This release makes setting up and living with your V
 ---
 
 ### 🌟 What's New & Highlights
+
+- **MQTT Bridge Auto-Discovery**: Added an optional **Publish Home Assistant MQTT Discovery** toggle so secondary Home Assistant instances or compatible hubs can automatically discover the TV and its controls without manual YAML.
+- **Browsable Live TV Channel Presets**: Configure your favourite Live TV channels in **Playback & Sources** (or let the TV populate them automatically as you tune) to browse and launch channels directly from the Media Browser.
+- **Media Search (`async_search_media`)**: Search across installed apps, input sources, and Live TV channel presets from Home Assistant's Media Browser and Assist/Voice.
+- **UPnP `AVTransport` Media Casting**: Added `SetAVTransportURI`, `Play`, and `Stop` UPnP casting support for HTTP media URLs and `media-source://` items (such as TTS announcements and local media) in `play_media`.
+- **Additional Device Triggers**: Expanded device automation triggers beyond **Turn on** to include **Active app changed**, **Input source changed**, **MQTT connection lost**, and **MQTT connection restored** (with optional target filtering).
+- **Extra Probed Picture & Sound Sliders**: Added disabled-by-default **Color**, **Sharpness**, **Bass**, and **Treble** calibration sliders that automatically appear when reported by the TV's menu probe.
 
 - **Effortless UI Certificate & App Uploads**:
   - No more SSH, Samba shares, terminal `openssl` commands, or manual folder setup! During setup, reconfiguration, or Repairs, you can now upload `.apk`, `.xapk`, `.p12`, `.pfx`, `.pem`, or `.crt` files directly inside Home Assistant.
@@ -175,7 +308,7 @@ Welcome to **v3.6.1**! 🎉 This release makes setting up and living with your V
 ---
 
 ### 💬 Feedback & Bug Reports
-Please report any issues or feedback on [GitHub Issues](https://github.com/stevene1919/vidaa/issues) or Discussions!
+Please report any issues or feedback on [GitHub Issues](https://github.com/stevene1919/vidaa/issues)!
 
 ---
 
@@ -206,6 +339,13 @@ Please give this beta a test run via HACS (toggle **"Show beta versions"** on th
 ---
 
 ### 🌟 What's New & Highlights
+
+- **MQTT Bridge Auto-Discovery**: Added an optional **Publish Home Assistant MQTT Discovery** toggle so secondary Home Assistant instances or compatible hubs can automatically discover the TV and its controls without manual YAML.
+- **Browsable Live TV Channel Presets**: Configure your favourite Live TV channels in **Playback & Sources** (or let the TV populate them automatically as you tune) to browse and launch channels directly from the Media Browser.
+- **Media Search (`async_search_media`)**: Search across installed apps, input sources, and Live TV channel presets from Home Assistant's Media Browser and Assist/Voice.
+- **UPnP `AVTransport` Media Casting**: Added `SetAVTransportURI`, `Play`, and `Stop` UPnP casting support for HTTP media URLs and `media-source://` items (such as TTS announcements and local media) in `play_media`.
+- **Additional Device Triggers**: Expanded device automation triggers beyond **Turn on** to include **Active app changed**, **Input source changed**, **MQTT connection lost**, and **MQTT connection restored** (with optional target filtering).
+- **Extra Probed Picture & Sound Sliders**: Added disabled-by-default **Color**, **Sharpness**, **Bass**, and **Treble** calibration sliders that automatically appear when reported by the TV's menu probe.
 
 - **Native UI Certificate & App Upload (`FileSelector`)**:
   - No more SSH, Samba, terminal `openssl` commands, or manual directory creation.
@@ -270,7 +410,7 @@ Please give this beta a test run via HACS (toggle **"Show beta versions"** on th
 ---
 
 ### 💬 Feedback & Bug Reports
-Please report any issues or feedback on [GitHub Issues](https://github.com/stevene1919/vidaa/issues) or Discussions!
+Please report any issues or feedback on [GitHub Issues](https://github.com/stevene1919/vidaa/issues)!
 
 ---
 
@@ -375,7 +515,7 @@ You no longer need to dig through options to enable the remote entity. Starting 
 ---
 
 ### 💬 Feedback & Bug Reports
-Please report any issues or feedback on [GitHub Issues](https://github.com/stevene1919/vidaa/issues) or Discussions!
+Please report any issues or feedback on [GitHub Issues](https://github.com/stevene1919/vidaa/issues)!
 
 ## [3.5.1] - 2026-11-14
 
@@ -414,7 +554,14 @@ If this integration makes controlling your smart home entertainment a breeze, co
 
 [![Support on Ko-fi](https://img.shields.io/badge/Support%20on-Ko--fi-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/stevene_)
 
-### 🌟 What's New & Highlights in v3.5.0
+### 🌟 What's New & Highlights
+
+- **MQTT Bridge Auto-Discovery**: Added an optional **Publish Home Assistant MQTT Discovery** toggle so secondary Home Assistant instances or compatible hubs can automatically discover the TV and its controls without manual YAML.
+- **Browsable Live TV Channel Presets**: Configure your favourite Live TV channels in **Playback & Sources** (or let the TV populate them automatically as you tune) to browse and launch channels directly from the Media Browser.
+- **Media Search (`async_search_media`)**: Search across installed apps, input sources, and Live TV channel presets from Home Assistant's Media Browser and Assist/Voice.
+- **UPnP `AVTransport` Media Casting**: Added `SetAVTransportURI`, `Play`, and `Stop` UPnP casting support for HTTP media URLs and `media-source://` items (such as TTS announcements and local media) in `play_media`.
+- **Additional Device Triggers**: Expanded device automation triggers beyond **Turn on** to include **Active app changed**, **Input source changed**, **MQTT connection lost**, and **MQTT connection restored** (with optional target filtering).
+- **Extra Probed Picture & Sound Sliders**: Added disabled-by-default **Color**, **Sharpness**, **Bass**, and **Treble** calibration sliders that automatically appear when reported by the TV's menu probe. in v3.5.0
 
 - **UNIVERSAL VIDAA REBRAND (`vidaa`)**:
   - Rebranded the integration domain to `vidaa` and integration title to **VIDAA Smart TV**.

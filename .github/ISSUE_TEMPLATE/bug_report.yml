@@ -78,7 +78,7 @@ body:
     id: profile_telemetry
     attributes:
       label: "Configured Brand & Auth Profile (Diagnostic Telemetry)"
-      description: "Values of sensor.<device>_brand_profile and sensor.<device>_auth_profile if available, or selected profiles in Setup/Options."
+      description: "Values of the `brand_profile` and `configured_auth_profile` attributes on `sensor.<device>_session_status` if available, or selected profiles in Setup/Options."
       placeholder: "e.g. Brand: Auto Detect (Hisense) | Auth: Auto Detect (VIDAA 2.0)"
     validations:
       required: false
@@ -91,7 +91,7 @@ body:
       options:
         - "1-Click UI Upload (APK / XAPK / P12 / PEM)"
         - "Auto-Detect / Manual certificates in /config/ssl/"
-        - "Legacy Plaintext MQTT (Port 56669, unencrypted)"
+        - "Legacy Plaintext MQTT (Port 36669, unencrypted)"
         - "Other / Custom"
     validations:
       required: true

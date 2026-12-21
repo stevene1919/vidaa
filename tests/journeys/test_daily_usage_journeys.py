@@ -185,3 +185,34 @@ async def test_rapid_double_tap_turn_on_does_not_invert_power() -> None:
         finally:
             await entities.cleanup()
             await client.async_disconnect()
+
+
+@pytest.mark.anyio
+async def test_deep_sleep_wol_wake_skips_key_power_journey() -> None:
+    """Turning on from deep sleep sends WoL, reconnects when TV boots, and skips KEY_POWER."""
+    tv, client, entities, _hass = await _connected_setup(
+        in_standby=False,
+        options={CONF_PLAYBACK_DEBOUNCE: 0},
+    )
+    client.connected = False
+    client.is_on = False
+    client.nudge_reconnect = MagicMock()
+
+    async def _boot_and_connect() -> bool:
+        await client.async_connect_and_run()
+        return True
+
+    client.async_ensure_connected = AsyncMock(side_effect=_boot_and_connect)
+
+    with patch("custom_components.vidaa.protocol.connection.Client", tv.client_factory):
+        try:
+            await entities.media_player.async_turn_on()
+            await tv.wait_for(lambda: client.connected and client.is_on)
+
+            client.send_wake_on_lan.assert_called_once()
+            power_keys = [p for t, p in tv.published if t.endswith("/sendkey") and p == "KEY_POWER"]
+            assert power_keys == []
+            assert entities.media_player.state == MediaPlayerState.ON
+        finally:
+            await entities.cleanup()
+            await client.async_disconnect()

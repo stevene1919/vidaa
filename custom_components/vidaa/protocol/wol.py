@@ -49,20 +49,36 @@ def send_wake_on_lan(
                     except ValueError:
                         pass
 
+            mac_sent = False
+            last_error: Exception | None = None
             for p in ports:
                 for target in broadcast_targets:
-                    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
-                        sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
-                        for _ in range(num_packets):
-                            sock.sendto(magic_packet, (target, p))
-                    _LOGGER.debug(
-                        "Sent Wake-on-LAN packet burst (%dx) for MAC %s to %s:%d",
-                        num_packets,
-                        cleaned_mac,
-                        target,
-                        p,
-                    )
-            success = True
+                    try:
+                        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+                            sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+                            for _ in range(num_packets):
+                                sock.sendto(magic_packet, (target, p))
+                        _LOGGER.debug(
+                            "Sent Wake-on-LAN packet burst (%dx) for MAC %s to %s:%d",
+                            num_packets,
+                            cleaned_mac,
+                            target,
+                            p,
+                        )
+                        mac_sent = True
+                    except Exception as target_err:
+                        last_error = target_err
+                        _LOGGER.debug(
+                            "Wake-on-LAN send failed for MAC %s to %s:%d: %s",
+                            single_mac,
+                            target,
+                            p,
+                            target_err,
+                        )
+            if mac_sent:
+                success = True
+            elif last_error is not None:
+                _LOGGER.error("Failed to send Wake-on-LAN packet for MAC %s: %s", single_mac, last_error)
         except Exception as e:
             _LOGGER.error("Failed to send Wake-on-LAN packet for MAC %s: %s", single_mac, e)
 

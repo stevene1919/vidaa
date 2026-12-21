@@ -9,6 +9,7 @@ import time
 
 from ..const import DEFAULT_WOL_TIMEOUT
 from ..protocol._types import _ClientAttrBase
+from ..protocol.pairing import STATIC_AUTH_PROFILES
 
 POWER_TOGGLE_COOLDOWN: float = 2.0
 STANDBY_WAKE_SETTLE_DELAY: float = 0.3
@@ -40,6 +41,12 @@ async def async_query_initial_state(client: _ClientAttrBase, min_interval: float
         f"{client.topics.platform}actions/getdeviceinfo",
         f"{client.topics.platform}actions/gettvinfo",
     ]
+    if str(getattr(client, "auth_profile", "") or "").lower() in STATIC_AUTH_PROFILES:
+        # Legacy/static firmware (e.g. MSD6886) does not push ui_service/state
+        # updates until gettvstate is queried once on the session (#87). Keep this
+        # gated to legacy/static profiles so modern/dynamic TVs never trigger an
+        # unwanted on-screen pairing PIN prompt on reconnect (v2.10.6).
+        topics.append(f"{client.topics.ui}actions/gettvstate")
     for topic in topics:
         await client.async_publish(topic, "")
         await asyncio.sleep(0.05)
@@ -85,12 +92,6 @@ async def async_turn_on_tv(
 
     targets = _resolve_mac_targets(client, mac_targets)
 
-    if targets:
-        loop = asyncio.get_running_loop()
-        await loop.run_in_executor(
-            None, functools.partial(client.send_wake_on_lan, targets, ip=getattr(client, "ip", None))
-        )
-
     if client.connected:
         now = time.time()
         last_wake = getattr(client, "_last_wake_time", 0.0)
@@ -116,13 +117,24 @@ async def async_turn_on_tv(
         if settle_delay > 0:
             await asyncio.sleep(settle_delay)
 
+        now_after = time.time()
         lw_check = getattr(client, "_last_wake_time", 0.0)
-        recent_wake = isinstance(lw_check, (int, float)) and (time.time() - lw_check < 3.0)
+        recent_wake = isinstance(lw_check, (int, float)) and (now_after - lw_check < 3.0)
         if client.is_on or recent_wake:
             client.is_on = True
             _LOGGER.debug(
                 "[%s] TV waking broadcast arrived during settle window. Skipping KEY_POWER",
                 getattr(client, "ip", "unknown"),
+            )
+            return True
+
+        last_toggle_after = getattr(client, "_last_power_toggle_time", 0.0)
+        if isinstance(last_toggle_after, (int, float)) and now_after - last_toggle_after < POWER_TOGGLE_COOLDOWN:
+            client.is_on = True
+            _LOGGER.debug(
+                "[%s] Suppressing duplicate KEY_POWER toggle within %.1fs cooldown",
+                getattr(client, "ip", "unknown"),
+                POWER_TOGGLE_COOLDOWN,
             )
             return True
 
@@ -135,7 +147,15 @@ async def async_turn_on_tv(
         if res is not False:
             client.is_on = True
             return True
-        return False
+        client._last_power_toggle_time = 0.0
+        if client.connected:
+            return False
+
+    if targets:
+        loop = asyncio.get_running_loop()
+        await loop.run_in_executor(
+            None, functools.partial(client.send_wake_on_lan, targets, ip=getattr(client, "ip", None))
+        )
 
     _LOGGER.debug(
         "[%s] TV MQTT not connected. Attempting reconnect to check power state",
@@ -150,8 +170,8 @@ async def async_turn_on_tv(
         _LOGGER.debug("[%s] Reconnect check during turn on: %s", getattr(client, "ip", "unknown"), e)
 
     max_wait = max(1.0, timeout)
-    deadline = time.time() + max_wait
-    while time.time() < deadline:
+    deadline = time.monotonic() + max_wait
+    while time.monotonic() < deadline:
         if bool(getattr(client, "connected", False)):
             # Wait for the TV's initial state broadcast (ui_service/state, gettvinfo)
             # before deciding whether KEY_POWER is needed, preventing a race where
@@ -207,9 +227,13 @@ async def async_turn_off_tv(client: _ClientAttrBase) -> bool:
         res = await client.async_send_key("KEY_POWER")
         if res is not False:
             client.is_on = False
+            client._last_standby_time = time.time()
+            client._last_power_toggle_time = 0.0
             return True
         return False
     client.is_on = False
+    client._last_standby_time = time.time()
+    client._last_power_toggle_time = 0.0
     return True
 
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import stat
+import time
 from pathlib import Path
 from types import MappingProxyType
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -95,7 +96,7 @@ async def test_invalidated_tokens_trigger_reauth_and_recover_journey(tmp_path: P
     )
     client._loop = hass.loop
     client.async_sync_clock = AsyncMock(return_value=0)
-    client._token_manager.BROKER_REJECTION_DELAYS = (0.01, 0.01)
+    client._token_manager.BROKER_REJECTION_DELAYS = (0.01, 0.01, 0.01)
     client.register_auth_failed_callback(lambda _c: entry.async_start_reauth(hass))
     entities = await bind_tv_entities(client, entry, hass)
 
@@ -181,3 +182,51 @@ async def test_deleted_cert_repair_flow_recovery_journey(tmp_path: Path) -> None
     assert stat.S_IMODE(Path(entry.options[CONF_KEYFILE]).stat().st_mode) == 0o600
     hass.config_entries.async_reload.assert_awaited_once_with(entry.entry_id)
     await asyncio.sleep(0)
+
+
+@pytest.mark.anyio
+async def test_proactive_near_expiry_renewal_journey_against_fake_tv() -> None:
+    """Near-expiry access token triggers awake renewal against FakeVidaaTV and updates persisted tokens."""
+    now = int(time.time())
+    tv = FakeVidaaTV(
+        valid_access_tokens={"expiring_access"},
+        valid_refresh_tokens={"valid_refresh"},
+    )
+    hass = make_journey_hass()
+    persisted: list[tuple[str | None, str | None]] = []
+
+    client = VidaaClient(
+        ip=tv.ip,
+        mac=tv.mac,
+        client_id="cid",
+        username="paired_user",
+        access_token="expiring_access",
+        access_token_time=now - (40 * 3600),  # 8h left (<12h margin)
+        access_token_duration=2,
+        refresh_token="valid_refresh",
+        refresh_token_time=now - (40 * 3600),
+        refresh_token_duration=30,
+        use_ssl=False,
+    )
+    client._loop = hass.loop
+    client.async_sync_clock = AsyncMock(return_value=0)
+    client.register_token_refreshed_callback(lambda c: persisted.append((c.access_token, c.refresh_token)))
+
+    with (
+        patch("custom_components.vidaa.protocol.connection.Client", tv.client_factory),
+        patch("custom_components.vidaa.protocol.auth.Client", tv.client_factory, create=True),
+        patch("aiomqtt.Client", tv.client_factory),
+        patch("custom_components.vidaa.protocol.auth.build_mqtt_ssl_context", return_value=None),
+    ):
+        try:
+            await client.async_connect_and_run()
+            await tv.wait_for(lambda: client.connected)
+            client.is_on = True
+
+            await client._token_manager.async_maybe_refresh_while_awake()
+            await tv.wait_for(lambda: client.connected and client.access_token == "issued_access_1")
+
+            assert persisted == [("issued_access_1", "issued_refresh_1")]
+            assert client._token_manager.awake_refresh_failures == 0
+        finally:
+            await client.async_disconnect()

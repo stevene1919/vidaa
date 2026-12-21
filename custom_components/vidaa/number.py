@@ -2,208 +2,88 @@
 
 from __future__ import annotations
 
-import logging
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.components.number import NumberEntity, NumberMode
+from homeassistant.components.number import NumberEntity
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .client import VidaaClient
 from .const import (
     CONF_ENABLE_PICTURE_CONTROLS,
+    CONF_ENABLE_SOUND_CONTROLS,
     DEFAULT_ENABLE_PICTURE_CONTROLS,
+    DEFAULT_ENABLE_SOUND_CONTROLS,
     DOMAIN,
+    LEGACY_DOMAIN,
 )
-from .entity import VidaaEntity
-from .helpers import check_client_command_readiness
+from .number_entities import (
+    HisenseVidaaBacklightNumber,
+    HisenseVidaaBaseNumber,
+    HisenseVidaaBrightnessNumber,
+    HisenseVidaaContrastNumber,
+    VidaaBacklightNumber,
+    VidaaBaseNumber,
+    VidaaBassNumber,
+    VidaaBrightnessNumber,
+    VidaaColorNumber,
+    VidaaContrastNumber,
+    VidaaSharpnessNumber,
+    VidaaTrebleNumber,
+)
+from .tv.settings import find_menu_item_by_name
 
 if TYPE_CHECKING:
     from . import VidaaConfigEntry
 
-_LOGGER = logging.getLogger(__name__)
+__all__ = [
+    "PARALLEL_UPDATES",
+    "HisenseVidaaBacklightNumber",
+    "HisenseVidaaBaseNumber",
+    "HisenseVidaaBrightnessNumber",
+    "HisenseVidaaContrastNumber",
+    "VidaaBacklightNumber",
+    "VidaaBaseNumber",
+    "VidaaBassNumber",
+    "VidaaBrightnessNumber",
+    "VidaaColorNumber",
+    "VidaaContrastNumber",
+    "VidaaSharpnessNumber",
+    "VidaaTrebleNumber",
+    "async_setup_entry",
+]
 
 PARALLEL_UPDATES = 0
 
-
-class VidaaBaseNumber(VidaaEntity, NumberEntity):
-    """Base number entity for VIDAA TV picture calibration."""
-
-    _attr_native_min_value = 0
-    _attr_native_max_value = 100
-    _attr_native_step = 1
-    _attr_mode = NumberMode.SLIDER
-
-    def __init__(
-        self,
-        client: VidaaClient,
-        entry: VidaaConfigEntry,
-    ) -> None:
-        super().__init__(client=client, entry=entry)
-        self._value = 50.0
-
-    @property
-    def available(self) -> bool:
-        """Return True if entity is available."""
-        return super().available and bool(self._client and self._client.connected)
-
-    async def async_added_to_hass(self) -> None:
-        self._client.register_picture_callback(self._handle_picture_update)
-        self._client.register_connected_callback(self._handle_connection_change)
-        self._client.register_disconnected_callback(self._handle_connection_change)
-
-    async def async_will_remove_from_hass(self) -> None:
-        self._client.unregister_picture_callback(self._handle_picture_update)
-        self._client.unregister_connected_callback(self._handle_connection_change)
-        self._client.unregister_disconnected_callback(self._handle_connection_change)
-
-    def _handle_connection_change(self, *args: Any) -> None:
-        self._schedule_ha_update()
-
-    def _handle_picture_update(self, data: dict[str, Any]) -> None:
-        self._update_value_from_client()
-        self._schedule_ha_update()
-
-    def _update_value_from_client(self) -> None:
-        """Override in subclasses to read specific attribute."""
+_PICTURE_SUFFIXES: tuple[str, ...] = ("backlight", "brightness", "contrast", "color", "sharpness")
+_SOUND_SUFFIXES: tuple[str, ...] = ("bass", "treble")
+_PROBED_PICTURE_CLASSES: tuple[type[VidaaBaseNumber], ...] = (VidaaColorNumber, VidaaSharpnessNumber)
+_PROBED_SOUND_CLASSES: tuple[type[VidaaBaseNumber], ...] = (VidaaBassNumber, VidaaTrebleNumber)
 
 
-class VidaaBacklightNumber(VidaaBaseNumber):
-    """VIDAA Backlight Slider."""
-
-    _attr_translation_key = "backlight"
-
-    def __init__(
-        self,
-        client: VidaaClient,
-        entry: VidaaConfigEntry,
-    ) -> None:
-        super().__init__(client=client, entry=entry)
-        self._attr_unique_id = f"{self._entry_id}_backlight"
-        self._value = 80.0
-
-    @property
-    def unique_id(self) -> str | None:
-        return self._attr_unique_id
-
-    def _update_value_from_client(self) -> None:
-        if self._client.backlight is not None:
-            self._value = float(self._client.backlight)
-
-    @property
-    def native_value(self) -> float | None:
-        if self._client.backlight is not None:
-            return float(self._client.backlight)
-        return self._value
-
-    async def async_set_native_value(self, value: float) -> None:
-        """Set new backlight level."""
-        check_client_command_readiness(self._client, require_on=True)
-        res = await self._client.async_set_backlight(int(value))
-        if res is False:
-            raise HomeAssistantError(
-                f"Failed to set backlight to {value}: command delivery failed",
-                translation_domain=DOMAIN,
-                translation_key="set_picture_setting_failed",
-                translation_placeholders={"menu_id": "backlight", "error": "command delivery failed"},
-            )
-        self._value = value
-        self.async_write_ha_state()
+def _is_probed_or_registered(
+    client: VidaaClient,
+    entry_id: str,
+    entity_reg: Any,
+    cls: type[VidaaBaseNumber],
+) -> bool:
+    store_attr = "sound_settings" if cls._setting_category == "sound" else "picture_settings"
+    settings_store = getattr(client, store_attr, None)
+    if isinstance(settings_store, (list, dict)) and settings_store:
+        for name in cls._menu_names:
+            if find_menu_item_by_name(settings_store, name) is not None:
+                return True
+    unique_id = f"{entry_id}_{cls._setting_suffix}"
+    return any(entity_reg.async_get_entity_id("number", dom, unique_id) is not None for dom in (DOMAIN, LEGACY_DOMAIN))
 
 
-class VidaaBrightnessNumber(VidaaBaseNumber):
-    """VIDAA Brightness Slider."""
-
-    _attr_translation_key = "brightness"
-
-    def __init__(
-        self,
-        client: VidaaClient,
-        entry: VidaaConfigEntry,
-    ) -> None:
-        super().__init__(client=client, entry=entry)
-        self._attr_unique_id = f"{self._entry_id}_brightness"
-        self._value = 50.0
-
-    @property
-    def unique_id(self) -> str | None:
-        return self._attr_unique_id
-
-    def _update_value_from_client(self) -> None:
-        if self._client.brightness is not None:
-            self._value = float(self._client.brightness)
-
-    @property
-    def native_value(self) -> float | None:
-        if self._client.brightness is not None:
-            return float(self._client.brightness)
-        return self._value
-
-    async def async_set_native_value(self, value: float) -> None:
-        """Set new brightness level."""
-        check_client_command_readiness(self._client, require_on=True)
-        res = await self._client.async_set_brightness(int(value))
-        if res is False:
-            raise HomeAssistantError(
-                f"Failed to set brightness to {value}: command delivery failed",
-                translation_domain=DOMAIN,
-                translation_key="set_picture_setting_failed",
-                translation_placeholders={"menu_id": "brightness", "error": "command delivery failed"},
-            )
-        self._value = value
-        self.async_write_ha_state()
-
-
-class VidaaContrastNumber(VidaaBaseNumber):
-    """VIDAA Contrast Slider."""
-
-    _attr_translation_key = "contrast"
-
-    def __init__(
-        self,
-        client: VidaaClient,
-        entry: VidaaConfigEntry,
-    ) -> None:
-        super().__init__(client=client, entry=entry)
-        self._attr_unique_id = f"{self._entry_id}_contrast"
-        self._value = 50.0
-
-    @property
-    def unique_id(self) -> str | None:
-        return self._attr_unique_id
-
-    def _update_value_from_client(self) -> None:
-        if self._client.contrast is not None:
-            self._value = float(self._client.contrast)
-
-    @property
-    def native_value(self) -> float | None:
-        if self._client.contrast is not None:
-            return float(self._client.contrast)
-        return self._value
-
-    async def async_set_native_value(self, value: float) -> None:
-        """Set new contrast level."""
-        check_client_command_readiness(self._client, require_on=True)
-        res = await self._client.async_set_contrast(int(value))
-        if res is False:
-            raise HomeAssistantError(
-                f"Failed to set contrast to {value}: command delivery failed",
-                translation_domain=DOMAIN,
-                translation_key="set_picture_setting_failed",
-                translation_placeholders={"menu_id": "contrast", "error": "command delivery failed"},
-            )
-        self._value = value
-        self.async_write_ha_state()
-
-
-# Backwards-compatible aliases during migration
-HisenseVidaaBaseNumber = VidaaBaseNumber
-HisenseVidaaBacklightNumber = VidaaBacklightNumber
-HisenseVidaaBrightnessNumber = VidaaBrightnessNumber
-HisenseVidaaContrastNumber = VidaaContrastNumber
+def _remove_disabled_numbers(entity_reg: Any, entry_id: str, suffixes: tuple[str, ...]) -> None:
+    for suffix in suffixes:
+        unique_id = f"{entry_id}_{suffix}"
+        for domain in (DOMAIN, LEGACY_DOMAIN):
+            if entity_id := entity_reg.async_get_entity_id("number", domain, unique_id):
+                entity_reg.async_remove(entity_id)
 
 
 async def async_setup_entry(
@@ -213,22 +93,60 @@ async def async_setup_entry(
 ) -> None:
     """Set up the VIDAA number platform."""
     client: VidaaClient = config_entry.runtime_data.client
-
     enable_picture = config_entry.options.get(CONF_ENABLE_PICTURE_CONTROLS, DEFAULT_ENABLE_PICTURE_CONTROLS)
+    enable_sound = config_entry.options.get(CONF_ENABLE_SOUND_CONTROLS, DEFAULT_ENABLE_SOUND_CONTROLS)
 
-    # Clean up disabled/unsupported number entities from entity registry
     entity_reg = er.async_get(hass)
     if not enable_picture:
-        for suffix in ("backlight", "brightness", "contrast"):
-            unique_id = f"{config_entry.entry_id}_{suffix}"
-            if entity_id := entity_reg.async_get_entity_id("number", DOMAIN, unique_id):
-                entity_reg.async_remove(entity_id)
+        _remove_disabled_numbers(entity_reg, config_entry.entry_id, _PICTURE_SUFFIXES)
+    if not enable_sound:
+        _remove_disabled_numbers(entity_reg, config_entry.entry_id, _SOUND_SUFFIXES)
+    if not enable_picture and not enable_sound:
         return
 
-    entities: list[NumberEntity] = [
-        VidaaBacklightNumber(client=client, entry=config_entry),
-        VidaaBrightnessNumber(client=client, entry=config_entry),
-        VidaaContrastNumber(client=client, entry=config_entry),
-    ]
+    added_suffixes: set[str] = set()
+    entities: list[NumberEntity] = []
+    if enable_picture:
+        for base_cls in (VidaaBacklightNumber, VidaaBrightnessNumber, VidaaContrastNumber):
+            added_suffixes.add(base_cls._setting_suffix)
+            entities.append(base_cls(client=client, entry=config_entry))
+        for extra_cls in _PROBED_PICTURE_CLASSES:
+            if _is_probed_or_registered(client, config_entry.entry_id, entity_reg, extra_cls):
+                added_suffixes.add(extra_cls._setting_suffix)
+                entities.append(extra_cls(client=client, entry=config_entry))
 
-    async_add_entities(entities)
+    if enable_sound:
+        for sound_cls in _PROBED_SOUND_CLASSES:
+            if _is_probed_or_registered(client, config_entry.entry_id, entity_reg, sound_cls):
+                added_suffixes.add(sound_cls._setting_suffix)
+                entities.append(sound_cls(client=client, entry=config_entry))
+
+    if entities:
+        async_add_entities(entities)
+
+    def _discover_new(classes: tuple[type[VidaaBaseNumber], ...]) -> None:
+        new_entities: list[NumberEntity] = []
+        for cls in classes:
+            if cls._setting_suffix in added_suffixes:
+                continue
+            if _is_probed_or_registered(client, config_entry.entry_id, entity_reg, cls):
+                added_suffixes.add(cls._setting_suffix)
+                new_entities.append(cls(client=client, entry=config_entry))
+        if new_entities:
+            async_add_entities(new_entities)
+
+    if enable_picture and hasattr(client, "register_picture_callback"):
+
+        def _on_pic(_data: Any) -> None:
+            _discover_new(_PROBED_PICTURE_CLASSES)
+
+        client.register_picture_callback(_on_pic)
+        config_entry.async_on_unload(lambda: client.unregister_picture_callback(_on_pic))
+
+    if enable_sound and hasattr(client, "register_sound_callback"):
+
+        def _on_snd(_data: Any) -> None:
+            _discover_new(_PROBED_SOUND_CLASSES)
+
+        client.register_sound_callback(_on_snd)
+        config_entry.async_on_unload(lambda: client.unregister_sound_callback(_on_snd))

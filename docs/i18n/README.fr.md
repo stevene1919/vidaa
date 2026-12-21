@@ -77,10 +77,11 @@ Prend officiellement en charge **tous les téléviseurs sous VIDAA OS** (appaira
 
 - **Contrôle 100 % Local sur le LAN (`iot_class: local_push`)** : Zéro dépendance au cloud, fonctionne dans des VLANs IoT isolés.
 - **Téléversement Facile des Certificats via le Navigateur** : Importez des paquets d'applications officiels (`.apk`/`.xapk`), des fichiers PKCS#12 (`.p12`/`.pfx`) ou des trousseaux `.pem` directement dans l'interface Home Assistant avec extraction en mémoire, déchiffrement du mot de passe et détection automatique de la marque, sans terminal ni partage Samba.
-- **Lecteur Multimédia (`media_player`)** : Allumage/extinction, volume, sélection des sources, changement de chaîne, lancement d'applications et touches contextuelles (zapping en direct, navigation de pistes dans les applications).
-- **Réglages Image & Son (`select` & `number`)** : Modes d'image (`Standard`, `Cinéma`, `Dynamique`, `Sport`, `Filmmaker`), luminosité, contraste et rétroéclairage ; modes audio et sortie sonore.
+- **Lecteur Multimédia (`media_player`)** : Allumage/extinction, volume, sélection des sources, changement de chaîne, lancement d'applications, touches contextuelles, **Navigateur multimédia** avec préréglages de chaînes TV en direct, **Recherche multimédia** (`media_player.search_media`) et **diffusion UPnP `AVTransport`** (`play_media` pour URLs HTTP et `media-source://`).
+- **Réglages Image & Son (`select` & `number`)** : Modes d'image (`Standard`, `Cinéma`, `Dynamique`, `Sport`, `Filmmaker`), luminosité, contraste et rétroéclairage ainsi que curseurs **Couleur**, **Netteté**, **Basses** et **Aigus** détectés dynamiquement ; modes audio et sortie sonore.
 - **Télécommande Dédiée (`remote`)** : Flèches directionnelles, pavé numérique, menu, touches de couleur et répétition de touches configurable.
-- **Déclencheurs d'Allumage (`device_trigger`)** : Prise en charge native du déclencheur `vidaa.turn_on` pour activer des prises connectées ou Wake-on-LAN.
+- **Déclencheurs d'Appareil (`device_trigger`)** : Prise en charge native de `vidaa.turn_on` (prises connectées / Wake-on-LAN) et déclencheurs UI pour **Application active modifiée**, **Source d'entrée modifiée**, **Connexion MQTT perdue** et **Connexion MQTT rétablie**.
+- **Pont MQTT bidirectionnel optionnel** : Expose l’état et les informations normalisés du téléviseur, la **découverte automatique MQTT Home Assistant** (`mqtt_discovery`) ainsi que des commandes de contrôle à distance via l’intégration MQTT de Home Assistant ([Guide du pont MQTT](../mqtt_bridge.md)).
 
 ---
 
@@ -96,3 +97,4 @@ Prend officiellement en charge **tous les téléviseurs sous VIDAA OS** (appaira
 | 🔒 **[Certificats SSL Avancés](../certificates.md)** | Emplacements des fichiers, certificats PEM personnalisés et commandes OpenSSL. |
 | 🧪 **[Outils de Test et Diagnostic CLI](../cli_tools.md)** | Utilitaires autonomes (`scripts/test_client.py`, `scripts/diag.sh`). |
 | 🩺 **[Dépannage et Résolution de Problèmes](../troubleshooting.md)** | Diagnostic et solutions pour les erreurs de connexion et d'appairage. |
+| 📡 **[Pont MQTT Home Assistant](../mqtt_bridge.md)** | Publication d’état MQTT bidirectionnelle optionnelle et contrôle à distance pour Node-RED et scripts. |

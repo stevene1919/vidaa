@@ -68,13 +68,10 @@ class AuthFlowMixin(_FlowAttrBase):
         if challenged:
             return await self.async_step_auth()
 
-        if self.client is not None:
-            await self.client.async_disconnect()
         if is_reauth and self._reauth_entry:
             return await self._async_finish_reauth(reason=reauth_reason)
         await self._async_discover_device_name()
-        await self._async_probe_device_capabilities()
-        return await self.async_step_options()
+        return await self._async_finish_setup()
 
     async def async_step_auth(self, user_input: dict[str, Any] | None = None) -> config_entries.ConfigFlowResult:
         """Handle PIN code entry step."""
@@ -143,7 +140,6 @@ class AuthFlowMixin(_FlowAttrBase):
                     return await self._async_finish_reauth(reason=getattr(self, "_reauth_reason", "reauth_successful"))
 
                 await self._async_discover_device_name()
-                await self._async_probe_device_capabilities()
                 if (
                     self.client
                     and self.client.brand
@@ -151,7 +147,7 @@ class AuthFlowMixin(_FlowAttrBase):
                     and self.brand in (DEFAULT_BRAND, DEFAULT_BRAND_OPTION)
                 ):
                     self.brand = self.client.brand
-                return await self.async_step_options()
+                return await self._async_finish_setup()
 
         reauth_entry = getattr(self, "_reauth_entry", None)
         entry_title = getattr(reauth_entry, "title", None) if reauth_entry else None

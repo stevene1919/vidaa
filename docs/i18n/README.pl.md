@@ -74,10 +74,11 @@ Oficjalne wsparcie dla **wszystkich telewizorów i projektorów z systemem VIDAA
 
 - **100% lokalna kontrola w sieci LAN (`iot_class: local_push`)**: Brak jakichkolwiek zależności od chmury, zerowa zależność od zewnętrznych serwerów, pełna obsługa odizolowanych sieci VLAN IoT (zablokowany ruch WAN).
 - **Wygodny uploader certyfikatów w przeglądarce**: Przesyłaj oficjalne pakiety aplikacji (`.apk`/`.xapk`), archiwa PKCS#12 (`.p12`/`.pfx`) lub pliki `.pem` bezpośrednio przez interfejs Home Assistant z automatycznym rozpakowywaniem w pamięci RAM, deszyfrowaniem i wykrywaniem marki bez potrzeby używania terminala czy udziałów sieciowych Samba.
-- **Odtwarzacz multimedialny (`media_player`)**: Włączanie/wyłączanie, płynna regulacja głośności, przełączanie wejść HDMI, przełączanie kanałów TV, szybkie uruchamianie aplikacji oraz kontekstowe przyciski nawigacji.
+- **Odtwarzacz multimedialny (`media_player`)**: Włączanie/wyłączanie, regulacja głośności, przełączanie wejść HDMI, przełączanie kanałów TV, szybkie uruchamianie aplikacji, **Przeglądarka multimediów** z zapisanymi kanałami TV na żywo, **Wyszukiwanie multimediów** (`media_player.search_media`) oraz **przesyłanie UPnP `AVTransport`** (`play_media` dla adresów HTTP i `media-source://`).
 - **Dedykowany wirtualny pilot (`remote`)**: Klawisze nawigacyjne D-pad, klawiatura numeryczna, przyciski funkcyjne, przyciski kolorowe oraz w pełni konfigurowalne opóźnienia i powtórzenia klawiszy.
-- **Regulacja parametrów obrazu i dźwięku (`select` i `number`)**: Zmiana trybów obrazu (`Standardowy`, `Kino`, `Dynamiczny`, `Sport`, `Filmmaker`) oraz precyzyjne suwaki podświetlenia, jasności i kontrastu; zmiana profili dźwięku korektora i wyjścia audio.
-- **Automatyzacje włączania (`device_trigger`)**: Natywna obsługa wyzwalacza `vidaa.turn_on` do wygodnego sterowania inteligentnymi gniazdkami lub wysyłania pakietów Wake-on-LAN.
+- **Regulacja parametrów obrazu i dźwięku (`select` i `number`)**: Zmiana trybów obrazu (`Standardowy`, `Kino`, `Dynamiczny`, `Sport`, `Filmmaker`), suwaki podświetlenia, jasności i kontrastu oraz wykrywane dynamicznie suwaki **Nasycenie kolorów**, **Ostrość**, **Niskie tony** i **Wysokie tony**; zmiana profili dźwięku korektora i wyjścia audio.
+- **Wyzwalacze urządzenia (`device_trigger`)**: Natywna obsługa wyzwalacza `vidaa.turn_on` oraz wyzwalacze interfejsu dla zdarzeń **Zmieniono aktywną aplikację**, **Zmieniono źródło wejścia**, **Utracono połączenie MQTT** i **Przywrócono połączenie MQTT**.
+- **Opcjonalny dwukierunkowy mostek MQTT**: Udostępnia znormalizowany stan i informacje o TV, opcjonalne **automatyczne wykrywanie MQTT Home Assistant** (`mqtt_discovery`) oraz opcjonalne polecenia zdalnego sterowania przez wbudowaną integrację MQTT Home Assistant ([Przewodnik po mostku MQTT](../mqtt_bridge.md)).
 
 ---
 
@@ -93,3 +94,4 @@ Oficjalne wsparcie dla **wszystkich telewizorów i projektorów z systemem VIDAA
 | 🔒 **[Zaawansowana konfiguracja SSL](../certificates.md)** | Własne certyfikaty PEM, polecenia OpenSSL i weryfikacja kluczy. |
 | 🧪 **[Narzędzia diagnostyczne i testowe CLI](../cli_tools.md)** | Samodzielne skrypty diagnostyczne (`scripts/test_client.py`, `scripts/diag.sh`). |
 | 🩺 **[Rozwiązywanie problemów](../troubleshooting.md)** | Diagnoza błędów połączenia, problemów z certyfikatami i procedury naprawcze. |
+| 📡 **[Mostek MQTT Home Assistant](../mqtt_bridge.md)** | Opcjonalne dwukierunkowe publikowanie stanu MQTT i zdalne sterowanie dla Node-RED i skryptów. |

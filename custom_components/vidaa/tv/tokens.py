@@ -3,147 +3,27 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import inspect
 import logging
 import sys
 import time
-from collections.abc import Coroutine
 from typing import Any
 
-from ..protocol._types import _ClientAttrBase
-from ..protocol.auth import async_perform_token_refresh, is_token_expired
 from ..tv.fingerprint import get_tv_timestamp
+from .token_helpers import (
+    TokenCompatMixin,
+    _get_is_token_expired_fn,
+    _get_perform_token_refresh_fn,
+    _get_tv_timestamp_fn,
+    _run_sync,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
 
-def _get_perform_token_refresh_fn() -> Any:
-    cl = sys.modules.get("custom_components.vidaa.client") or sys.modules.get("custom_components.hisense_vidaa.client")
-    if cl and hasattr(cl, "async_perform_token_refresh"):
-        return cl.async_perform_token_refresh
-    return async_perform_token_refresh
-
-
-def _get_is_token_expired_fn() -> Any:
-    cl = sys.modules.get("custom_components.vidaa.client") or sys.modules.get("custom_components.hisense_vidaa.client")
-    if cl and hasattr(cl, "is_token_expired"):
-        return cl.is_token_expired
-    return is_token_expired
-
-
-def _get_tv_timestamp_fn() -> Any:
-    cl = sys.modules.get("custom_components.vidaa.client") or sys.modules.get("custom_components.hisense_vidaa.client")
-    if cl and hasattr(cl, "get_tv_timestamp"):
-        return cl.get_tv_timestamp
-    return get_tv_timestamp
-
-
-def _run_sync[T](coro: Coroutine[Any, Any, T]) -> T:
-    """Runs a coroutine to completion from synchronous (CLI) code."""
-    try:
-        asyncio.get_running_loop()
-    except RuntimeError:
-        return asyncio.run(coro)
-    coro.close()
-    raise RuntimeError("Synchronous client API called from a running event loop; use the async_* variant")
-
-
-class TvTokenLifecycleMixin(_ClientAttrBase):
+class TvTokenLifecycleMixin(TokenCompatMixin):
     """Delegator properties and methods for token lifecycle and TV clock sync."""
-
-    # --------------------------------------------------------------------------
-    # Backward compatibility properties for TokenLifecycleManager
-    # --------------------------------------------------------------------------
-    @property
-    def _refresh_lock(self) -> asyncio.Lock:
-        return self._token_manager.refresh_lock
-
-    @property
-    def _refreshing_token(self) -> bool:
-        return self._token_manager.refreshing_token
-
-    @_refreshing_token.setter
-    def _refreshing_token(self, value: bool) -> None:
-        self._token_manager.refreshing_token = value
-
-    @property
-    def _last_refresh_attempt(self) -> float:
-        return self._token_manager.last_refresh_attempt
-
-    @_last_refresh_attempt.setter
-    def _last_refresh_attempt(self, value: float) -> None:
-        self._token_manager.last_refresh_attempt = value
-
-    @property
-    def _last_awake_refresh_attempt(self) -> float:
-        return self._token_manager.last_awake_refresh_attempt
-
-    @_last_awake_refresh_attempt.setter
-    def _last_awake_refresh_attempt(self, value: float) -> None:
-        self._token_manager.last_awake_refresh_attempt = value
-
-    @property
-    def _rejected_refresh_failures(self) -> int:
-        return self._token_manager.rejected_refresh_failures
-
-    @_rejected_refresh_failures.setter
-    def _rejected_refresh_failures(self, value: int) -> None:
-        self._token_manager.rejected_refresh_failures = value
-
-    @property
-    def _broker_rejection_failures(self) -> int:
-        return self._token_manager.broker_rejection_failures
-
-    @_broker_rejection_failures.setter
-    def _broker_rejection_failures(self, value: int) -> None:
-        self._token_manager.broker_rejection_failures = value
-
-    @property
-    def _last_refresh_connect_rc(self) -> int | None:
-        return self._token_manager.last_refresh_connect_rc
-
-    @_last_refresh_connect_rc.setter
-    def _last_refresh_connect_rc(self, value: int | None) -> None:
-        self._token_manager.last_refresh_connect_rc = value
-
-    @property
-    def _token_watch(self) -> asyncio.Task[Any] | None:
-        return self._token_manager.token_watch_task
-
-    @property
-    def _token_watch_closed(self) -> bool:
-        return self._token_manager.token_watch_closed
-
-    @_token_watch_closed.setter
-    def _token_watch_closed(self, value: bool) -> None:
-        self._token_manager.token_watch_closed = value
-
-    def _start_token_watch(self) -> None:
-        self._token_manager.start_token_watch()
-
-    def _stop_token_watch(self) -> None:
-        self._token_manager.stop_token_watch()
-
-    def _token_watch_tick(self) -> None:
-        self._token_manager._token_watch_tick()
-
-    def _maybe_refresh_while_awake(self) -> None:
-        self._token_manager.maybe_refresh_while_awake()
-
-    def _proactive_token_refresh(self) -> None:
-        self._token_manager.proactive_token_refresh()
-
-    def _schedule_rejected_retry(self, delay: float) -> None:
-        self._token_manager.schedule_rejected_retry(delay)
-
-    def _rejected_retry_fire(self) -> None:
-        self._token_manager._rejected_retry_fire()
-
-    def _cancel_rejected_retry(self) -> None:
-        self._token_manager.cancel_rejected_retry()
-
-    def _refresh_token_and_update_creds(self) -> None:
-        self._token_manager.refresh_token_and_update_creds()
 
     # --------------------------------------------------------------------------
     # Clock Synchronization & Token Refresh
@@ -176,7 +56,9 @@ class TvTokenLifecycleMixin(_ClientAttrBase):
             self._last_clock_sync_attempt = time.monotonic()
             tv_timestamp = await self.upnp.async_get_tv_timestamp(timeout=timeout)
             if tv_timestamp is None:
-                fn = _get_tv_timestamp_fn()
+                tokens_mod = sys.modules.get("custom_components.vidaa.tv.tokens")
+                get_ts_helper = getattr(tokens_mod, "_get_tv_timestamp_fn", _get_tv_timestamp_fn)
+                fn = get_ts_helper()
                 # Only run legacy synchronous fallback when explicitly monkeypatched
                 # (e.g. unit tests); in runtime, self.upnp.async_get_tv_timestamp
                 # already probed the exact same UPnP ports asynchronously via aiohttp.
@@ -276,46 +158,61 @@ class TvTokenLifecycleMixin(_ClientAttrBase):
 
         mqtt_task = getattr(self, "_mqtt_task", None)
         had_session = self.mqtt_client is not None or (mqtt_task is not None and not mqtt_task.done())
-        if had_session:
-            await self._async_stop_session()
-
-        refresh_status: dict[str, Any] = {}
-        perform_fn = _get_perform_token_refresh_fn()
-        updated_data = await perform_fn(
-            ip=self.ip,
-            client_id=self.client_id,
-            username=self.username,
-            refresh_token=self.refresh_token or "",
-            certfile=self.certfile,
-            keyfile=self.keyfile,
-            ca_cert=self.ca_cert,
-            verify_ssl=self.verify_ssl,
-            out_status=refresh_status,
-            use_ssl=self.use_ssl,
-        )
-        self._last_refresh_connect_rc = refresh_status.get("connect_rc")
-
-        if updated_data:
-            self.access_token = updated_data["accesstoken"]
-            self.access_token_time = int(updated_data.get("accesstoken_time", int(time.time()) + self.clock_offset))
-            self.access_token_duration = int(updated_data.get("accesstoken_duration_day", 2))
-            self.refresh_token = updated_data.get("refreshtoken", self.refresh_token)
-            self.refresh_token_time = int(updated_data.get("refreshtoken_time", int(time.time()) + self.clock_offset))
-            self.refresh_token_duration = int(
-                updated_data.get("refreshtoken_duration_day") or updated_data.get("refresh_token_duration_day", 30)
-            )
-            self._dispatch_token_refreshed()
+        self._refresh_session_paused = True
+        refreshed = False
+        cancelled = False
+        try:
             if had_session:
-                await self.async_connect_and_run()
-            return True
+                await self._async_stop_session()
 
-        if had_session:
-            _LOGGER.warning(
-                "[%s] Token refresh failed (TV in standby or unreachable); restoring MQTT connection with the current access token",
-                self.ip,
+            refresh_status: dict[str, Any] = {}
+            perform_fn = _get_perform_token_refresh_fn()
+            updated_data = await perform_fn(
+                ip=self.ip,
+                client_id=self.client_id,
+                username=self.username,
+                refresh_token=self.refresh_token or "",
+                certfile=self.certfile,
+                keyfile=self.keyfile,
+                ca_cert=self.ca_cert,
+                verify_ssl=self.verify_ssl,
+                out_status=refresh_status,
+                use_ssl=self.use_ssl,
             )
-            await self.async_connect_and_run()
-        return False
+            self._last_refresh_connect_rc = refresh_status.get("connect_rc")
+
+            new_access = updated_data.get("accesstoken") if isinstance(updated_data, dict) else None
+            if isinstance(updated_data, dict) and new_access:
+                now_tv = int(time.time()) + self.clock_offset
+                self.access_token = str(new_access)
+                self.access_token_time = int(updated_data.get("accesstoken_time") or now_tv)
+                self.access_token_duration = int(updated_data.get("accesstoken_duration_day") or 2)
+                self.refresh_token = str(updated_data.get("refreshtoken") or self.refresh_token or "") or None
+                self.refresh_token_time = int(updated_data.get("refreshtoken_time") or now_tv)
+                self.refresh_token_duration = int(
+                    updated_data.get("refreshtoken_duration_day")
+                    or updated_data.get("refresh_token_duration_day")
+                    or 30
+                )
+                self._dispatch_token_refreshed()
+                refreshed = True
+        except asyncio.CancelledError:
+            cancelled = True
+            raise
+        finally:
+            self._refresh_session_paused = False
+            if had_session and not cancelled and not getattr(self._token_manager, "token_watch_closed", False):
+                if not refreshed:
+                    _LOGGER.warning(
+                        "[%s] Token refresh failed (TV in standby or unreachable); restoring MQTT connection with the current access token",
+                        self.ip,
+                    )
+                    with contextlib.suppress(Exception):
+                        await self.async_connect_and_run()
+                else:
+                    await self.async_connect_and_run()
+
+        return refreshed
 
     def refresh_tokens(self) -> bool:
         """Synchronous (CLI) wrapper for async_refresh_tokens."""

@@ -200,6 +200,29 @@ async def async_send_text_input(client: _ClientAttrBase, text: str, action: str 
     return False
 
 
+async def async_get_channel_list_info(client: _ClientAttrBase) -> bool:
+    """Requests available Live TV channel lists from the TV asynchronously."""
+    if client.connected and client.mqtt_client:
+        return await client.async_publish(f"{client.topics.platform}actions/getchannellistinfo", "")
+    return False
+
+
+async def async_get_channel_list(client: _ClientAttrBase, list_para: str, list_name: str = "") -> bool:
+    """Requests channels for a specific TV channel list asynchronously."""
+    if client.connected and client.mqtt_client:
+        payload = json.dumps({"list_para": list_para, "list_name": list_name})
+        return await client.async_publish(f"{client.topics.platform}actions/channellist", payload)
+    return False
+
+
+async def async_change_channel_param(client: _ClientAttrBase, channel_param: str) -> bool:
+    """Tunes directly to a Live TV channel by ``channel_param`` asynchronously."""
+    if client.connected and client.mqtt_client and channel_param:
+        payload = json.dumps({"channel_param": channel_param})
+        return await client.async_publish(f"{client.topics.ui}actions/changechannel", payload)
+    return False
+
+
 class TvInputActionsMixin(_ClientAttrBase):
     """Mixin providing remote key dispatch, input source cycling, and app launching."""
 
@@ -234,3 +257,15 @@ class TvInputActionsMixin(_ClientAttrBase):
     async def async_send_text_input(self, text: str, action: str = "insert") -> bool:
         """Sends virtual keyboard string input asynchronously."""
         return await async_send_text_input(self, text=text, action=action)
+
+    async def async_get_channel_list_info(self) -> bool:
+        """Requests available Live TV channel lists from the TV asynchronously."""
+        return await async_get_channel_list_info(self)
+
+    async def async_get_channel_list(self, list_para: str, list_name: str = "") -> bool:
+        """Requests channels for a specific TV channel list asynchronously."""
+        return await async_get_channel_list(self, list_para=list_para, list_name=list_name)
+
+    async def async_change_channel_param(self, channel_param: str) -> bool:
+        """Tunes directly to a Live TV channel by ``channel_param`` asynchronously."""
+        return await async_change_channel_param(self, channel_param=channel_param)

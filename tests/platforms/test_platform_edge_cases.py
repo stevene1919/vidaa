@@ -150,8 +150,15 @@ async def test_buttons_sensors_select_number_and_artwork_branches(mock_client, m
     # Buttons: ForceReconnect & ProbeCapabilities
     btn_reconn = VidaaForceReconnectButton(mock_client, mock_entry)
     mock_client.auth_failed = True
-    with pytest.raises(HomeAssistantError):
+    mock_client.connected = False
+    mock_client.async_disconnect = AsyncMock()
+    mock_client.async_connect_and_run = AsyncMock()
+    with (
+        patch("asyncio.sleep", AsyncMock()),
+        pytest.raises(HomeAssistantError),
+    ):
         await btn_reconn.async_press()
+    assert mock_client.auth_failed is True
 
     mock_client.auth_failed = False
     mock_client.connected = False

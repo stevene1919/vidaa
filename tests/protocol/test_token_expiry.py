@@ -166,7 +166,7 @@ async def test_broker_rejection_escalation_backoff_and_cooldown_scheduling() -> 
 
     mgr = TokenLifecycleManager(client)
 
-    # Attempt 1 & 2 with rc=5 -> uses BROKER_REJECTION_DELAYS (15s, 25s)
+    # Attempt 1, 2 & 3 with rc=5 -> uses BROKER_REJECTION_DELAYS (15s, 30s, 60s)
     mgr.last_refresh_connect_rc = 5
     await mgr.async_refresh_token_and_update_creds()
     assert mgr.broker_rejection_failures == 1
@@ -174,21 +174,25 @@ async def test_broker_rejection_escalation_backoff_and_cooldown_scheduling() -> 
 
     await mgr.async_refresh_token_and_update_creds()
     assert mgr.broker_rejection_failures == 2
-    client._schedule_rejected_retry.assert_called_with(25.0)
+    client._schedule_rejected_retry.assert_called_with(30.0)
+
+    await mgr.async_refresh_token_and_update_creds()
+    assert mgr.broker_rejection_failures == 3
+    client._schedule_rejected_retry.assert_called_with(60.0)
     client._dispatch_auth_failed.assert_not_called()
 
     # Non-auth failure (e.g. network rc=None) resets broker_rejection_failures and uses exponential backoff
     mgr.last_refresh_connect_rc = None
     await mgr.async_refresh_token_and_update_creds()
     assert mgr.broker_rejection_failures == 0
-    assert mgr.rejected_refresh_failures == 3
-    client._schedule_rejected_retry.assert_called_with(480.0)  # 60 * 2**3
+    assert mgr.rejected_refresh_failures == 4
+    client._schedule_rejected_retry.assert_called_with(960.0)  # 60 * 2**4
 
-    # 3 consecutive broker rejections -> dispatches auth_failed
+    # 4 consecutive broker rejections -> dispatches auth_failed
     mgr.last_refresh_connect_rc = 135
-    for _ in range(3):
+    for _ in range(4):
         await mgr.async_refresh_token_and_update_creds()
-    assert mgr.broker_rejection_failures == 3
+    assert mgr.broker_rejection_failures == 4
     client._dispatch_auth_failed.assert_called_once()
 
     # Calling async_handle_auth_rejection within retry_after schedules retry instead of spawning refresh

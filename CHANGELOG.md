@@ -66,6 +66,10 @@ Hi everyone! This **v3.7.0-beta.2** pre-release fixes automations using the **Tu
   - Turning the TV on from deep sleep is unchanged and still uses Wake-on-LAN.
   - If the power command fails while the TV is still connected, the error now reads "Failed to turn on TV" rather than mentioning Wake-on-LAN.
   - Issue link: ([#89](https://github.com/stevene1919/vidaa/issues/89)).
+- **More Resilient Reconnect & Recovery**:
+  - Widened the broker-rejection retry window (~105 seconds across 4 attempts) so brief standby/maintenance wakes do not prematurely lock the integration into a re-authentication prompt.
+  - Pressing **Force reconnect** now tries a live reconnect even when re-authentication is flagged, clearing the warning automatically if the TV accepts the session again.
+  - Added passive SSDP/Zeroconf self-healing: when Home Assistant sees the TV announce itself on the network while disconnected or flagged for re-authentication, it quietly nudges reconnection or tries a background token refresh (with no polling and no requirement for SSDP/UPnP).
 
 ---
 
@@ -77,6 +81,9 @@ Hi everyone! This **v3.7.0-beta.2** pre-release fixes automations using the **Tu
 - `async_turn_on_tv` now sends `KEY_POWER` without Wake-on-LAN while MQTT is connected in standby/`fake_sleep`; WoL is only sent when MQTT is disconnected or `KEY_POWER` fails and drops the connection. If `KEY_POWER` fails while still connected it returns `False` without WoL.
 - `turn_on_failed` message reworded (all locales) as it no longer implies Wake-on-LAN was attempted.
 - Added `tests/protocol/test_token_expiry.py` (token expiry boundaries, awake/proactive refresh backoff, broker-rejection escalation, sensor/diagnostics clock-offset math) and extra power/WoL unit and journey tests.
+- Removed unused `CONF_REFRESH_IN_STANDBY` / `DEFAULT_REFRESH_IN_STANDBY` constants from `const.py`.
+- Widened `TokenLifecycleManager` broker rejection retry window (`MAX_BROKER_REJECTION_ATTEMPTS = 4`, `BROKER_REJECTION_DELAYS = (15.0, 30.0, 60.0)`).
+- Extracted `async_force_reconnect_client` in `helpers.py` so `VidaaForceReconnectButton` attempts live recovery even when `auth_failed` is set, and added passive SSDP/Zeroconf recovery in `DiscoveryFlowMixin._maybe_trigger_discovery_recovery` with a 300s cooldown (`tests/platforms/test_auth_recovery.py`).
 
 </details>
 

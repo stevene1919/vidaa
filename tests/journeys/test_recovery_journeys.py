@@ -96,7 +96,7 @@ async def test_invalidated_tokens_trigger_reauth_and_recover_journey(tmp_path: P
     )
     client._loop = hass.loop
     client.async_sync_clock = AsyncMock(return_value=0)
-    client._token_manager.BROKER_REJECTION_DELAYS = (0.01, 0.01)
+    client._token_manager.BROKER_REJECTION_DELAYS = (0.01, 0.01, 0.01)
     client.register_auth_failed_callback(lambda _c: entry.async_start_reauth(hass))
     entities = await bind_tv_entities(client, entry, hass)
 

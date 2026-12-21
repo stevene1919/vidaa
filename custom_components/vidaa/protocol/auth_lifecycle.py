@@ -22,8 +22,8 @@ class TokenLifecycleManager(AuthRetryMixin):
 
     TOKEN_WATCH_INTERVAL = 300
     PROACTIVE_REFRESH_SETTLE_SECONDS = 3.0
-    MAX_BROKER_REJECTION_ATTEMPTS = 3
-    BROKER_REJECTION_DELAYS: tuple[float, ...] = (15.0, 25.0)
+    MAX_BROKER_REJECTION_ATTEMPTS = 4
+    BROKER_REJECTION_DELAYS: tuple[float, ...] = (15.0, 30.0, 60.0)
 
     def __init__(self, client: VidaaClient) -> None:
         self.client = client

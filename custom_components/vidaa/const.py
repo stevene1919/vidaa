@@ -47,7 +47,6 @@ CONF_ENABLE_SOUND_CONTROLS = "enable_sound_controls"
 CONF_ENABLE_AUDIO_ONLY = "enable_audio_only"
 CONF_KEY_DELAY = "key_delay"
 CONF_KEY_REPEAT = "key_repeat"
-CONF_REFRESH_IN_STANDBY = "refresh_in_standby"
 CONF_ENABLE_MQTT = "enable_mqtt"
 CONF_MQTT_TOPIC_PREFIX = "mqtt_topic_prefix"
 CONF_MQTT_ALLOW_COMMANDS = "mqtt_allow_commands"
@@ -68,7 +67,6 @@ DEFAULT_KEY_FILENAME = "hisense.key"
 
 DEFAULT_ENABLE_REMOTE = True
 DEFAULT_ENABLE_WOL = True
-DEFAULT_REFRESH_IN_STANDBY = True
 DEFAULT_INCLUDE_APPS_IN_SOURCES = True
 DEFAULT_ENABLE_MEDIA_CONTROLS = False
 DEFAULT_ENABLE_CEC_NAMES = False

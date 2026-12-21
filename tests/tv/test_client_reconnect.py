@@ -144,7 +144,7 @@ def test_broker_rejection_mqtt5_reason_code_134_triggers_auth_failed():
 
 
 def test_broker_rejection_uses_fast_cadence():
-    """Broker rejections (rc: 4, 5, 134, 135) use fast retry cadence (15s, 25s) before auth_failed."""
+    """Broker rejections (rc: 4, 5, 134, 135) use fast retry cadence (15s, 30s, 60s) before auth_failed."""
     now = int(time.time())
     client = VidaaClient(
         ip="192.168.1.100",
@@ -172,7 +172,7 @@ def test_broker_rejection_uses_fast_cadence():
     assert scheduled_delays == [15.0]
     mock_auth_failed.assert_not_called()
 
-    # Attempt 2: broker rejection -> delay is 25.0s
+    # Attempt 2: broker rejection -> delay is 30.0s
     client._refreshing_token = False
     with (
         patch.object(client, "check_and_refresh_token", return_value=False),
@@ -180,10 +180,10 @@ def test_broker_rejection_uses_fast_cadence():
     ):
         client._refresh_token_and_update_creds()
     assert client._broker_rejection_failures == 2
-    assert scheduled_delays == [15.0, 25.0]
+    assert scheduled_delays == [15.0, 30.0]
     mock_auth_failed.assert_not_called()
 
-    # Attempt 3: broker rejection -> triggers auth_failed immediately without scheduling further retry
+    # Attempt 3: broker rejection -> delay is 60.0s
     client._refreshing_token = False
     with (
         patch.object(client, "check_and_refresh_token", return_value=False),
@@ -191,7 +191,18 @@ def test_broker_rejection_uses_fast_cadence():
     ):
         client._refresh_token_and_update_creds()
     assert client._broker_rejection_failures == 3
-    assert scheduled_delays == [15.0, 25.0]  # No third schedule
+    assert scheduled_delays == [15.0, 30.0, 60.0]
+    mock_auth_failed.assert_not_called()
+
+    # Attempt 4: broker rejection -> triggers auth_failed immediately without scheduling further retry
+    client._refreshing_token = False
+    with (
+        patch.object(client, "check_and_refresh_token", return_value=False),
+        patch.object(client, "_schedule_rejected_retry", side_effect=fake_schedule),
+    ):
+        client._refresh_token_and_update_creds()
+    assert client._broker_rejection_failures == 4
+    assert scheduled_delays == [15.0, 30.0, 60.0]  # No fourth schedule
     mock_auth_failed.assert_called_once()
 
 

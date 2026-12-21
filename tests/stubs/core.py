@@ -108,6 +108,11 @@ if "homeassistant.const" not in sys.modules:
 # config_entries
 if "homeassistant.config_entries" not in sys.modules:
     config_entries = types.ModuleType("homeassistant.config_entries")
+    config_entries.SOURCE_USER = "user"
+    config_entries.SOURCE_REAUTH = "reauth"
+    config_entries.SOURCE_RECONFIGURE = "reconfigure"
+    config_entries.SOURCE_SSDP = "ssdp"
+    config_entries.SOURCE_ZEROCONF = "zeroconf"
 
     class ConfigEntryState:
         LOADED = "loaded"

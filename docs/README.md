@@ -38,7 +38,8 @@ This directory contains in-depth documentation covering installation, networking
 ### 🎮 Customization & Automations
 1. [**`parameters.md`**](parameters.md) — Fine-tune Wake-on-LAN, source filtering, remote key delays/repeats, picture/sound entities, and the MQTT Bridge in the Options Flow.
 2. [**`services_and_automations.md`**](services_and_automations.md) — Explore available services, key aliases, and automation patterns for movie modes, sleep timers, and game console input switching.
-3. [**`lovelace_cards.md`**](lovelace_cards.md) — Copy pre-built TV remote and media dashboard cards into your Lovelace views.
+3. [**`mqtt_bridge.md`**](mqtt_bridge.md) — Publish normalized TV state and accept commands over Home Assistant's MQTT broker (with optional MQTT Auto-Discovery).
+4. [**`lovelace_cards.md`**](lovelace_cards.md) — Copy pre-built TV remote and media dashboard cards into your Lovelace views.
 
 ### 🔬 Troubleshooting & Protocol Internals
 1. [**`parameters.md#5-home-assistant-debugging--diagnostics-guide`**](parameters.md#5-home-assistant-debugging--diagnostics-guide) — Enable real-time debug logging via `switch.<tv>_debug_logging` or `logger`, download sanitized HA diagnostics, and trigger repairs.

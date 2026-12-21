@@ -36,10 +36,10 @@ When an automation or manual service call fails, Home Assistant displays an erro
 
 ## 🔌 Connection & Network Issues
 
-### 1. TV Shows "Unavailable" When Powered Off
+### 1. TV Shows "Off" or Secondary Controls Show "Unavailable" When Powered Off
 * **Explanation:** VIDAA OS operates in two tiers of standby:
-  1. **Light Standby (Screen Off)**: MQTT broker stays active for ~5-15 minutes after power-off.
-  2. **Deep Standby (Cold Sleep)**: The TV powers down its main system board and Wi-Fi chip to comply with EU/international eco-power regulations (<0.5W). In this state, the TV cannot maintain a TCP/MQTT socket connection and will appear **unavailable** in Home Assistant.
+  1. **Light Standby (Screen Off)**: MQTT broker stays active for ~5–15 minutes after power-off.
+  2. **Deep Standby (Cold Sleep)**: The TV powers down its main system board and Wi-Fi chip to comply with EU/international eco-power regulations (<0.5W). In this state, the TV cannot maintain a TCP/MQTT socket connection: `media_player.<tv>` remains available in the **`off`** state (so Wake-on-LAN can wake it), while secondary entities that require a live MQTT connection become **`unavailable`**.
 * **Solution:**
   * Go to TV **Settings** → **Network** / **System** → **Advanced Settings** and enable:
     * **Wake on LAN / Network Standby** (or **Mobile App Turn On / TV Auto Action**)
@@ -87,6 +87,7 @@ When an automation or manual service call fails, Home Assistant displays an erro
   * Power streaming sticks from a wall AC adapter rather than the TV's USB ports.
   * In TV Settings, disable **Auto Standby with No Signal**.
   * Keep Home Assistant's client certificates properly configured in `/config/ssl/` as documented in [`certificates.md`](certificates.md) to enable automatic mutual TLS authentication.
+  * If a transient standby wake triggered re-authentication (`rc: 4` / `rc: 134`), try pressing **Force Reconnect** (`button.<tv_name>_force_reconnect`) while the TV is awake — it will attempt a live reconnect and automatically clear the re-authentication warning if the TV accepts the session again.
 
 * **Automated Alerts via Authentication Problem Sensor:**
   * When stored tokens are wiped or invalidated by the TV broker, the diagnostic entity `binary_sensor.<tv_name>_authentication_problem` turns `on` and Home Assistant displays a persistent Repairs notification. You can automate instant notifications using:
@@ -104,8 +105,8 @@ When an automation or manual service call fails, Home Assistant displays an erro
           message: "The TV broker invalidated stored tokens. Open Home Assistant Repairs to re-pair."
     ```
 
-### 3. Broker Rejection or "Not Authorized" Error (`rc: 5` / `rc: 135`)
-An MQTT return code of `rc: 5` (MQTT 3.1.1) or `rc: 135` (MQTT 5.0) indicates that the mutual TLS handshake completed successfully, but the TV's internal broker explicitly rejected the generated client credentials. This is caused by one of two issues:
+### 3. Broker Rejection or "Not Authorized" Error (`rc: 4` / `rc: 5` / `rc: 134` / `rc: 135`)
+An MQTT return code of `rc: 4` / `rc: 5` (MQTT 3.1.1) or `rc: 134` / `rc: 135` (MQTT 5.0) indicates that the mutual TLS handshake completed successfully, but the TV's internal broker rejected the session token or generated credentials (`rc: 4` / `134` typically means an invalidated/expired token; `rc: 5` / `135` typically means clock drift or brand mismatch). This is caused by one of three issues:
 
 * **Cause A: TV Hardware Clock Drift / Missing NTP (WAN-Blocked Sets):**
   * Modern VIDAA firmware validates the HMAC-SHA256 / MD5 password signature against the TV's internal real-time clock. If the TV's system clock is skewed by more than ~60–120 seconds relative to real UTC time, authentication fails with `rc: 5 / 135`.
@@ -121,6 +122,12 @@ An MQTT return code of `rc: 5` (MQTT 3.1.1) or `rc: 135` (MQTT 5.0) indicates th
     * Keep **Brand Profile** set to **Auto Detect (Recommended)**. When enabled, the integration queries UPnP port `38400` / `18400` to extract `brand=` from `<modelDescription>` or cascades through supported candidate OEM brands (`tos`, `loe`, `tpv`, `shp`, `jvc`, `tpo`).
     * If adding a device across an isolated VLAN where UPnP is blocked and cascade is exhausted, open **Settings → Devices & Services → VIDAA Smart TV → Configure → Security** and manually select your device's brand from the dropdown.
     * Inspect `sensor.<tv_name>_session_status` attributes (`brand_profile`, `active_brand`, `auth_profile`) to view the currently configured brand profile and active OEM brand in real time.
+
+* **Cause C: Invalidated or Wiped Session Token (`rc: 4` / `rc: 134`):**
+  * The TV stores issued session tokens in volatile RAM. If the TV rebooted, experienced a firmware background wake/reset, or entered deep standby without preserving RAM, it rejects the stored token with `rc: 4` / `134`.
+  * **Fix:**
+    * Wait ~2 minutes (the integration retries up to 4 times across ~105s) or press **Force Reconnect** while the TV is awake.
+    * If the TV still rejects the token, open **Settings → System → Repairs** and complete the **Re-authenticate** 4-digit PIN prompt.
 
 ### 4. Baseline Verification: Testing with the Official VIDAA App (iOS & Android)
 * If Home Assistant fails to discover your TV or the 4-digit pairing PIN never appears on your TV screen, testing with the official companion mobile app is the fastest way to confirm whether your TV hardware and network are ready:
@@ -179,8 +186,6 @@ An MQTT return code of `rc: 5` (MQTT 3.1.1) or `rc: 135` (MQTT 5.0) indicates th
   * When inspecting the TV's internal web browser or local system logs, you may see Phoenix service calls (`vowOS.tvinfo.getBrightness()`, `setBrightness()`, `vowOS.tvinfo.getContrast()`).
   * These services run via internal TV loopback daemons (`http://127.0.0.1:9009` / `https://127.0.0.1:9888`) bound strictly to `localhost` inside the TV's operating system.
   * They are firewalled against inbound LAN connections for security and are **not bridged to the TV's external MQTT daemon**. Home Assistant communicates purely out-of-band over the local network via MQTT and cannot invoke TV-internal loopback APIs.
-
----
 
 ---
 

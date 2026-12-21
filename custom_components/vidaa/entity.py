@@ -81,19 +81,13 @@ class VidaaEntity(Entity):
             f"http://{ip}:38400/MediaServer/rendererdevicedesc.xml" if ip else None
         )
 
-        info = DeviceInfo(
-            identifiers={(DOMAIN, self._entry_id), (LEGACY_DOMAIN, self._entry_id)},
-            name=self._name,
-            manufacturer=manufacturer,
-            model=model,
-            sw_version=sw_version,
-        )
+        extra: dict[str, Any] = {}
         if hw_version:
-            info["hw_version"] = str(hw_version)
+            extra["hw_version"] = str(hw_version)
         if serial_num:
-            info["serial_number"] = str(serial_num)
+            extra["serial_number"] = str(serial_num)
         if config_url:
-            info["configuration_url"] = str(config_url)
+            extra["configuration_url"] = str(config_url)
         connections: set[tuple[str, str]] = set()
         for mac_addr in (
             self._mac,
@@ -105,8 +99,15 @@ class VidaaEntity(Entity):
             if mac_addr:
                 connections.add((CONNECTION_NETWORK_MAC, mac_addr.replace("-", ":").lower()))
         if connections:
-            info["connections"] = connections
-        return info
+            extra["connections"] = connections
+        return DeviceInfo(
+            identifiers={(DOMAIN, self._entry_id), (LEGACY_DOMAIN, self._entry_id)},
+            name=self._name,
+            manufacturer=manufacturer,
+            model=model,
+            sw_version=sw_version,
+            **extra,
+        )
 
     @property
     def available(self) -> bool:

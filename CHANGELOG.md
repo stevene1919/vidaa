@@ -42,7 +42,7 @@ You MUST adhere strictly to the following semantic structure for any new release
 Please report any issues or feedback on [GitHub Issues](https://github.com/stevene1919/vidaa/issues)!
 -->
 
-## [3.7.0-beta.2] - 2026-12-19
+## [3.7.0-beta.2] - 2026-12-21
 
 ### ☕ Support the Project
 
@@ -50,7 +50,7 @@ Please report any issues or feedback on [GitHub Issues](https://github.com/steve
 
 ---
 
-Hi everyone! This **v3.7.0-beta.2** pre-release fixes automations using the **Turn on** device trigger not firing ([#88](https://github.com/stevene1919/vidaa/issues/88)) and TVs that switched straight back off after being turned on from standby ([#89](https://github.com/stevene1919/vidaa/issues/89)).
+Hi everyone! This **v3.7.0-beta.2** pre-release fixes automations using the **Turn on** device trigger ([#88](https://github.com/stevene1919/vidaa/issues/88)), prevents TVs from turning right back off after waking from standby ([#89](https://github.com/stevene1919/vidaa/issues/89)), makes reconnect and token recovery more resilient, and resolves a Home Assistant 2026.12+ options flow deprecation warning.
 
 ---
 
@@ -68,8 +68,11 @@ Hi everyone! This **v3.7.0-beta.2** pre-release fixes automations using the **Tu
   - Issue link: ([#89](https://github.com/stevene1919/vidaa/issues/89)).
 - **More Resilient Reconnect & Recovery**:
   - Widened the broker-rejection retry window (~105 seconds across 4 attempts) so brief standby/maintenance wakes do not prematurely lock the integration into a re-authentication prompt.
-  - Pressing **Force reconnect** now tries a live reconnect even when re-authentication is flagged, clearing the warning automatically if the TV accepts the session again.
+  - Pressing **Force reconnect** now tries a live reconnect even when re-authentication is flagged, clearing the warning automatically if the TV accepts the session again, and reports clearly when a background token refresh is in progress.
   - Added passive SSDP/Zeroconf self-healing: when Home Assistant sees the TV announce itself on the network while disconnected or flagged for re-authentication, it quietly nudges reconnection or tries a background token refresh (with no polling and no requirement for SSDP/UPnP).
+- **Home Assistant 2026.12+ Compatibility & Docs**:
+  - Updated the integration's **Configure** options flow to use Home Assistant's modern automatic-reload pattern, eliminating deprecation warnings in Home Assistant 2026.12+.
+  - Updated the [Compatibility Matrix](docs/compatibility_matrix.md) with newly reported TV models (`50A6101EE`, `MSD6886` VIDAA 5.x, `65U70QEVS`, `75U79D Pro`) and documented the DLNA `Content-Length` requirement for UPnP casting.
 
 ---
 
@@ -83,7 +86,9 @@ Hi everyone! This **v3.7.0-beta.2** pre-release fixes automations using the **Tu
 - Added `tests/protocol/test_token_expiry.py` (token expiry boundaries, awake/proactive refresh backoff, broker-rejection escalation, sensor/diagnostics clock-offset math) and extra power/WoL unit and journey tests.
 - Removed unused `CONF_REFRESH_IN_STANDBY` / `DEFAULT_REFRESH_IN_STANDBY` constants from `const.py`.
 - Widened `TokenLifecycleManager` broker rejection retry window (`MAX_BROKER_REJECTION_ATTEMPTS = 4`, `BROKER_REJECTION_DELAYS = (15.0, 30.0, 60.0)`).
-- Extracted `async_force_reconnect_client` in `helpers.py` so `VidaaForceReconnectButton` attempts live recovery even when `auth_failed` is set, and added passive SSDP/Zeroconf recovery in `DiscoveryFlowMixin._maybe_trigger_discovery_recovery` with a 300s cooldown (`tests/platforms/test_auth_recovery.py`).
+- Extracted `async_force_reconnect_client` in `helpers.py` so `VidaaForceReconnectButton` attempts live recovery even when `auth_failed` is set and surfaces `token_refresh_in_progress` on active rejection/refresh, and added passive SSDP/Zeroconf recovery in `DiscoveryFlowMixin._maybe_trigger_discovery_recovery` with a 300s cooldown (`tests/platforms/test_auth_recovery.py`).
+- Migrated `VidaaOptionsFlowHandler` to `OptionsFlowWithReload` to resolve the Home Assistant 2026.12 deprecation warning.
+- Documented DLNA `Content-Length` requirement for UPnP casting (`docs/services_and_automations.md`) and updated `docs/compatibility_matrix.md` from recent issues.
 
 </details>
 

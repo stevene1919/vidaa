@@ -42,33 +42,7 @@ You MUST adhere strictly to the following semantic structure for any new release
 Please report any issues or feedback on [GitHub Issues](https://github.com/stevene1919/vidaa/issues)!
 -->
 
-## [Unreleased]
-
-### 🌟 What's New & Highlights
-
-- **Improved Picture & Sound Setting Commands**:
-  - Updated picture and sound setting commands to send the standard `set_value` format with typed values and also query `ui_service` for picture menus, improving compatibility with TVs that support remote picture/sound menus.
-- **Automatic Live TV Channel List & Direct Channel Tuning**:
-  - Supported TVs now automatically fetch their Live TV channel list and tune directly to channels using their internal channel parameter when selected from the Media Browser or `play_media`.
-- **On-Screen Keyboard Active Sensor & Instant List Refreshes**:
-  - Added an optional **Keyboard active** binary sensor (disabled by default) that turns on when the TV opens its on-screen keyboard.
-  - Added automatic refreshes when the TV reports newly plugged-in inputs or updated app/channel lists.
-- **Extended Remote Key Aliases**:
-  - Added friendly aliases for transport, PVR/recording, timeshift, audio track/channel, and TV mute keys (`next`, `previous`, `timeshift`, `record`, `pvr`, `mts`, `language`, `audio_tracks`, `audio_channels`, `save_power`, `tv_mute`, `tv_unmute`).
-
-<details>
-<summary>🛠️ <b>Full Technical Details & Refactoring</b> (Click to expand)</summary>
-
-- Updated `tv/settings.py` (`_build_setting_set_payload`) to publish `action: "set_value"` with `menu_value_type` (`"int"` / `"string"`) and query both `ui_service` and `platform_service` `actions/picturesetting`.
-- Added `getchannellistinfo`, `channellist`, and `changechannel` (`channel_param`) support across `tv/channels.py`, `tv/actions_input.py`, `tv/media_actions.py`, `tv/state.py`, `tv/callbacks.py`, and `protocol/dispatcher.py`.
-- Subscribed to `vkbinvoke`, `bwsinputdata`, `sourceinsert`, `applistverchange`, and `channelverchange` broadcasts in `protocol/mqtt_session.py` and added `VidaaKeyboardActiveBinarySensor` (`binary_sensor.py`, `strings.json`, all 13 `translations/*.json`).
-- Added extended RemoteNOW `KEY_*` aliases in `tv/aliases_keys.py`, updated `docs/protocol_architecture.md`, and added unit tests in `tests/tv/test_remotenow_features.py` and `tests/tv/test_settings_actions.py`.
-
-</details>
-
----
-
-## [3.7.0-beta.2] - 2026-12-21
+## [3.7.0] - 2026-12-22
 
 ### ☕ Support the Project
 
@@ -76,7 +50,7 @@ Please report any issues or feedback on [GitHub Issues](https://github.com/steve
 
 ---
 
-Hi everyone! This **v3.7.0-beta.2** pre-release fixes automations using the **Turn on** device trigger ([#88](https://github.com/stevene1919/vidaa/issues/88)), prevents TVs from turning right back off after waking from standby ([#89](https://github.com/stevene1919/vidaa/issues/89)), makes reconnect and token recovery more resilient, and resolves a Home Assistant 2026.12+ options flow deprecation warning.
+Hi everyone! **v3.7.0** is a stability, compatibility, and protocol-refinement release that fixes **Turn on** device trigger automations ([#88](https://github.com/stevene1919/vidaa/issues/88)), prevents TVs from turning back off after waking from standby ([#89](https://github.com/stevene1919/vidaa/issues/89)), resolves Home Assistant 2026.12+ deprecation warnings ([#85](https://github.com/stevene1919/vidaa/issues/85)), and expands channel, keyboard, and remote key support.
 
 ---
 
@@ -97,8 +71,17 @@ Hi everyone! This **v3.7.0-beta.2** pre-release fixes automations using the **Tu
   - Pressing **Force reconnect** now tries a live reconnect even when re-authentication is flagged, clearing the warning automatically if the TV accepts the session again, and reports clearly when a background token refresh is in progress.
   - Added passive SSDP/Zeroconf self-healing: when Home Assistant sees the TV announce itself on the network while disconnected or flagged for re-authentication, it quietly nudges reconnection or tries a background token refresh (with no polling and no requirement for SSDP/UPnP).
 - **Home Assistant 2026.12+ Compatibility & Docs**:
-  - Updated the integration's **Configure** options flow to use Home Assistant's modern automatic-reload pattern, eliminating deprecation warnings in Home Assistant 2026.12+.
+  - Updated the integration's **Configure** options flow and device info registration to eliminate Home Assistant 2026.12+ deprecation warnings ([#85](https://github.com/stevene1919/vidaa/issues/85)).
   - Updated the [Compatibility Matrix](docs/compatibility_matrix.md) with newly reported TV models (`50A6101EE`, `MSD6886` VIDAA 5.x, `65U70QEVS`, `75U79D Pro`) and documented the DLNA `Content-Length` requirement for UPnP casting.
+- **Improved Picture & Sound Setting Commands**:
+  - Updated picture and sound setting commands to match the format expected by compatible VIDAA TVs, improving reliability when changing picture modes, sound modes, and calibration sliders.
+- **Automatic Live TV Channel List & Direct Channel Tuning**:
+  - Supported TVs now automatically fetch their Live TV channel list and tune directly to channels without simulating number button presses when selected from the Media Browser or `play_media`.
+- **On-Screen Keyboard Active Sensor & Instant List Refreshes**:
+  - Added an optional **Keyboard active** binary sensor (disabled by default) that turns on when the TV opens its on-screen keyboard.
+  - Added automatic refreshes when the TV reports newly plugged-in inputs or updated app/channel lists.
+- **Extended Remote Key Aliases**:
+  - Added friendly aliases for transport, PVR/recording, timeshift, audio track/channel, and TV mute keys (`next`, `previous`, `timeshift`, `record`, `pvr`, `mts`, `language`, `audio_tracks`, `audio_channels`, `save_power`, `tv_mute`, `tv_unmute`).
 
 ---
 
@@ -113,8 +96,12 @@ Hi everyone! This **v3.7.0-beta.2** pre-release fixes automations using the **Tu
 - Removed unused `CONF_REFRESH_IN_STANDBY` / `DEFAULT_REFRESH_IN_STANDBY` constants from `const.py`.
 - Widened `TokenLifecycleManager` broker rejection retry window (`MAX_BROKER_REJECTION_ATTEMPTS = 4`, `BROKER_REJECTION_DELAYS = (15.0, 30.0, 60.0)`).
 - Extracted `async_force_reconnect_client` in `helpers.py` so `VidaaForceReconnectButton` attempts live recovery even when `auth_failed` is set and surfaces `token_refresh_in_progress` on active rejection/refresh, and added passive SSDP/Zeroconf recovery in `DiscoveryFlowMixin._maybe_trigger_discovery_recovery` with a 300s cooldown (`tests/platforms/test_auth_recovery.py`).
-- Migrated `VidaaOptionsFlowHandler` to `OptionsFlowWithReload` to resolve the Home Assistant 2026.12 deprecation warning.
+- Migrated `VidaaOptionsFlowHandler` to `OptionsFlowWithReload` and passed optional `DeviceInfo` fields to the constructor in `entity.py` to resolve Home Assistant 2026.12 deprecation warnings.
 - Documented DLNA `Content-Length` requirement for UPnP casting (`docs/services_and_automations.md`) and updated `docs/compatibility_matrix.md` from recent issues.
+- Updated `tv/settings.py` (`_build_setting_set_payload`) to publish `action: "set_value"` with `menu_value_type` (`"int"` / `"string"`) and query both `ui_service` and `platform_service` `actions/picturesetting`.
+- Added `getchannellistinfo`, `channellist`, and `changechannel` (`channel_param`) support across `tv/channels.py`, `tv/actions_input.py`, `tv/media_actions.py`, `tv/state.py`, `tv/callbacks.py`, and `protocol/dispatcher.py`.
+- Subscribed to `vkbinvoke`, `bwsinputdata`, `sourceinsert`, `applistverchange`, and `channelverchange` broadcasts in `protocol/mqtt_session.py` and added `VidaaKeyboardActiveBinarySensor` (`binary_sensor.py`, `strings.json`, all 13 `translations/*.json`).
+- Added extended RemoteNOW `KEY_*` aliases in `tv/aliases_keys.py`, updated `docs/protocol_architecture.md`, and added unit tests in `tests/tv/test_remotenow_features.py` and `tests/tv/test_settings_actions.py`.
 
 </details>
 

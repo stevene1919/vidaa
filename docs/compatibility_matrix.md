@@ -14,6 +14,8 @@ This matrix summarizes **community-reported TVs and projectors** from GitHub iss
 | Model (Reported ID) | VIDAA / Era | Chipset | Firmware Build(s) | Auth & TLS Setup | Known Behavior & Limitations | Issue |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **`H43B7100`** | VIDAA U3/U4 | — | — | `legacy` over TLS (`36669`), **no client cert** | Standby & wake-up detected via `volumechange` (`v3.6.0+`). | [#71](https://github.com/stevene1919/vidaa/issues/71) |
+| **`50A6101EE`** | Legacy (`MSD6886`) | `mstar6886` (`MSD6886`) | `V1001.01.00a.P0219` | `legacy` static (`his`), TLS (`36669`) | Core controls work; requires `gettvstate` query on connect so Active App sensor updates (`v3.7.0+`). | [#87](https://github.com/stevene1919/vidaa/issues/87) |
+| **Hisense `MSD6886` (VIDAA 5.x)** | VIDAA 5.x | `MSD6886` | `V0000.01.00F.P0220` | `auto` (`his`), TLS (`36669`) | Core controls & WoL work; TV responds to WoL immediately even during `fake_sleep` standby (fixed in `v3.7.0-beta.2` to skip `KEY_POWER` double-toggle). | [#89](https://github.com/stevene1919/vidaa/issues/89) |
 | **`58A53FXVT`** | Modern | — | — | `auto` (`his`), mTLS (`36669`) | Core controls & WoL work. Physical remote presses in third-party apps / screen-off do not broadcast over MQTT. | Owner test unit |
 | **`65U69GEVS` (`65U7HQ`)** | VIDAA U6 | — | `V0000.06.21U.N1023` | `auto` (`his`), mTLS (`36669`) | Core controls work. Physical remote pause/play in third-party apps (YouTube/Netflix) and audio-only toggle do not broadcast over MQTT. | [#80](https://github.com/stevene1919/vidaa/issues/80) |
 | **`65U7GEVS`** | VIDAA U6 | — | `V0000.06.12K.N1213` | `auto`, mTLS (`36669`) | Core controls and SPDIF (Optical) audio output selection work. | [#57](https://github.com/stevene1919/vidaa/issues/57) |
@@ -22,6 +24,8 @@ This matrix summarizes **community-reported TVs and projectors** from GitHub iss
 | **`55Q7SE` (`55Q70SEVS_25`)** | VIDAA 9 | `MTK9618` | `V0000.09.60C.Q0516` | `auto`, mTLS (`36669`) | Core controls work; power-on state sync fixed in `v3.6.0+`. | [#76](https://github.com/stevene1919/vidaa/issues/76) |
 | **`55U75LEVS`** | VIDAA 9 | — | `V0000.09.60D` | `auto` (`his`), mTLS (`client_mobile_android`) | Media player & controls work; MQTT toast/notification action has no effect. | [#54](https://github.com/stevene1919/vidaa/issues/54) |
 | **`85E70QEVS`** | VIDAA 9 | — | `V0000.09.60V` | `auto`, mTLS (`36669`) | Core controls work; `remote_launcher` Home app reporting fixed. | [#58](https://github.com/stevene1919/vidaa/issues/58) |
+| **`65U70QEVS`** | VIDAA 9 | — | `VIDAA U09.60` | `auto`, mTLS (`36669`) | Core controls work. | [#85](https://github.com/stevene1919/vidaa/issues/85) |
+| **`75U79D Pro`** | Modern | — | — | `auto`, mTLS (`36669`) | Core controls & `vidaa.turn_on` trigger work (`v3.7.0-beta.2+`). | [#88](https://github.com/stevene1919/vidaa/issues/88) |
 | **`40E4QTUK`** | VIDAA 9 | — | `V0009.09.60W.*` | `auto`, mTLS (`36669`) | Core controls work (`v3.5.x+`). | [#70](https://github.com/stevene1919/vidaa/issues/70) |
 | **`75E8QTUK`** | VIDAA U7 | — | Platform 1 (Transport 3290) | `auto`, mTLS (`36669`) | **Client certificate required** (fails with `rc=5` on all profiles without cert; supports UI `.p12`/`.apk` upload or OpenSSL `-legacy` PEM conversion). | [#30](https://github.com/stevene1919/vidaa/issues/30) |
 | **`100E7Q PRO`** | VIDAA U7/9 | — | `V0000.09.09U.P1027` | `auto`, mTLS (`36669`) | Client cert required; token refresh storm fixed. | [#6](https://github.com/stevene1919/vidaa/issues/6) |

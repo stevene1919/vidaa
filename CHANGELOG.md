@@ -50,58 +50,59 @@ Please report any issues or feedback on [GitHub Issues](https://github.com/steve
 
 ---
 
-Hi everyone! **v3.7.0** is a stability, compatibility, and protocol-refinement release that fixes **Turn on** device trigger automations ([#88](https://github.com/stevene1919/vidaa/issues/88)), prevents TVs from turning back off after waking from standby ([#89](https://github.com/stevene1919/vidaa/issues/89)), resolves Home Assistant 2026.12+ deprecation warnings ([#85](https://github.com/stevene1919/vidaa/issues/85)), and expands channel, keyboard, and remote key support.
+Hi everyone! **v3.7.0** is a major feature and stability release that introduces an optional **bidirectional Home Assistant MQTT Bridge** (with optional **MQTT Auto-Discovery**), **browsable Live TV channel presets**, **Media Search**, **UPnP media casting**, **extended device triggers**, **extra probed picture & sound sliders**, **local app artwork caching**, **complete 12-locale translations**, and fixes for **Turn on** automations ([#88](https://github.com/stevene1919/vidaa/issues/88)), standby wake power-offs ([#89](https://github.com/stevene1919/vidaa/issues/89)), and Home Assistant 2026.12+ compatibility ([#85](https://github.com/stevene1919/vidaa/issues/85), [#87](https://github.com/stevene1919/vidaa/issues/87)).
 
 ---
 
 ### 🌟 What's New & Highlights
 
-- **Fixed "Turn on" Automation Trigger**:
-  - Automations that use the VIDAA **Turn on** trigger now run when you turn the TV on from a dashboard card, script, or the `media_player.turn_on` / `remote.turn_on` actions.
-  - Previously the trigger was never connected, so Home Assistant skipped your automation and went straight to Wake-on-LAN, which could take around 30 seconds to time out when the TV was in deep standby.
-  - Issue link: ([#88](https://github.com/stevene1919/vidaa/issues/88)).
+- **Optional Bidirectional Home Assistant MQTT Bridge & Auto-Discovery**:
+  - Expose normalized TV availability, state JSON, and device capabilities directly through Home Assistant's built-in MQTT integration — no TV certificates or pairing required for Node-RED, scripts, or external dashboards.
+  - Includes an optional **Publish Home Assistant MQTT Discovery** toggle so secondary Home Assistant instances or compatible hubs can automatically discover the TV and its controls without manual YAML.
+  - Opt in to remote control topics (`<prefix>/set` and `<prefix>/set/<action>`) for power, volume, mute, media transport, audio-only mode, sources, apps, keys, channels, text input, and picture/sound settings, plus optional per-attribute retained topics and a read-only `<prefix>/get` refresh trigger.
+  - Automatically starts if Home Assistant's MQTT integration loads after VIDAA, re-syncs state on broker reconnect, and ignores retained command messages for safety.
+- **Browsable Live TV Channel Presets, Direct Tuning & Auto-Discovery**:
+  - Configure favourite Live TV channels in **Playback & Sources** (or let the TV populate them automatically from supported tuners or as you tune) to browse and launch channels directly from the Media Browser.
+  - Supported TVs can also tune directly to channels without simulating number button presses when selected from the Media Browser or `play_media`.
+- **Media Search & UPnP Media Casting**:
+  - Search across installed apps, input sources, and Live TV channel presets from Home Assistant's Media Browser and Assist/Voice.
+  - Added UPnP casting support (`SetAVTransportURI`, `Play`, `Stop`) for HTTP media URLs and `media-source://` items (such as TTS announcements and local media) in `play_media`.
+- **Expanded Device Automation Triggers**:
+  - Added **Active app changed**, **Input source changed**, **MQTT connection lost**, and **MQTT connection restored** triggers (with optional target filtering) alongside **Turn on**.
+  - Fixed the **Turn on** device trigger so automations run reliably when turning the TV on from a dashboard card, script, or `media_player.turn_on` / `remote.turn_on` ([#88](https://github.com/stevene1919/vidaa/issues/88)).
+- **Extra Probed Picture & Sound Sliders & Improved Setting Commands**:
+  - Added disabled-by-default **Color**, **Sharpness**, **Bass**, and **Treble** calibration sliders that automatically appear when reported by the TV's menu probe.
+  - Updated picture and sound setting commands to match the format expected by compatible VIDAA TVs.
+- **Local App Artwork Caching & Source/Icon Sync**:
+  - Added local caching for app artwork, wired `hotel_mode` state handling, and improved media player icon and state synchronization.
+- **On-Screen Keyboard Sensor, List Refreshes & Extended Remote Keys**:
+  - Added an optional **Keyboard active** binary sensor (disabled by default) that turns on when the TV opens its on-screen keyboard, plus automatic refreshes when inputs, apps, or channels change.
+  - Added friendly remote key aliases for transport, PVR/recording, timeshift, audio track/channel, and TV mute keys (`next`, `previous`, `timeshift`, `record`, `pvr`, `mts`, `language`, `audio_tracks`, `audio_channels`, `save_power`, `tv_mute`, `tv_unmute`).
 - **Fixed TV Turning Back Off After Turn On From Standby**:
-  - Turning the TV on shortly after switching it off no longer makes it light up for a second or two and then power straight back off.
-  - When the TV is still reachable in standby, the integration now wakes it with a single power command instead of also sending a Wake-on-LAN packet, which on some models woke the TV and then toggled it off again.
-  - Turning the TV on from deep sleep is unchanged and still uses Wake-on-LAN.
-  - If the power command fails while the TV is still connected, the error now reads "Failed to turn on TV" rather than mentioning Wake-on-LAN.
-  - Issue link: ([#89](https://github.com/stevene1919/vidaa/issues/89)).
-- **More Resilient Reconnect & Recovery**:
-  - Widened the broker-rejection retry window (~105 seconds across 4 attempts) so brief standby/maintenance wakes do not prematurely lock the integration into a re-authentication prompt.
-  - Pressing **Force reconnect** now tries a live reconnect even when re-authentication is flagged, clearing the warning automatically if the TV accepts the session again, and reports clearly when a background token refresh is in progress.
-  - Added passive SSDP/Zeroconf self-healing: when Home Assistant sees the TV announce itself on the network while disconnected or flagged for re-authentication, it quietly nudges reconnection or tries a background token refresh (with no polling and no requirement for SSDP/UPnP).
-- **Home Assistant 2026.12+ Compatibility & Docs**:
-  - Updated the integration's **Configure** options flow and device info registration to eliminate Home Assistant 2026.12+ deprecation warnings ([#85](https://github.com/stevene1919/vidaa/issues/85)).
-  - Updated the [Compatibility Matrix](docs/compatibility_matrix.md) with newly reported TV models (`50A6101EE`, `MSD6886` VIDAA 5.x, `65U70QEVS`, `75U79D Pro`) and documented the DLNA `Content-Length` requirement for UPnP casting.
-- **Improved Picture & Sound Setting Commands**:
-  - Updated picture and sound setting commands to match the format expected by compatible VIDAA TVs, improving reliability when changing picture modes, sound modes, and calibration sliders.
-- **Automatic Live TV Channel List & Direct Channel Tuning**:
-  - Supported TVs now automatically fetch their Live TV channel list and tune directly to channels without simulating number button presses when selected from the Media Browser or `play_media`.
-- **On-Screen Keyboard Active Sensor & Instant List Refreshes**:
-  - Added an optional **Keyboard active** binary sensor (disabled by default) that turns on when the TV opens its on-screen keyboard.
-  - Added automatic refreshes when the TV reports newly plugged-in inputs or updated app/channel lists.
-- **Extended Remote Key Aliases**:
-  - Added friendly aliases for transport, PVR/recording, timeshift, audio track/channel, and TV mute keys (`next`, `previous`, `timeshift`, `record`, `pvr`, `mts`, `language`, `audio_tracks`, `audio_channels`, `save_power`, `tv_mute`, `tv_unmute`).
+  - Turning the TV on shortly after switching it off no longer makes it light up for a second or two and then power straight back off ([#89](https://github.com/stevene1919/vidaa/issues/89)).
+  - When reachable in standby, the integration now wakes it with a single power command instead of also sending a Wake-on-LAN packet (deep sleep still uses Wake-on-LAN).
+- **More Resilient Reconnect, Recovery & Onboarding**:
+  - Widened the broker-rejection retry window (~105 seconds across 4 attempts), allowed **Force reconnect** to attempt live recovery even when re-authentication is flagged, and added passive SSDP/Zeroconf self-healing when the TV announces itself on the network.
+  - Streamlined initial setup by removing the extra post-pairing options step and applying safe defaults automatically, and restored compatibility for older RSA/SHA-1 client certificates under OpenSSL 3.x.
+- **Home Assistant 2026.12+ Compatibility, 12-Locale Translations & Docs**:
+  - Updated **Configure** options flow and device registration to eliminate Home Assistant 2026.12+ deprecation warnings ([#85](https://github.com/stevene1919/vidaa/issues/85)), and enabled `gettvstate` on connect for legacy/static profiles ([#87](https://github.com/stevene1919/vidaa/issues/87)).
+  - Completed translations across all 12 supported locales and localized READMEs (`de`, `es`, `fr`, `it`, `pl`, `pt`, `pt-BR`, `ru`, `sr`, `sr-Latn`, `uk`, `zh-Hans`), updated the [Compatibility Matrix](docs/compatibility_matrix.md), and documented the DLNA `Content-Length` requirement for UPnP casting.
 
 ---
 
 <details>
 <summary>🛠️ <b>Full Technical Details & Refactoring</b> (Click to expand)</summary>
 
-- `PluggableAction.__bool__()` is falsy until a trigger is attached, so the `turn_on` registration guard in `VidaaMediaPlayer.async_added_to_hass()` now checks `is not None`.
-- Added regression test `tests/test_turn_on_registration.py`, plus coverage for `remote.turn_on`, `select_source` wake, and unregister on entity removal.
-- `async_turn_on_tv` now sends `KEY_POWER` without Wake-on-LAN while MQTT is connected in standby/`fake_sleep`; WoL is only sent when MQTT is disconnected or `KEY_POWER` fails and drops the connection. If `KEY_POWER` fails while still connected it returns `False` without WoL.
-- `turn_on_failed` message reworded (all locales) as it no longer implies Wake-on-LAN was attempted.
-- Added `tests/protocol/test_token_expiry.py` (token expiry boundaries, awake/proactive refresh backoff, broker-rejection escalation, sensor/diagnostics clock-offset math) and extra power/WoL unit and journey tests.
-- Removed unused `CONF_REFRESH_IN_STANDBY` / `DEFAULT_REFRESH_IN_STANDBY` constants from `const.py`.
-- Widened `TokenLifecycleManager` broker rejection retry window (`MAX_BROKER_REJECTION_ATTEMPTS = 4`, `BROKER_REJECTION_DELAYS = (15.0, 30.0, 60.0)`).
-- Extracted `async_force_reconnect_client` in `helpers.py` so `VidaaForceReconnectButton` attempts live recovery even when `auth_failed` is set and surfaces `token_refresh_in_progress` on active rejection/refresh, and added passive SSDP/Zeroconf recovery in `DiscoveryFlowMixin._maybe_trigger_discovery_recovery` with a 300s cooldown (`tests/platforms/test_auth_recovery.py`).
-- Migrated `VidaaOptionsFlowHandler` to `OptionsFlowWithReload` and passed optional `DeviceInfo` fields to the constructor in `entity.py` to resolve Home Assistant 2026.12 deprecation warnings.
-- Documented DLNA `Content-Length` requirement for UPnP casting (`docs/services_and_automations.md`) and updated `docs/compatibility_matrix.md` from recent issues.
-- Updated `tv/settings.py` (`_build_setting_set_payload`) to publish `action: "set_value"` with `menu_value_type` (`"int"` / `"string"`) and query both `ui_service` and `platform_service` `actions/picturesetting`.
-- Added `getchannellistinfo`, `channellist`, and `changechannel` (`channel_param`) support across `tv/channels.py`, `tv/actions_input.py`, `tv/media_actions.py`, `tv/state.py`, `tv/callbacks.py`, and `protocol/dispatcher.py`.
-- Subscribed to `vkbinvoke`, `bwsinputdata`, `sourceinsert`, `applistverchange`, and `channelverchange` broadcasts in `protocol/mqtt_session.py` and added `VidaaKeyboardActiveBinarySensor` (`binary_sensor.py`, `strings.json`, all 13 `translations/*.json`).
-- Added extended RemoteNOW `KEY_*` aliases in `tv/aliases_keys.py`, updated `docs/protocol_architecture.md`, and added unit tests in `tests/tv/test_remotenow_features.py` and `tests/tv/test_settings_actions.py`.
+- **MQTT Bridge (`custom_components/vidaa/mqtt/`)**:
+  - Added `VidaaMqttBridge`, `MqttPublishMixin`, Home Assistant MQTT Auto-Discovery (`mqtt/discovery.py`), schema/topic validators (`is_mqtt_loaded`, `is_mqtt_available`, `validate_topic_prefix`), serialized availability publishing (`_availability_lock`), `_generation`/`_starting` lifecycle guards, stale discovery cleanup, and bounded `channel` (10 digits) / `key_sequence` (50 keys) limits.
+- **Media, Channels & UPnP (`media_player/`, `tv/`, `protocol/upnp*.py`)**:
+  - Added `async_search_media`, channel preset parsing/observation (`tv/channels.py`), `getchannellistinfo` / `channellist` / `changechannel` (`channel_param`) support, `artwork_cache.py` local caching, `async_send_soap()` port fallback (`38400`/`18400`), and `PluggableAction` `is not None` registration guard (`#88`).
+- **Power, Auth & Protocol (`protocol/`, `tv/`, `flow/`)**:
+  - `async_turn_on_tv` sends `KEY_POWER` without WoL while MQTT is connected in standby/`fake_sleep` (`#89`); widened `TokenLifecycleManager` retry window (`(15.0, 30.0, 60.0)`); added `async_force_reconnect_client`, passive SSDP/Zeroconf recovery (`DiscoveryFlowMixin._maybe_trigger_discovery_recovery`), `DEFAULT:@SECLEVEL=1` SSL context, fail-closed `verify_ssl=True`, and `OptionsFlowWithReload` / `DeviceInfo(**kwargs)` (`#85`, `#87`).
+  - Updated `tv/settings.py` (`_build_setting_set_payload`) to publish `action: "set_value"` with `menu_value_type` (`"int"`/`"string"`) and query both `ui_service` and `platform_service` `actions/picturesetting`.
+  - Subscribed to `vkbinvoke`, `bwsinputdata`, `sourceinsert`, `applistverchange`, and `channelverchange` broadcasts, added `VidaaKeyboardActiveBinarySensor` (`binary_sensor.py`), and added extended RemoteNOW `KEY_*` aliases (`tv/aliases_keys.py`).
+- **Codebase Modularization & Compliance**:
+  - Modularized oversized files across `protocol/`, `tv/`, `sensor/`, `services/`, `flow/`, `media_player/`, and `mqtt/` so every Python module stays at or below 300 lines, enforced by `test_module_size_limit_compliance` (687 unit/journey tests) and AST layering guards.
 
 </details>
 

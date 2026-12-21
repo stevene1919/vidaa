@@ -46,6 +46,7 @@ class MqttPublishMixin:
     _last_info_json: str | None
     _last_individual_values: dict[str, str]
     _last_discovery_payloads: dict[str, str]
+    _cleared_discovery_topics: set[str]
     _availability_lock: asyncio.Lock
     _timers: dict[str, asyncio.TimerHandle]
     _background_tasks: set[asyncio.Future[Any]]
@@ -56,6 +57,7 @@ class MqttPublishMixin:
         self._last_info_json = None
         self._last_individual_values.clear()
         self._last_discovery_payloads.clear()
+        self._cleared_discovery_topics.clear()
 
     async def _async_safe_publish(self, topic: str, payload: str, *, retain: bool) -> bool:
         try:
@@ -120,10 +122,17 @@ class MqttPublishMixin:
             self.entry,
             allow_commands=bool(getattr(self, "allow_commands", False)),
         )
-        stale_topics = set(self._last_discovery_payloads) - set(configs)
+        node_id = discovery_node_id(self.entry, self.prefix)
+        all_possible = set(discovery_config_topics(node_id))
+        cleared_cache = getattr(self, "_cleared_discovery_topics", None)
+        stale_topics = (all_possible | set(self._last_discovery_payloads)) - set(configs)
+        if isinstance(cleared_cache, set):
+            stale_topics -= cleared_cache
         for stale_topic in sorted(stale_topics):
             if await self._async_safe_publish(stale_topic, "", retain=True):
                 self._last_discovery_payloads.pop(stale_topic, None)
+                if isinstance(cleared_cache, set):
+                    cleared_cache.add(stale_topic)
 
         for topic, payload in configs.items():
             if not getattr(self, "_active", False):
@@ -133,6 +142,8 @@ class MqttPublishMixin:
                 topic, encoded, retain=True
             ):
                 self._last_discovery_payloads[topic] = encoded
+                if isinstance(cleared_cache, set):
+                    cleared_cache.discard(topic)
 
     async def async_clear_discovery(self) -> None:
         """Clear retained Home Assistant MQTT Discovery payloads from the broker."""
@@ -146,7 +157,8 @@ class MqttPublishMixin:
         if not self._active:
             return
         self._reset_publish_cache()
-        await self._async_publish_availability(online=bool(self.client.connected), force=True)
+        is_online = bool(self.client.connected) and not bool(getattr(self.client, "auth_failed", False))
+        await self._async_publish_availability(online=is_online, force=True)
         await self._async_publish_discovery()
         await self._async_publish_state()
         await self._async_publish_info()

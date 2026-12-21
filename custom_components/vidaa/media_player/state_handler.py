@@ -35,6 +35,10 @@ class MediaPlayerStateHandlerMixin(_MediaPlayerAttrBase):
         """Handle sound setting updates from TV."""
         self._schedule_ha_update()
 
+    def _handle_hotel_mode_update(self, *_args: Any) -> None:
+        """Handle hotel mode updates from TV."""
+        self._schedule_ha_update()
+
     def _apply_state_payload(self, parsed: dict[str, Any]) -> None:
         """Applies parsed state broadcast payload."""
         statetype = parsed["statetype"]

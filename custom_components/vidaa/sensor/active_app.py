@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from ..artwork import ArtworkReachabilityTracker, should_use_app_artwork
+from ..artwork import ArtworkReachabilityTracker, resolve_artwork_url
 from ..client import VidaaClient
 from ..tv.media import parse_applist_payload, parse_sourcelist_payload
 from ..tv.navigation import get_app_icon, resolve_canonical_app
@@ -157,10 +157,9 @@ class VidaaActiveAppSensor(VidaaMqttTrackingSensor):
     @property
     def entity_picture(self) -> str | None:
         """Return dynamic app icon artwork."""
-        if not should_use_app_artwork(self._entry):
-            return None
         val = self._attr_native_value
-        return self._app_icons.get(val) if isinstance(val, str) and val else None
+        remote_url = self._app_icons.get(val) if isinstance(val, str) and val else None
+        return resolve_artwork_url(self._entry, remote_url)
 
     @property
     def icon(self) -> str:

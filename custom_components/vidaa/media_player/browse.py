@@ -12,7 +12,7 @@ from homeassistant.components.media_player import (
     SearchMediaQuery,
 )
 
-from ..artwork import extract_http_icon_url, should_use_app_artwork
+from ..artwork import extract_http_icon_url, resolve_artwork_url
 from ..const import CONF_ENABLE_CEC_NAMES, CONF_SOURCES, DEFAULT_ENABLE_CEC_NAMES
 from ..tv.media import build_media_player_source_list
 from ._types import _MediaPlayerAttrBase
@@ -99,7 +99,7 @@ class MediaPlayerBrowseMixin(_MediaPlayerAttrBase):
     def _build_apps_browser(self) -> BrowseMedia:
         """Build items list of installed applications."""
         items: list[BrowseMedia] = []
-        use_artwork = should_use_app_artwork(self._entry)
+        use_artwork = True
         configured_sources = self._options.get(CONF_SOURCES)
         allowed_lower = (
             {str(s).strip().lower() for s in configured_sources}
@@ -111,7 +111,7 @@ class MediaPlayerBrowseMixin(_MediaPlayerAttrBase):
                 continue
             thumb = None
             if use_artwork and isinstance(app_info, dict):
-                thumb = extract_http_icon_url(app_info.get("httpIcon"))
+                thumb = resolve_artwork_url(self._entry, extract_http_icon_url(app_info.get("httpIcon")))
 
             items.append(
                 BrowseMedia(

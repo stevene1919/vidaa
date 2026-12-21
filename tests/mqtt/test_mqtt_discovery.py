@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from types import MappingProxyType, SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -64,6 +65,7 @@ def test_build_discovery_configs_readonly_vs_commands(mock_client, mock_entry) -
 async def test_bridge_publishes_and_clears_discovery(mock_client, mock_entry) -> None:
     """Bridge publishes deduplicated retained discovery payloads and clears them when disabled."""
     hass = _make_hass()
+    hass.async_create_background_task = MagicMock(side_effect=lambda coro, _name=None: asyncio.create_task(coro))
     mock_entry.options = {
         CONF_ENABLE_MQTT: True,
         CONF_MQTT_TOPIC_PREFIX: "vidaa/test_tv",
@@ -135,3 +137,57 @@ async def test_options_flow_disabling_discovery_clears_broker_topics() -> None:
     assert res["type"] == "create_entry"
     assert res["data"][CONF_MQTT_DISCOVERY] is False
     bridge.async_clear_discovery.assert_awaited_once()
+
+
+@pytest.mark.anyio
+async def test_mqtt_discovery_clears_stale_topics_on_reload_and_auth_failed_offline(mock_client, mock_entry) -> None:
+    """Fresh bridge clears inactive discovery topics once and marks availability offline on auth_failed."""
+    from custom_components.vidaa.mqtt.bridge import VidaaMqttBridge
+
+    mock_entry.options = MappingProxyType(
+        {
+            CONF_ENABLE_MQTT: True,
+            CONF_MQTT_TOPIC_PREFIX: "vidaa/test_tv",
+            CONF_MQTT_ALLOW_COMMANDS: False,
+            CONF_MQTT_DISCOVERY: True,
+        }
+    )
+    mock_client.connected = True
+    mock_client.auth_failed = False
+
+    published: list[tuple[str, str, bool]] = []
+
+    async def fake_publish(_hass, topic, payload, qos=0, retain=False):
+        published.append((topic, payload, retain))
+
+    hass = _make_hass()
+    hass.async_create_background_task = MagicMock(side_effect=lambda coro, _name=None: asyncio.create_task(coro))
+    with (
+        patch("custom_components.vidaa.mqtt.bridge.is_mqtt_loaded", return_value=True),
+        patch("custom_components.vidaa.mqtt.publisher.mqtt.async_publish", side_effect=fake_publish),
+        patch("custom_components.vidaa.mqtt.bridge.mqtt.async_subscribe", AsyncMock(return_value=MagicMock())),
+        patch("custom_components.vidaa.mqtt.bridge.mqtt.async_wait_for_mqtt_client", AsyncMock(return_value=True)),
+        patch("custom_components.vidaa.mqtt.bridge.mqtt.async_subscribe_connection_status", return_value=MagicMock()),
+    ):
+        bridge = VidaaMqttBridge(hass, mock_entry, mock_client)
+        assert await bridge.async_start() is True
+
+        # Switch/number/select topics from a prior allow_commands=True session are cleared once
+        cleared_switch = [
+            t
+            for t, p, r in published
+            if t.endswith("/switch/vidaa_test_entry_id/power/config") and p == "" and r is True
+        ]
+        assert len(cleared_switch) == 1
+
+        # Second publish does not re-clear already-cleared stale topics
+        before = len(published)
+        await bridge._async_publish_discovery()
+        assert len(published) == before
+
+        # auth_failed callback marks availability offline
+        auth_cb = mock_client.register_auth_failed_callback.call_args[0][0]
+        mock_client.auth_failed = True
+        auth_cb(mock_client)
+        await asyncio.gather(*list(bridge._background_tasks), return_exceptions=True)
+        assert published[-1] == ("vidaa/test_tv/availability", "offline", True)

@@ -106,7 +106,7 @@ class VidaaMediaPlayer(
         self._client.register_disconnected_callback(self._handle_disconnected)
         self._client.register_auth_failed_callback(self._handle_auth_failed)
         if hasattr(self._client, "register_hotel_mode_callback"):
-            self._client.register_hotel_mode_callback(self._handle_state_update)
+            self._client.register_hotel_mode_callback(self._handle_hotel_mode_update)
         tracker = getattr(getattr(self._entry, "runtime_data", None), "artwork_tracker", None)
         if isinstance(tracker, ArtworkReachabilityTracker):
             tracker.register_listener(self._schedule_ha_update)
@@ -164,7 +164,7 @@ class VidaaMediaPlayer(
         self._client.unregister_disconnected_callback(self._handle_disconnected)
         self._client.unregister_auth_failed_callback(self._handle_auth_failed)
         if hasattr(self._client, "unregister_hotel_mode_callback"):
-            self._client.unregister_hotel_mode_callback(self._handle_state_update)
+            self._client.unregister_hotel_mode_callback(self._handle_hotel_mode_update)
         tracker = getattr(getattr(self._entry, "runtime_data", None), "artwork_tracker", None)
         if isinstance(tracker, ArtworkReachabilityTracker):
             tracker.unregister_listener(self._schedule_ha_update)

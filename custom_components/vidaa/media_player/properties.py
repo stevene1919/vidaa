@@ -13,7 +13,7 @@ from homeassistant.components.media_player import (
 from ..artwork import (
     extract_http_icon_url,
     get_media_player_icon,
-    should_use_app_artwork,
+    resolve_artwork_url,
 )
 from ..const import (
     CONF_ENABLE_CEC_NAMES,
@@ -150,7 +150,8 @@ class MediaPlayerPropertiesMixin(_MediaPlayerAttrBase):
     @property
     def icon(self) -> str | None:
         """Return dynamic MDI icon based on active source or application."""
-        return get_media_player_icon(self._state != MediaPlayerState.OFF and self.is_on, self.source or self._source)
+        is_active = self.state != MediaPlayerState.OFF and self._state != MediaPlayerState.OFF
+        return get_media_player_icon(is_active, self.source or self._source)
 
     @property
     def media_channel(self) -> str | None:
@@ -180,11 +181,11 @@ class MediaPlayerPropertiesMixin(_MediaPlayerAttrBase):
     @property
     def media_image_url(self) -> str | None:
         """Return dynamic artwork URL for currently playing app."""
-        if not self.is_on or not should_use_app_artwork(self._entry):
+        if not self.is_on:
             return None
         if self._source and self._source in self._app_dict:
             app_info = self._app_dict[self._source]
-            return extract_http_icon_url(app_info.get("httpIcon"))
+            return resolve_artwork_url(self._entry, extract_http_icon_url(app_info.get("httpIcon")))
         return None
 
     def is_live_tv(self) -> bool:

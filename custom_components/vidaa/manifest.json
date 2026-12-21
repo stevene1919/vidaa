@@ -2,6 +2,7 @@
   "domain": "vidaa",
   "name": "VIDAA Smart TV",
   "after_dependencies": [
+    "http",
     "mqtt"
   ],
   "codeowners": [

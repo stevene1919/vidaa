@@ -76,6 +76,7 @@ class VidaaMqttBridge(MqttPublishMixin):
         self._last_info_json: str | None = None
         self._last_individual_values: dict[str, str] = {}
         self._last_discovery_payloads: dict[str, str] = {}
+        self._cleared_discovery_topics: set[str] = set()
 
     def _ensure_component_listener(self) -> None:
         bus = getattr(self.hass, "bus", None)
@@ -134,7 +135,8 @@ class VidaaMqttBridge(MqttPublishMixin):
                 with contextlib.suppress(Exception):
                     self._stop_listener_unsub = bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, self._on_hass_stop)
 
-            await self._async_publish_availability(online=bool(self.client.connected))
+            is_online = bool(self.client.connected) and not bool(getattr(self.client, "auth_failed", False))
+            await self._async_publish_availability(online=is_online)
             await self._async_publish_state()
             await self._async_publish_info()
             await self._async_publish_discovery()
@@ -205,6 +207,7 @@ class VidaaMqttBridge(MqttPublishMixin):
         pairs: list[tuple[str, Callable[..., Any]]] = [
             ("connected", self._on_connected),
             ("disconnected", self._on_disconnected),
+            ("auth_failed", self._on_disconnected),
             ("state", self._on_state_event),
             ("volume", self._on_state_event),
             ("picture", self._on_state_event),

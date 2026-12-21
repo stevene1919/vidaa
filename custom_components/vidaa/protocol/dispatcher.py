@@ -147,11 +147,14 @@ def dispatch_incoming_mqtt_message(client: _ClientAttrBase, topic: str, payload:
         try:
             data = json.loads(payload)
             last_standby = getattr(client, "_last_standby_time", 0.0)
-            recent_standby = isinstance(last_standby, (int, float)) and 0 <= (time.time() - last_standby) < 2.0
+            recent_standby = isinstance(last_standby, (int, float)) and 0 <= (time.time() - last_standby) < 5.0
+            vol_type = data.get("volume_type") if isinstance(data, dict) else None
+            is_mute_only = vol_type in (2, "2")
             if (
                 topic != f"{client.topics.mobile}platform_service/data/getvolume"
                 and getattr(client, "is_on", False) is False
                 and not recent_standby
+                and not is_mute_only
             ):
                 _LOGGER.debug(
                     "[%s] Unsolicited volume broadcast received while TV marked off; transitioning to on",

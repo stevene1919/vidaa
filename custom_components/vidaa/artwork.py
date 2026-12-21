@@ -1,4 +1,4 @@
-"""App artwork reachability tracking and unified MDI fallback icons for VIDAA Smart TV."""
+"""App artwork reachability tracking, local cache resolution, and unified MDI fallback icons."""
 
 from __future__ import annotations
 
@@ -15,12 +15,19 @@ try:
 except ImportError:
     async_get_clientsession = None  # type: ignore[assignment]
 
+from .artwork_cache import (
+    async_cache_artwork_urls,
+    extract_all_artwork_urls,
+    extract_http_icon_url,
+    extract_sample_artwork_url,
+    resolve_artwork_cache_dir,
+)
 from .const import CONF_ENABLE_APP_ICONS, DEFAULT_ENABLE_APP_ICONS
 from .icons import get_app_icon, get_media_player_icon, get_source_icon
 
 _LOGGER = logging.getLogger(__name__)
 
-ARTWORK_PROBE_TIMEOUT = 2.0
+ARTWORK_PROBE_TIMEOUT = 5.0
 ARTWORK_PROBE_TTL = 3600.0
 ARTWORK_PROBE_FAILURE_TTL = 300.0
 
@@ -29,34 +36,16 @@ __all__ = [
     "ARTWORK_PROBE_TIMEOUT",
     "ARTWORK_PROBE_TTL",
     "ArtworkReachabilityTracker",
+    "extract_all_artwork_urls",
     "extract_http_icon_url",
     "extract_sample_artwork_url",
     "get_app_icon",
     "get_media_player_icon",
     "get_source_icon",
     "register_artwork_reachability_probe",
+    "resolve_artwork_url",
     "should_use_app_artwork",
 ]
-
-
-def extract_http_icon_url(raw_icon: Any) -> str | None:
-    """Extract a clean HTTP(S) URL from a raw VIDAA httpIcon string."""
-    if not isinstance(raw_icon, str) or "http" not in raw_icon:
-        return None
-    cleaned = "http" + raw_icon.split("http", 1)[1].strip()
-    if cleaned.startswith(("http://", "https://")):
-        return cleaned
-    return None
-
-
-def extract_sample_artwork_url(apps: Any) -> str | None:
-    """Return the first valid artwork URL from a TV applist payload."""
-    if not isinstance(apps, list):
-        return None
-    for app in apps:
-        if isinstance(app, dict) and (url := extract_http_icon_url(app.get("httpIcon"))):
-            return url
-    return None
 
 
 def _response_content_type(resp: Any) -> str:
@@ -80,7 +69,7 @@ def _is_valid_image_response(resp: Any) -> bool:
 
 
 class ArtworkReachabilityTracker:
-    """Tracks whether remote TV app artwork URLs are reachable and notifies entities on change."""
+    """Tracks CDN reachability, local artwork cache mappings, and notifies entities on change."""
 
     def __init__(
         self,
@@ -96,17 +85,40 @@ class ArtworkReachabilityTracker:
         self._failure_ttl = failure_ttl
         self._timeout = timeout
         self._last_probe: float | None = None
+        self._failure_count: int = 0
         self._probing = False
         self._probe_task: asyncio.Task[Any] | None = None
         self._listeners: list[Callable[[], None]] = []
+        self._cached_urls: dict[str, str] = {}
 
     @property
     def allow_artwork(self) -> bool:
         """Return True when remote app artwork is both enabled and reachable."""
         return self.enabled and self.reachable
 
+    def get_cached_url(self, remote_url: str) -> str | None:
+        """Return local cached static URL for remote_url if available."""
+        return self._cached_urls.get(remote_url)
+
+    def record_cached_urls(self, mapping: Mapping[str, str]) -> None:
+        """Store newly cached {remote_url: local_url} mappings and notify listeners."""
+        changed = False
+        for remote_url, local_url in mapping.items():
+            if self._cached_urls.get(remote_url) != local_url:
+                self._cached_urls[remote_url] = local_url
+                changed = True
+        if changed:
+            self._notify_listeners()
+
+    def _notify_listeners(self) -> None:
+        for callback in list(self._listeners):
+            try:
+                callback()
+            except Exception as err:
+                _LOGGER.debug("Artwork reachability listener failed: %s", err)
+
     def register_listener(self, callback: Callable[[], None]) -> None:
-        """Register a callback invoked when reachability changes."""
+        """Register a callback invoked when reachability or cache changes."""
         if callback not in self._listeners:
             self._listeners.append(callback)
 
@@ -120,11 +132,7 @@ class ArtworkReachabilityTracker:
         if self.reachable == value:
             return
         self.reachable = value
-        for callback in list(self._listeners):
-            try:
-                callback()
-            except Exception as err:
-                _LOGGER.debug("Artwork reachability listener failed: %s", err)
+        self._notify_listeners()
 
     def cancel(self) -> None:
         """Cancel any active background reachability probe task."""
@@ -132,11 +140,15 @@ class ArtworkReachabilityTracker:
             self._probe_task.cancel()
         self._probe_task = None
 
+    def effective_failure_ttl(self) -> float:
+        """Return backed-off failure TTL (e.g. 5m -> 15m -> 60m capped at ttl)."""
+        return float(min(self._ttl, self._failure_ttl * (3 ** max(0, self._failure_count - 1))))
+
     def is_fresh(self) -> bool:
         """Return True if a probe result is still valid within the TTL window."""
         if self._last_probe is None:
             return False
-        ttl = self._ttl if self.reachable else self._failure_ttl
+        ttl = self._ttl if self.reachable else self.effective_failure_ttl()
         return (time.monotonic() - self._last_probe) < ttl
 
     async def async_probe_url(self, session: Any, url: str, *, force: bool = False) -> bool:
@@ -180,6 +192,7 @@ class ArtworkReachabilityTracker:
             self._last_probe = time.monotonic()
             self._probing = False
 
+        self._failure_count = 0 if is_reachable else self._failure_count + 1
         self.set_reachable(is_reachable)
         return is_reachable
 
@@ -196,19 +209,36 @@ def should_use_app_artwork(entry: Any) -> bool:
     return True
 
 
+def resolve_artwork_url(entry: Any, remote_url: str | None) -> str | None:
+    """Return local cached static URL if present, remote_url if reachable, or None."""
+    if not remote_url:
+        return None
+    options = getattr(entry, "options", None)
+    if isinstance(options, Mapping) and options.get(CONF_ENABLE_APP_ICONS, DEFAULT_ENABLE_APP_ICONS) is False:
+        return None
+    rt_data = getattr(entry, "runtime_data", None)
+    tracker = getattr(rt_data, "artwork_tracker", None)
+    if isinstance(tracker, ArtworkReachabilityTracker):
+        if cached := tracker.get_cached_url(remote_url):
+            return cached
+        if not tracker.allow_artwork:
+            return None
+    return remote_url
+
+
 def register_artwork_reachability_probe(
     hass: Any,
     entry: Any,
     client: Any,
     tracker: ArtworkReachabilityTracker,
 ) -> None:
-    """Attach a one-shot/cached CDN reachability probe when TV applist data arrives."""
+    """Attach a cached CDN reachability probe and local artwork cache sync on applist arrival."""
     if not tracker.enabled:
         return
 
     def _schedule_probe(apps: Any) -> None:
-        sample_url = extract_sample_artwork_url(apps)
-        if not sample_url:
+        all_urls = extract_all_artwork_urls(apps)
+        if not all_urls:
             return
         if tracker.is_fresh() or (tracker._probe_task is not None and not tracker._probe_task.done()):
             return
@@ -220,7 +250,16 @@ def register_artwork_reachability_probe(
                 session = async_get_clientsession(hass)
             except Exception:
                 return
-            await tracker.async_probe_url(session, sample_url)
+            await tracker.async_probe_url(session, all_urls[0])
+            if cache_dir := resolve_artwork_cache_dir(hass):
+                await async_cache_artwork_urls(
+                    hass,
+                    session,
+                    cache_dir,
+                    all_urls,
+                    tracker,
+                    timeout_seconds=tracker._timeout,
+                )
 
         tracker._probe_task = hass.async_create_background_task(
             _run(),

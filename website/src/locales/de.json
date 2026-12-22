@@ -1,0 +1,201 @@
+{
+  "lang_code": "de",
+  "lang_name": "Deutsch",
+  "meta": {
+    "title": "VIDAA & Hisense Smart-TV Integration — Home Assistant",
+    "description": "100% lokale Push-Integration für Home Assistant für Smart-TVs und Projektoren mit VIDAA OS (Hisense, Toshiba, Loewe, Philips, Sharp, JVC, TOPTRO). Direkte MQTT-Steuerung, Medienwiedergabe, Lautstärke, Apps und Wake-on-LAN.",
+    "keywords": "hisense vidaa, toshiba vidaa, loewe vidaa, philips vidaa, toptro vidaa, vidaa tv home assistant, vidaa beamer, hisense mqtt, home assistant smart tv, hacs vidaa, remotenow alternative, home assistant local push, vidaa os"
+  },
+  "nav": {
+    "brand": "VIDAA for Home Assistant",
+    "kofi": "Auf Ko-fi unterstützen",
+    "github": "GitHub"
+  },
+  "hero": {
+    "title": "VIDAA & Hisense Smart-TV Integration",
+    "subtitle": "100% Lokale Push Smart-TV & Projektor Integration für Home Assistant",
+    "intro": "Eine native, cloudfreie benutzerdefinierte Home Assistant Integration für Smart-TVs und tragbare Projektoren mit <strong>VIDAA OS</strong> (Hisense, Toshiba, Loewe, Philips, Sharp, JVC, TOPTRO und Partnermarken). Verbindet sich direkt über TLS (Port <code>36669</code>) mit dem internen Hardware-MQTT-Broker und liefert sofortige Statusrückmeldungen, Mediensteuerung, App-Starts, Bildschirmnachrichten und Fernbedienungsnavigation ohne externe Bridges oder Cloud-Abhängigkeiten."
+  },
+  "features": {
+    "heading": "Hauptmerkmale",
+    "items": [
+      "<strong>100% Lokale LAN-Steuerung (<code>iot_class: local_push</code>)</strong>: Kommuniziert direkt über Ihr lokales Netzwerk mit dem internen Broker des Fernsehers. Unterstützt isolierte IoT-VLANs mit gesperrtem Internetzugang.",
+      "<strong>Zertifikats- &amp; App-Upload direkt im Browser</strong>: Laden Sie <code>.apk</code>-, <code>.xapk</code>-, <code>.p12</code>-, <code>.pfx</code>-, <code>.pem</code>- oder <code>.crt</code>-Dateien direkt in Home Assistant hoch – mit automatischer Extraktion im Speicher und Isolation pro TV.",
+      "<strong>Multi-Marken-Ökosystem & Projektor-Unterstützung</strong>: Universelle Kompatibilität mit allen lizenzierten VIDAA OS Geräten einschließlich Hisense, Toshiba, Loewe, Philips/TPV, Sharp, JVC und tragbaren Smart-Projektoren (TOPTRO). Enthält <code>auto</code>-Markenprofilierung und einen dedizierten <code>Markenprofil</code>-Diagnosesensor.",
+      "<strong>Konfigurationsfreie Auto-Erkennung</strong>: Erkennt Marke und Hardware-Generation automatisch über UPnP-Gerätedeskriptoren (Port 38400) und Zertifikatsanalyse und füllt Geräteregister-Metadaten selbstständig aus.",
+      "<strong>Native Python-Kryptografie</strong>: Alle Challenge-Response-Handshake-Algorithmen und 64-Bit-XOR-Transformationen laufen in reinem Python ohne binäre Bibliotheksabhängigkeiten.",
+      "<strong>Mediaplayer &amp; Interaktiver Media Browser</strong>: Power, Lautstärke, Quellenwahl, visueller Media Browser (<code>browse_media</code>) für Apps &amp; Eingänge, <code>enable_app_icons</code>-Umschalter mit automatischem MDI-Fallback sowie Apple HomeKit-Unterstützung.",
+      "<strong>Immer bereite Fernbedienung &amp; Aktivitäten</strong>: Die <code>remote</code>-Entität ist standardmäßig aktiviert und unterstützt <code>current_activity</code>, <code>remote.turn_on(activity=...)</code> sowie Tastenkürzel.",
+      "<strong>Bild- & Tonmodi</strong>: Regler für Hintergrundbeleuchtung, Helligkeit und Kontrast sowie Umschaltung von Bildmodi (Kino, Dynamisch, Filmmaker, Spiel) und Equalizer-Voreinstellungen.",
+      "<strong>Direkte Tastatureingabe</strong>: Text direkt in aktive Suchleisten und Browserfelder auf dem Bildschirm mit <code>send_text_input</code> einfügen.",
+      "<strong>Subnetz-gerichtetes Wake-on-LAN</strong>: Dual-MAC-Fallback (Ethernet + WLAN) mit Standby-Token-Erneuerung für Modelle mit Schnellstart / Fast Power On.",
+      "<strong>Mehrsprachige Lokalisierung</strong>: Native Übersetzungen für Englisch, Deutsch (<code>de</code>), Spanisch (<code>es</code>), Französisch (<code>fr</code>), Italienisch (<code>it</code>) und Portugiesisch (<code>pl</code>, <code>pt</code>, <code>pt-BR</code>, <code>ru</code>, <code>sr</code>, <code>sr-Latn</code>, <code>uk</code>, <code>zh-Hans</code>).",
+      "<strong>Pluggable Turn-On-Automationen (<code>device_trigger</code>)</strong>: Startsequenzen über Smart Plugs, Relais oder IR-Blaster mit automatischem WoL- & MQTT-Fallback.",
+      "<strong>Audiosteuerung & Tonmodi</strong>: Sound-Equalizer-Voreinstellungen umschalten und Audioausgabe (TV-Lautsprecher vs. ARC/eARC) live überwachen.",
+      "<strong>Optionen-Menü mit Reitern & Diagnose</strong>: Übersichtliche Konfiguration (Allgemein, Quellen, Tastenverzögerungen, Sicherheit) und Ein-Klick-Reparaturtasten.",
+      "<strong>Schnelle Re-Authentifizierung &amp; Reparaturkarte</strong>: Erkennt abgelaufene Sitzungen nach Stromausfällen in ca. 40 Sekunden und zeigt eine einzige native Reparaturkarte für die 4-stellige PIN."
+    ]
+  },
+  "brands": {
+    "heading": "Unterstützte Marken & Geräte",
+    "intro": "Diese Integration unterstützt <strong>jeden Smart-TV und tragbaren Projektor mit VIDAA OS</strong> und 4-stelliger PIN-Kopplung. Über 22+ OEM-Lizenzmarken teilen sich die universelle VIDAA-Basis:",
+    "cards": [
+      {
+        "title": "📺 Hisense",
+        "desc": "U6, U7, U8, UX, A6, A7 Serien (VIDAA U4 bis U8, 2018–2026+)"
+      },
+      {
+        "title": "📺 Toshiba",
+        "desc": "C350, M550, Z670 und VIDAA OS Edition 4K Smart-TVs"
+      },
+      {
+        "title": "📺 Loewe",
+        "desc": "We. SEE, stellar und europäische Premium-Modelle mit VIDAA OS"
+      },
+      {
+        "title": "📺 Philips / TPV",
+        "desc": "OLED, The One und PUS Serien mit VIDAA OS"
+      },
+      {
+        "title": "📺 Sharp & JVC",
+        "desc": "Aquos und Smart-TV Regionaleditionen mit VIDAA OS"
+      },
+      {
+        "title": "📽️ TOPTRO & Projektoren",
+        "desc": "FreeStyle und tragbare Smart-Projektoren mit VIDAA OS"
+      }
+    ],
+    "callout": "💡 <strong>Konfigurationsfreie Auto-Erkennung</strong>: Alle VIDAA OS Geräte teilen dieselbe interne Broker-Architektur und Zertifizierungsstelle (<code>RemoteCA</code>). Bei der Ersteinrichtung fragt die Integration den UPnP-Dienstdeskriptor des Geräts (Port 38400) ab, um die genaue Marke zu ermitteln, das richtige Sicherheitssalz zuzuweisen und den Hersteller im Home Assistant Geräteregister einzutragen – ohne manuellen Eingriff."
+  },
+  "generations": {
+    "heading": "Unterstützte Firmware-Generationen",
+    "headers": [
+      "Generation / Firmware",
+      "Profil",
+      "Authentifizierungsmodell",
+      "Kopplungsmethode"
+    ],
+    "rows": [
+      [
+        "<strong>Modernes VIDAA OS</strong> (2024+ / U6K+, U7, U8 / Protokoll &ge; 3290)",
+        "<code>modern</code>",
+        "VIDAA 2.0 (64-Bit XOR-Maske + modern salt)",
+        "4-Stelliger Bildschirm-PIN"
+      ],
+      [
+        "<strong>Mittleres VIDAA OS</strong> (VIDAA 1.5 / Protokoll 3000&ndash;3285)",
+        "<code>middle</code>",
+        "Middle VIDAA (64-Bit XOR-Maske + standard salt)",
+        "4-Stelliger Bildschirm-PIN"
+      ],
+      [
+        "<strong>Standard VIDAA OS</strong> (2018&ndash;2023 / U4, U5, frühe U6 / Protokoll &lt; 3000)",
+        "<code>remotenow</code>",
+        "RemoteNOW Dynamisch (<code>his$&lt;timestamp&gt;</code> + standard salt)",
+        "4-Stelliger Bildschirm-PIN"
+      ],
+      [
+        "<strong>Ältere Hisense / Vorjahresmodelle</strong> (Vor 2022 / U2, U3)",
+        "<code>legacy</code>",
+        "Legacy Statisch (<code>hisenseservice</code> / <code>multimqttservice</code>)",
+        "Sofortige Einrichtung (Kein PIN)"
+      ],
+      [
+        "<strong>Automatische Fallback-Kaskade</strong>",
+        "<code>auto</code>",
+        "Intelligente UPnP-Transporterkennung + 4-Stufen-Kaskade",
+        "Automatisch"
+      ]
+    ]
+  },
+  "docs": {
+    "heading": "Dokumentation & Anleitungen",
+    "cards": [
+      {
+        "title": "Schnellstart für Einsteiger",
+        "url": "/de/quick-start/",
+        "icon": "zap",
+        "desc": "2-Minuten-Anleitung: HACS-Installation, Zertifikats-Upload im Browser und PIN-Kopplung."
+      },
+      {
+        "title": "Konfigurationsparameter",
+        "url": "/de/parameters/",
+        "icon": "sliders"
+      },
+      {
+        "title": "Energie- & Standby-Einstellungen",
+        "url": "/de/network/",
+        "icon": "shield"
+      },
+      {
+        "title": "Lovelace Dashboard-Karten",
+        "url": "/de/automations/",
+        "icon": "code"
+      },
+      {
+        "title": "CLI-Diagnose-Werkzeuge",
+        "url": "/de/troubleshooting/",
+        "icon": "activity"
+      },
+      {
+        "title": "GitHub-Repository",
+        "url": "https://github.com/stevene1919/vidaa",
+        "icon": "github"
+      }
+    ]
+  },
+  "support": {
+    "title": "Weiterentwicklung unterstützen",
+    "desc": "Das Reverse-Engineering proprietärer VIDAA-Firmwareprotokolle, die Pflege der 4-Stufen-Authentifizierungskaskade und die Unterstützung von 13 Sprachen ist ein unabhängiges Gemeinschaftsprojekt. Wenn Ihnen diese Integration Zeit spart oder Ihr Smart Home verbessert, unterstützen Sie die Weiterentwicklung gerne mit einem Kaffee!",
+    "cta": "☕ Einen Kaffee auf Ko-fi spendieren"
+  },
+  "faq": {
+    "heading": "Häufig gestellte Fragen (FAQ)",
+    "items": [
+      {
+        "q": "Was ist die VIDAA & Hisense Smart-TV Integration?",
+        "a": "Es handelt sich um eine native benutzerdefinierte Home Assistant Integration, die direkt über Ihr lokales Netzwerk per MQTT über TLS (Port 36669) mit Smart-TVs und Projektoren mit VIDAA OS kommuniziert. Es sind keine Cloud-Konten, externen Bridges oder Internetverbindungen erforderlich."
+      },
+      {
+        "q": "Welche TV-Marken und Modelle werden unterstützt?",
+        "a": "Die Integration unterstützt alle Smart-TVs und Projektoren mit VIDAA OS. Zu den unterstützten Marken gehören Hisense (U4–U8, UX, A-Serie 2018–2026+), Toshiba (C350, M550, Z670 VIDAA), Loewe (We. SEE, stellar), Philips / TPV (PUS, OLED VIDAA), Sharp, JVC, TOPTRO Smart-Beamer sowie 22+ OEM-Lizenzmarken mit VIDAA-Kern."
+      },
+      {
+        "q": "Welche Firmware-Generationen und Authentifizierungsmodelle werden unterstützt?",
+        "a": "Die Integration unterstützt alle Generationen von VIDAA OS: Modernes VIDAA 2.0 (2024+, U6K/U7K/U8K), Mittleres VIDAA 1.5, Standard RemoteNOW Dynamisch (2018–2023) und Ältere Statische Modelle (vor 2022). Sie umfasst eine automatische 4-Stufen-Authentifizierungskaskade und UPnP-Markenerkennung."
+      },
+      {
+        "q": "Benötigt die Integration Cloud-Zugriff oder eine Internetverbindung?",
+        "a": "Nein. Die Integration arbeitet zu 100% mit lokaler Push-Steuerung (<code>iot_class: local_push</code>). Sie können Ihren Fernseher oder Projektor in einem isolierten IoT-VLAN ohne Internetzugang betreiben, und Home Assistant steuert ihn weiterhin zuverlässig."
+      },
+      {
+        "q": "Kann der Fernseher aus dem Standby-Modus eingeschaltet werden?",
+        "a": "Ja. Es unterstützt Wake-on-LAN mit Dual-MAC-Fallback (Ethernet und WLAN) sowie die Erneuerung von Standby-Tokens für Fernseher, die Schnellstart (Fast Power On / Quick Start) unterstützen."
+      },
+      {
+        "q": "Wie funktioniert die automatische Markenerkennung?",
+        "a": "Während der Einrichtung fragt die Integration den UPnP-Dienstdeskriptor des Geräts auf Port 38400 ab, um Modellbezeichnung und Zertifikatshinweise auszulesen. Sie wählt automatisch das passende Sicherheitsprofil und trägt den Hersteller in das Geräteregister von Home Assistant ein."
+      },
+      {
+        "q": "Kann ich VIDAA OS Smart-Projektoren wie TOPTRO steuern?",
+        "a": "Ja. Tragbare Smart-Projektoren mit VIDAA OS (wie der TOPTRO FreeStyle) teilen dieselbe MQTT-Architektur. Die Integration bietet volle Kontrolle über Ein-/Ausschalten, Medienwiedergabe, Lautstärke und Fernbedienungsnavigation."
+      },
+      {
+        "q": "Benötige ich ein Android-Smartphone oder einen Emulator für das SSL-Zertifikat?",
+        "a": "Nein. Ab v3.6.1 können Sie die kostenlose VIDAA Smart TV <code>.apk</code>-, <code>.xapk</code>- oder <code>.p12</code>-Datei direkt im Einrichtungsassistenten von Home Assistant im Browser hochladen – ohne manuelles Entpacken, Samba oder Terminal. Bestehende Zertifikate in <code>/config/ssl/</code> funktionieren weiterhin automatisch."
+      }
+    ]
+  },
+  "footer": {
+    "maintained_by": "Entwickelt und gepflegt von",
+    "author": "Steven (stevene1919)",
+    "license_prefix": "Veröffentlicht unter der",
+    "license": "MIT-Lizenz",
+    "kofi_support": "☕ Auf Ko-fi unterstützen"
+  },
+  "banner": {
+    "text": "Diese Dokumentation ist auch auf Deutsch verfügbar:",
+    "switch": "Zu Deutsch wechseln",
+    "dismiss": "Ausblenden"
+  }
+}

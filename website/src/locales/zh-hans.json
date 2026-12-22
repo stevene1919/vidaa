@@ -1,0 +1,204 @@
+{
+  "lang_code": "zh-hans",
+  "lang_name": "简体中文",
+  "meta": {
+    "title": "Home Assistant VIDAA Smart TV 集成 — Marketplace (HACS)",
+    "description": "适用于运行 VIDAA OS 的智能电视和投影仪（海信 Hisense、东芝 Toshiba、Loewe、飞利浦、夏普、JVC、TOPTRO）的 Home Assistant 100% 本地推送集成。支持浏览器上传证书、媒体浏览器、遥控器、应用启动和 Wake-on-LAN。",
+    "keywords": "home assistant vidaa, home assistant 海信电视, hacs vidaa, vidaa smart tv, 东芝 vidaa, toptro 投影仪, home assistant 本地控制"
+  },
+  "nav": {
+    "brand": "VIDAA for Home Assistant",
+    "kofi": "在 Ko-fi 上支持",
+    "github": "GitHub"
+  },
+  "hero": {
+    "title": "Home Assistant VIDAA Smart TV 集成",
+    "subtitle": "100% 本地推送智能电视与投影仪集成 — Home Assistant Marketplace (HACS)",
+    "intro": "专为运行 <strong>VIDAA OS</strong> 的智能电视与便携投影仪（海信 Hisense、东芝 Toshiba、Loewe、飞利浦、夏普、JVC、TOPTRO 及合作伙伴品牌）打造的 Home Assistant 原生 100% 本地推送集成。通过 TLS（端口 <code>36669</code>）直连电视内置硬件 MQTT 代理，提供 <strong>9 个 Home Assistant 平台</strong>、浏览器直接上传证书、交互式媒体浏览器、Lovelace 遥控卡片与可靠的网络唤醒，无需任何云端依赖。"
+  },
+  "features": {
+    "heading": "Home Assistant 核心功能与特性",
+    "items": [
+      "<strong>100% 本地局域网控制 (<code>iot_class: local_push</code>)</strong>：在局域网内直连电视硬件 MQTT 代理，零云端依赖，全面支持断网隔离的 IoT VLAN。",
+      "<strong>浏览器直接上传证书与安装包</strong>：直接在 Home Assistant 界面上传 <code>.apk</code>、<code>.xapk</code>、<code>.p12</code>、<code>.pfx</code>、<code>.pem</code> 或 <code>.crt</code> 文件，内存自动提取并按电视隔离保存（同时兼容 <code>/config/ssl/</code>）。",
+      "<strong>常驻遥控器平台与活动跟踪</strong>：<code>remote</code> 实体随 <code>media_player</code> 默认启用，支持 <code>current_activity</code>、<code>remote.turn_on(activity=...)</code> 及常用按键别名。",
+      "<strong>交互式媒体浏览器与可选本地图标</strong>：通过 <code>media_player.browse_media</code> 可视化浏览并启动应用与输入源；支持 <code>enable_app_icons</code> 开关及 CDN 不可达时自动回退至 Material Design Icons。",
+      "<strong>毫秒级唤醒检测与双网卡 WoL</strong>：500ms 内捕获开机心跳，同时向有线与无线 MAC 广播魔术包，严格遵守 <code>enable_wol = false</code>，并稳定轮询冷启动较慢的投影仪。",
+      "<strong>统一单电源控制</strong>：与物理遥控器一致的电源控制，断电或关机时不会出现状态回弹。",
+      "<strong>媒体播放器平台</strong>：电源、音量、输入源切换、规范化应用名称、<code>HDMI Input</code>/<code>AV Input</code> 标签、深度链接以及 Apple HomeKit 支持。",
+      "<strong>可插拔开机自动化 (<code>vidaa.turn_on</code>)</strong>：拦截 <code>media_player.turn_on</code>、<code>remote.turn_on</code> 与待机下的 <code>vidaa.launch_app</code>，轻松联动智能插座或红外发射器。",
+      "<strong>22+ 品牌自动发现</strong>：通过 SSDP 与 AirPlay/Zeroconf (<code>_airplay._tcp.local.</code>) 自动识别品牌，并在无客户端证书时自动探测旧版静态 TLS。",
+      "<strong>纯 Python 原生加密</strong>：所有握手校验与 64 位 XOR 变换均使用纯 Python 实现，无需编译二进制依赖。",
+      "<strong>画质与音效调节 (<code>number</code> 与 <code>select</code>)</strong>：可选背光、亮度、对比度滑块及图像/声音模式（默认关闭；视机型而定，可用 <strong>Probe Capabilities</strong> 检测）。",
+      "<strong>虚拟键盘文本输入</strong>：通过 <code>vidaa.send_text_input</code> 直接向电视搜索框输入文本，并支持多台电视并发服务调用。",
+      "<strong>快速重认证与单一原生修复卡片</strong>：断电导致会话失效后约 40 秒内自动检测，并弹出单一原生修复卡片直接输入 4 位 PIN 码。"
+    ]
+  },
+  "brands": {
+    "heading": "支持的品牌与设备",
+    "intro": "本集成支持<strong>所有运行 VIDAA OS</strong> 并支持 4 位 PIN 配对的智能电视与便携投影仪。超过 22 个 OEM 授权品牌共用统一 VIDAA 核心：",
+    "cards": [
+      {
+        "title": "📺 海信 Hisense",
+        "desc": "U6、U7、U8、UX、A6、A7 系列（VIDAA U4 至 U8，2018–2026+）"
+      },
+      {
+        "title": "📺 东芝 Toshiba",
+        "desc": "C350、M550、Z670 及 VIDAA OS 版 4K 智能电视"
+      },
+      {
+        "title": "📺 Loewe",
+        "desc": "We. SEE、stellar 及欧洲 VIDAA OS 机型"
+      },
+      {
+        "title": "📺 飞利浦 Philips / TPV",
+        "desc": "运行 VIDAA OS 的 OLED、The One 与 PUS 系列"
+      },
+      {
+        "title": "📺 夏普 Sharp 与 JVC",
+        "desc": "Aquos 及地区版 VIDAA OS 智能电视"
+      },
+      {
+        "title": "📽️ TOPTRO 与投影仪",
+        "desc": "运行 VIDAA OS 的 FreeStyle 及便携智能投影仪"
+      }
+    ],
+    "callout": "💡 <strong>零配置自动识别</strong>：所有 VIDAA OS 设备均采用相同的内部代理架构与证书颁发机构（<code>RemoteCA</code>）。配置时集成会自动探测 UPnP（端口 38400）以识别品牌并填充设备注册表信息。"
+  },
+  "generations": {
+    "heading": "支持的固件代数",
+    "headers": [
+      "固件代数",
+      "配置文件",
+      "认证模型",
+      "配对方式"
+    ],
+    "rows": [
+      [
+        "<strong>现代 VIDAA OS</strong>（2024+ / U6K+、U7、U8 / 协议 &ge; 3290）",
+        "<code>modern</code>",
+        "VIDAA 2.0（64 位 XOR 掩码 + 现代 salt）",
+        "屏幕 4 位 PIN 码"
+      ],
+      [
+        "<strong>中代 VIDAA OS</strong>（VIDAA 1.5 / 协议 3000&ndash;3285）",
+        "<code>middle</code>",
+        "Middle VIDAA（64 位 XOR 掩码 + 标准 salt）",
+        "屏幕 4 位 PIN 码"
+      ],
+      [
+        "<strong>标准 VIDAA OS</strong>（2018&ndash;2023 / U4、U5、早期 U6 / 协议 &lt; 3000）",
+        "<code>remotenow</code>",
+        "RemoteNOW Dynamic（<code>his$&lt;timestamp&gt;</code> + 标准 salt）",
+        "屏幕 4 位 PIN 码"
+      ],
+      [
+        "<strong>旧版海信 / 早期机型</strong>（2022 前 / U2、U3）",
+        "<code>legacy</code>",
+        "Legacy Static（<code>hisenseservice</code> / <code>multimqttservice</code>）",
+        "即时连接（无需 PIN）"
+      ],
+      [
+        "<strong>自动回退级联</strong>",
+        "<code>auto</code>",
+        "UPnP 智能识别 + 4 级自动回退",
+        "自动"
+      ]
+    ]
+  },
+  "docs": {
+    "heading": "文档与指南",
+    "cards": [
+      {
+        "title": "新手快速入门",
+        "url": "/zh-hans/quick-start/",
+        "icon": "zap",
+        "desc": "2 分钟入门：HACS 安装、浏览器上传证书及屏幕 PIN 配对。"
+      },
+      {
+        "title": "配置与参数说明",
+        "url": "/zh-hans/parameters/",
+        "icon": "sliders",
+        "desc": "初始设置字段、分标签选项流、支持实体与已知限制。"
+      },
+      {
+        "title": "网络与待机设置",
+        "url": "/zh-hans/network/",
+        "icon": "shield",
+        "desc": "IoT VLAN 防火墙规则、端口说明、待机令牌续期与 Wake-on-LAN。"
+      },
+      {
+        "title": "服务与 Lovelace 卡片",
+        "url": "/zh-hans/automations/",
+        "icon": "code",
+        "desc": "服务调用参考、YAML 自动化示例与遥控器卡片模板。"
+      },
+      {
+        "title": "故障排查与诊断",
+        "url": "/zh-hans/troubleshooting/",
+        "icon": "activity",
+        "desc": "分步排查指南、错误对照表、PIN 弹窗修复与 CLI 诊断工具。"
+      },
+      {
+        "title": "GitHub 仓库",
+        "url": "https://github.com/stevene1919/vidaa",
+        "icon": "github",
+        "desc": "官方源码、HACS 仓库、问题反馈与更新日志。"
+      }
+    ]
+  },
+  "support": {
+    "title": "支持持续开发",
+    "desc": "逆向分析 VIDAA 私有固件协议、维护 4 级认证级联以及支持 13 种语言均由个人独立维护。如果本集成对您的智能家居有所帮助，欢迎请作者喝杯咖啡！",
+    "cta": "☕ 在 Ko-fi 上请我喝咖啡"
+  },
+  "faq": {
+    "heading": "常见问题 (FAQ)",
+    "items": [
+      {
+        "q": "什么是 VIDAA Smart TV 集成？",
+        "a": "这是 Home Assistant 的原生自定义集成，通过局域网内的 MQTT over TLS（端口 36669）直接与运行 VIDAA OS 的智能电视和投影仪通信，无需云账号或外部网桥。"
+      },
+      {
+        "q": "支持哪些品牌和型号？",
+        "a": "支持所有运行 VIDAA OS 的智能电视与便携投影仪，包括海信 Hisense、东芝 Toshiba、Loewe、飞利浦 Philips/TPV、夏普、JVC、TOPTRO 及 22+ OEM 品牌。"
+      },
+      {
+        "q": "支持哪些固件代数和认证方式？",
+        "a": "支持所有主流代数：Modern VIDAA 2.0 (2024+)、Middle VIDAA 1.5、Standard RemoteNOW Dynamic (2018–2023) 及旧版 Legacy Static 机型（2022 前）。"
+      },
+      {
+        "q": "集成是否需要联网或云服务？",
+        "a": "不需要。本集成 100% 本地运行 (<code>iot_class: local_push</code>)，您可以在路由器中完全禁止电视访问外网，Home Assistant 本地控制仍可正常使用。"
+      },
+      {
+        "q": "待机状态下能否唤醒电视？",
+        "a": "可以。支持有线和无线双 MAC Wake-on-LAN，以及在开启快速开机（Fast Power On）时自动续期令牌。"
+      },
+      {
+        "q": "自动品牌识别如何工作？",
+        "a": "配置期间集成会查询设备 38400 端口的 UPnP 描述信息，自动匹配对应的品牌配置并写入 Home Assistant 设备注册表。"
+      },
+      {
+        "q": "能否控制 TOPTRO 等 VIDAA OS 投影仪？",
+        "a": "可以。运行 VIDAA OS 的便携智能投影仪共用相同 MQTT 架构，支持电源、音量及遥控按键控制。"
+      },
+      {
+        "q": "是否需要 Android 手机或模拟器才能提取 SSL 证书？",
+        "a": "不需要。从 v3.6.1 开始，您可以在浏览器中直接将免费的 VIDAA Smart TV <code>.apk</code>、<code>.xapk</code> 或 <code>.p12</code> 文件上传到 Home Assistant 配置向导——无需手动解压、Samba 或终端命令；原有的 <code>/config/ssl/</code> 路径也依然自动兼容。"
+      }
+    ]
+  },
+  "footer": {
+    "maintained_by": "维护者",
+    "author": "Steven (stevene1919)",
+    "license_prefix": "基于以下许可发布：",
+    "license": "MIT License",
+    "kofi_support": "☕ 在 Ko-fi 上支持"
+  },
+  "banner": {
+    "text": "本文档也提供您的语言版本：",
+    "switch": "切换到",
+    "dismiss": "关闭"
+  }
+}

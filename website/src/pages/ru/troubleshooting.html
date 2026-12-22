@@ -1,0 +1,159 @@
+<section id="diagnostic-flow">
+  <div class="callout callout-note">
+    <div class="callout-title">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+      <span>Quick Diagnostic Flow</span>
+    </div>
+    <ol>
+      <li><strong>Check TV Network State:</strong> Is the TV in deep eco-sleep or can it be reached on your LAN? (VIDAA TVs disable network chips in deep standby unless Fast Power On / Network Wake is enabled).</li>
+      <li><strong>Inspect Home Assistant Repairs:</strong> If session tokens were invalidated, an alert will appear in <strong>Settings &rarr; Repairs</strong>.</li>
+      <li><strong>Toggle Debug Logging:</strong> Flip <code>switch.&lt;tv_name&gt;_debug_logging</code> to stream raw MQTT frames directly into <strong>Settings &rarr; System &rarr; Logs</strong>.</li>
+    </ol>
+  </div>
+</section>
+
+<section id="error-table">
+  <h2>⚠️ Справочник ошибок сервисов</h2>
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Error Message</th>
+          <th>Root Cause</th>
+          <th>Resolution</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong><code>Failed to send key {key}: {error}</code></strong></td>
+          <td>TV is disconnected in deep sleep or invalid key name passed.</td>
+          <td>Wake the TV with WoL first, or verify key name matches standard aliases (e.g. <code>home</code>, <code>menu</code>, <code>back</code>, <code>ok</code>).</td>
+        </tr>
+        <tr>
+          <td><strong><code>Channel digits must contain numbers only</code></strong></td>
+          <td><code>vidaa.change_channel</code> received non-numeric characters.</td>
+          <td>Provide only integer digits or dot-separated channel numbers (e.g. <code>10</code>, <code>70</code>, <code>7.1</code>).</td>
+        </tr>
+        <tr>
+          <td><strong><code>Failed to send channel confirmation key</code></strong></td>
+          <td>TV did not acknowledge the trailing confirmation key.</td>
+          <td>Increase <code>digit_delay</code> in the service call (e.g. <code>digit_delay: 0.5</code>) to allow slower TV tuners to buffer digits.</td>
+        </tr>
+        <tr>
+          <td><strong><code>Failed to launch app {app_name}</code></strong></td>
+          <td>App is not installed on this TV, or TV OS rejected launch payload.</td>
+          <td>Verify app is installed and visible in the native app launcher. Check <code>source_list</code> on <code>media_player.&lt;tv_name&gt;</code> for exact names.</td>
+        </tr>
+        <tr>
+          <td><strong><code>Failed to set picture setting</code></strong></td>
+          <td>Picture preset value out of range or not supported on this model.</td>
+          <td>Use built-in UI selects (<code>select.&lt;tv_name&gt;_picture_mode</code>) to test supported presets.</td>
+        </tr>
+        <tr>
+          <td><strong><code>Failed to set sound setting</code></strong></td>
+          <td>Sound mode locked or ARC / eARC soundbar is controlling audio presets.</td>
+          <td>If external AV receiver / soundbar is connected over eARC, TV audio equalizer presets are managed by the soundbar.</td>
+        </tr>
+        <tr>
+          <td><strong><code>Failed to send text input</code></strong></td>
+          <td>On-screen keyboard dialog or search bar is not active.</td>
+          <td>Ensure an active text input search bar is open on screen (e.g. in YouTube search or browser) before calling <code>vidaa.send_text_input</code>.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="pin-terms">
+  <h2>📺 Проблема 1: 4-значный PIN не появляется на экране</h2>
+  <p>If you enter your TV's IP address in Home Assistant but no 4-digit code appears on your television display:</p>
+
+  <div class="callout callout-warning">
+    <div class="callout-title">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <span>Vendor Terms of Use &amp; Smart Services Not Accepted</span>
+    </div>
+    <p>VIDAA OS suppresses on-screen pairing PIN popups if <strong>Smart / Connected Services</strong> are disabled. To resolve:</p>
+    <ol>
+      <li>On your physical TV remote, press <strong>Settings (Gear)</strong>.</li>
+      <li>Navigate to <strong>Support</strong> (or <strong>System</strong>) &rarr; <strong>Terms &amp; Conditions</strong> (or <strong>Connected Services</strong>).</li>
+      <li>Accept the terms of service and ensure connected smart features are turned <strong>ON</strong>.</li>
+      <li>Retry pairing in Home Assistant—the 4-digit PIN dialog will pop up instantly!</li>
+    </ol>
+    <p><strong>TV Clock Drift (Firewall-Blocked TVs):</strong> If your TV is isolated from WAN access, its internal clock may drift out of sync across reboots, causing modern VIDAA brokers to reject pairing challenges. Verify the time under <strong>Settings &rarr; System &rarr; Time/Date</strong> (or redirect <code>UDP 123</code> / NTP to a local NTP server) and reboot the TV.</p>
+    <p><em>(Privacy Note: Once pairing is completed, blocking internet/WAN access at your router firewall is 100% supported; local Home Assistant control operates completely offline.)</em></p>
+  </div>
+</section>
+
+<section id="standby-sleep">
+  <h2>💤 Проблема 2: ТВ показывает «Недоступен» после выключения</h2>
+  <p>VIDAA televisions shut down their main motherboard and Wi-Fi chip in deep standby to satisfy EU &le; 0.5W eco regulations. The entity will report <em>unavailable</em> because no TCP connection can be maintained while the hardware is powered down. Extended outages or standby periods log disconnect notices once without spamming your logs.</p>
+
+  <div class="doc-grid">
+    <div class="doc-card">
+      <h3>⚡ Solution A: Enable Fast Power On</h3>
+      <p>Go to <strong>Settings &rarr; System &rarr; Advanced Settings &rarr; Fast Power On &rarr; ON</strong>.<br>
+      The TV SoC remains in a low-power listening state, waking instantly over local MQTT.</p>
+    </div>
+
+    <div class="doc-card">
+      <h3>📡 Solution B: Configure Wake-on-LAN</h3>
+      <p>1. In TV menu: <strong>Settings &rarr; Network &rarr; Wake on LAN / Mobile App Turn On &rarr; ON</strong>.<br>
+      2. In Home Assistant: <strong>Configure &rarr; Enable Wake-on-LAN</strong> with burst count 3–5.</p>
+    </div>
+  </div>
+</section>
+
+<section id="reauth-repairs">
+  <h2>🩺 Проблема 3: Потеря токена и быстрая реавторизация</h2>
+  <p>If an unexpected power outage or deep hard reboot on the TV invalidates your TV's stored pairing session tokens:</p>
+  <ul>
+    <li>Home Assistant detects active broker rejections in ~40 seconds and surfaces a single native repair card under <strong>Settings &rarr; System &rarr; Repairs</strong> (displaying your TV's name and IP).</li>
+    <li>Opening the repair card or pressing the integration's <strong>Start Re-authentication</strong> button launches the 4-digit PIN dialog directly on your TV screen.</li>
+    <li>Enter the 4 numbers to restore full encrypted control without deleting entity IDs, automations, or Lovelace cards.</li>
+    <li><strong>Legacy Static TVs (Pre-2022):</strong> Older models using the <code>legacy</code> profile are automatically migrated to TLS port <code>36669</code> and do not require client certificates or PIN re-pairing.</li>
+  </ul>
+</section>
+
+<section id="picture-sound-limits">
+  <h2>🎨 Проблема 4: Настройки изображения или звука меняются в HA, но не на ТВ</h2>
+  <p>Picture mode, calibration sliders, and sound EQ presets are <strong>disabled by default (<code>false</code>)</strong> because they rely on VIDAA's proprietary MQTT menu protocol, which varies across TV chipsets and firmware revisions:</p>
+  <ul>
+    <li>Many newer boards (including MediaTek MTK9602/MTK9603 and VIDAA U6/U7 firmwares) omit MQTT picture/sound handlers—MQTT publishes succeed, but the TV OS drops the command.</li>
+    <li>Press the <strong>Probe Capabilities</strong> diagnostic button and check Home Assistant logs. If it reports <code>Picture Menu: Unsupported (0 items)</code>, keep picture/sound controls disabled in <strong>Configure &rarr; Entities &amp; Remote Controls</strong>.</li>
+    <li>Internal Phoenix browser APIs (<code>vowOS.tvinfo.getBrightness()</code> on TV localhost ports <code>9009</code>/<code>9888</code>) are bound strictly to <code>127.0.0.1</code> inside the TV OS and are not bridged to the external MQTT broker.</li>
+  </ul>
+</section>
+
+<section id="cli-tools">
+  <h2>🧪 Автономные CLI-инструменты диагностики</h2>
+  <p>The integration includes a unified standalone Python CLI utility (<code>scripts/test_client.py</code>) and a zero-setup one-liner runner (<code>scripts/diag.sh</code>) for automated troubleshooting and GitHub issue diagnostics without modifying Home Assistant configuration:</p>
+
+  <h3>1. Zero-Setup One-Liner Runner (<code>diag.sh</code>)</h3>
+  <p>Runs directly inside the Home Assistant Terminal add-on, or on any Linux / macOS computer without needing git or manual repository cloning:</p>
+  <div class="code-block">
+    <div class="code-header">
+      <span>BASH</span>
+      <button class="btn-copy">Копировать</button>
+    </div>
+    <pre><code>curl -sSL https://raw.githubusercontent.com/stevene1919/vidaa/main/scripts/diag.sh | bash -s -- --ip 192.168.1.50</code></pre>
+  </div>
+  <p>To include dynamic picture and sound capability probing in the diagnostic report, simply append <code>--probe</code>:</p>
+  <div class="code-block">
+    <div class="code-header">
+      <span>BASH</span>
+      <button class="btn-copy">Копировать</button>
+    </div>
+    <pre><code>curl -sSL https://raw.githubusercontent.com/stevene1919/vidaa/main/scripts/diag.sh | bash -s -- --ip 192.168.1.50 --probe</code></pre>
+  </div>
+
+  <h3>2. <code>test_client.py</code>: Standalone Diagnostic CLI</h3>
+  <p>Generates sanitized Markdown diagnostics blocks ready to paste directly into GitHub issues:</p>
+  <div class="code-block">
+    <div class="code-header">
+      <span>BASH</span>
+      <button class="btn-copy">Копировать</button>
+    </div>
+    <pre><code>python3 scripts/test_client.py report --ip 192.168.1.50</code></pre>
+  </div>
+</section>

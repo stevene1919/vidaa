@@ -1,0 +1,288 @@
+<section id="services">
+  <div class="callout callout-note">
+    <div class="callout-title">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+      <span>Servicios de acción personalizados (`vidaa.*`)</span>
+    </div>
+    <p>The integration exposes specialized Inicio Assistant action services for automations, scripts, and dashboard button cards. These actions execute over the existing authenticated mutual TLS MQTT connection rather than generic Inicio Assistant MQTT.</p>
+  </div>
+
+  <h2>⚡ Referencia de servicios de acción</h2>
+
+  <h3>1. <code>vidaa.launch_app</code></h3>
+  <p>Launch an installed Smart TV application by name, app ID, or video deep-link URL:</p>
+  <div class="code-block">
+    <div class="code-header">
+      <span>YAML</span>
+      <button class="btn-copy">Copiar</button>
+    </div>
+    <pre><code>action: vidaa.launch_app
+target:
+  entity_id: media_player.living_room_tv
+data:
+  app: "Netflix" # Options: Netflix, YouTube, Prime Video, Disney+, Plex, Stan, etc.</code></pre>
+  </div>
+
+  <p>Deep-link directly into a specific YouTube video:</p>
+  <div class="code-block">
+    <div class="code-header">
+      <span>YAML</span>
+      <button class="btn-copy">Copiar</button>
+    </div>
+    <pre><code>action: vidaa.launch_app
+target:
+  entity_id: media_player.living_room_tv
+data:
+  app: "YouTube"
+  app_id: "3"
+  app_name: "YouTube"
+  url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ"</code></pre>
+  </div>
+
+  <h3>2. <code>vidaa.send_key</code></h3>
+  <p>Send single key commands with optional burst repeat counts and inter-key delays:</p>
+  <div class="code-block">
+    <div class="code-header">
+      <span>YAML</span>
+      <button class="btn-copy">Copiar</button>
+    </div>
+    <pre><code>action: vidaa.send_key
+target:
+  entity_id: remote.living_room_tv_remote
+data:
+  key: "home" # Supports: home, menu, back, ok, up, down, left, right, volume_up, volume_down
+  repeats: 1
+  delay: 0.15</code></pre>
+  </div>
+
+  <h3>3. <code>vidaa.send_key_sequence</code></h3>
+  <p>Dispatch complex multi-step navigation sequences with precise delays between keypresses:</p>
+  <div class="code-block">
+    <div class="code-header">
+      <span>YAML</span>
+      <button class="btn-copy">Copiar</button>
+    </div>
+    <pre><code>action: vidaa.send_key_sequence
+target:
+  entity_id: remote.living_room_tv_remote
+data:
+  sequence:
+    - "home"
+    - "right"
+    - "right"
+    - "ok"
+  delay: 0.35 # Pause between each step in seconds</code></pre>
+  </div>
+
+  <h3>4. <code>vidaa.change_channel</code></h3>
+  <p>Tune directly to numeric live TV channels without manually stepping through the guide:</p>
+  <div class="code-block">
+    <div class="code-header">
+      <span>YAML</span>
+      <button class="btn-copy">Copiar</button>
+    </div>
+    <pre><code>action: vidaa.change_channel
+target:
+  entity_id: media_player.living_room_tv
+data:
+  channel: "70" # Numeric digits (e.g. 7, 70, 7.1)
+  digit_delay: 0.25 # Delay between individual digits</code></pre>
+  </div>
+
+  <h3>5. <code>vidaa.set_picture_setting</code> &amp; <code>vidaa.set_sound_setting</code></h3>
+  <p>Directly adjust picture modes or audio equalizer presets:</p>
+  <div class="code-block">
+    <div class="code-header">
+      <span>YAML</span>
+      <button class="btn-copy">Copiar</button>
+    </div>
+    <pre><code>action: vidaa.set_picture_setting
+target:
+  entity_id: media_player.living_room_tv
+data:
+  picture_mode: "Cinema Night" # Standard, Cinema Day, Cinema Night, Dynamic, Sports, Game, Filmmaker Mode
+
+action: vidaa.set_sound_setting
+target:
+  entity_id: media_player.living_room_tv
+data:
+  sound_mode: "Theatre" # Standard, Theatre, Music, Speech, Late Night, Sports</code></pre>
+  </div>
+
+  <h3>6. <code>vidaa.send_text_input</code></h3>
+  <p>Inject text strings directly into active on-screen search bars (e.g. YouTube search or web browser input):</p>
+  <div class="code-block">
+    <div class="code-header">
+      <span>YAML</span>
+      <button class="btn-copy">Copiar</button>
+    </div>
+    <pre><code>action: vidaa.send_text_input
+target:
+  entity_id: remote.living_room_tv_remote
+data:
+  text: "Inicio Assistant Smart Inicio"</code></pre>
+  </div>
+</section>
+
+<section id="automations">
+  <h2>🤖 Ejemplos de automatizaciones en YAML</h2>
+
+  <h3>1. Movie Night Automation</h3>
+  <p>Powers on TV, sets picture mode to Cinema Night, dims living room lights, and launches Netflix:</p>
+  <div class="code-block">
+    <div class="code-header">
+      <span>YAML</span>
+      <button class="btn-copy">Copiar</button>
+    </div>
+    <pre><code>alias: "Movie Night: Start Cinema Experience"
+trigger:
+  - platform: state
+    entity_id: input_boolean.movie_mode
+    to: "on"
+action:
+  - action: media_player.turn_on
+    target:
+      entity_id: media_player.living_room_tv
+  - delay: "00:00:03"
+  - action: vidaa.set_picture_setting
+    target:
+      entity_id: media_player.living_room_tv
+    data:
+      picture_mode: "Cinema Night"
+  - action: vidaa.launch_app
+    target:
+      entity_id: media_player.living_room_tv
+    data:
+      app: "Netflix"
+  - action: light.turn_on
+    target:
+      entity_id: light.living_room_lights
+    data:
+      brightness_pct: 15
+      transition: 4</code></pre>
+  </div>
+
+  <h3>2. Pluggable Turn-On Automation (Smart Plug / IR Blaster Fallback)</h3>
+  <p>Inicio Assistant's <code>PluggableAction</code> system intercepts power-on requests across <code>media_player.turn_on</code>, <code>remote.turn_on</code>, and <code>vidaa.launch_app</code> (when the TV is off). Supports both modern trigger syntax and classic device triggers:</p>
+  <div class="code-block">
+    <div class="code-header">
+      <span>YAML</span>
+      <button class="btn-copy">Copiar</button>
+    </div>
+    <pre><code>alias: "Living Room TV: Pluggable Power On Trigger"
+trigger:
+  - trigger: vidaa.turn_on
+    options:
+      entity_id:
+        - media_player.living_room_tv
+  # Classic UI device trigger syntax (also supported):
+  # - platform: device
+  #   domain: vidaa
+  #   device_id: YOUR_VIDAA_TV_DEVICE_ID
+  #   type: vidaa.turn_on
+action:
+  - action: switch.turn_on
+    target:
+      entity_id: switch.tv_smart_plug_relay
+  - delay: "00:00:02"
+  - action: remote.send_command
+    target:
+      entity_id: remote.living_room_tv_remote
+    data:
+      command: "power"</code></pre>
+  </div>
+
+  <h3>3. Remote Activity &amp; Multi-TV Parallel Dispatch</h3>
+  <p>Launch any installed app or input directly via <code>remote.turn_on(activity=...)</code> or the visual <strong>Media Browser</strong>. When targeting multiple TVs in a single service call, commands dispatch concurrently so an offline or sleeping TV never blocks your other TVs:</p>
+  <div class="code-block">
+    <div class="code-header">
+      <span>YAML</span>
+      <button class="btn-copy">Copiar</button>
+    </div>
+    <pre><code>action: remote.turn_on
+target:
+  entity_id: remote.living_room_tv_remote
+data:
+  activity: "Netflix"</code></pre>
+  </div>
+</section>
+
+<section id="lovelace">
+  <h2>📱 Tarjetas remotas Lovelace para panel de control</h2>
+  <p>Create a beautiful Australian 12-App remote card (EN2G30H layout) using standard Inicio Assistant Button Cards:</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span>YAML</span>
+      <button class="btn-copy">Copiar</button>
+    </div>
+    <pre><code>type: vertical-stack
+cards:
+  - type: media-control
+    entity: media_player.living_room_tv
+
+  - type: grid
+    columns: 3
+    square: false
+    cards:
+      - type: button
+        name: Netflix
+        icon: mdi:netflix
+        tap_action:
+          action: call-service
+          service: vidaa.launch_app
+          service_data:
+            entity_id: media_player.living_room_tv
+            app: Netflix
+
+      - type: button
+        name: YouTube
+        icon: mdi:youtube
+        tap_action:
+          action: call-service
+          service: vidaa.launch_app
+          service_data:
+            entity_id: media_player.living_room_tv
+            app: YouTube
+
+      - type: button
+        name: Prime Video
+        icon: mdi:amazon
+        tap_action:
+          action: call-service
+          service: vidaa.launch_app
+          service_data:
+            entity_id: media_player.living_room_tv
+            app: Prime Video
+
+      - type: button
+        name: Disney+
+        icon: mdi:movie-open
+        tap_action:
+          action: call-service
+          service: vidaa.launch_app
+          service_data:
+            entity_id: media_player.living_room_tv
+            app: Disney+
+
+      - type: button
+        name: Stan
+        icon: mdi:television-classic
+        tap_action:
+          action: call-service
+          service: vidaa.launch_app
+          service_data:
+            entity_id: media_player.living_room_tv
+            app: Stan
+
+      - type: button
+        name: ABC iview
+        icon: mdi:play-box
+        tap_action:
+          action: call-service
+          service: vidaa.launch_app
+          service_data:
+            entity_id: media_player.living_room_tv
+            app: ABC iview</code></pre>
+  </div>
+</section>

@@ -1,0 +1,142 @@
+<section id="overview">
+  <div class="callout callout-tip">
+    <div class="callout-title">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+      <span>Architecture universelle pour TOUTES les marques VIDAA</span>
+    </div>
+    <p>Que votre téléviseur ou projecteur soit de marque <strong>Hisense, Toshiba, Loewe, Philips, Sharp, JVC ou TOPTRO</strong>, s'il fonctionne sous <strong>VIDAA OS</strong>, cette configuration s'applique à l'identique. Tous les appareils VIDAA OS partagent le même courtier MQTT interne sur le port <code>36669</code>.</p>
+  </div>
+
+  <p>Bienvenue ! Ce guide est conçu pour les <strong>débutants</strong>. Depuis la <strong>v3.6.1</strong>, la configuration dans Accueil Assistant est entièrement automatique : <strong>zéro terminal, zéro OpenSSL, zéro décompression manuelle et zéro partage Samba</strong>. Prêt en moins de 2 minutes.</p>
+</section>
+
+<section id="prerequisites">
+  <h2>📋 Ce dont vous aurez besoin</h2>
+  <ul>
+    <li><strong>A web browser</strong> connected to your Accueil Assistant dashboard.</li>
+    <li><strong>The free companion app <code>.apk</code> file</strong> (recommended, under <strong>100 MB</strong>) &mdash; or an extracted <code>.p12</code> certificate file.</li>
+    <li><strong>Votre téléviseur allumé et connecté au même réseau local que Accueil Assistant</strong> (same Wi-Fi or wired network as Accueil Assistant).</li>
+  </ul>
+
+  <div class="callout callout-important">
+    <div class="callout-title">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <span>Aucun smartphone, tablette ou émulateur Android requis !</span>
+    </div>
+    <p>We only download the free public mobile app package because the vendor bundles the mutual TLS communication key inside it. Accueil Assistant extracts everything <strong>automatically in memory</strong> when you upload the file through your browser—no manual renaming, unzipping, or Android device required.</p>
+  </div>
+</section>
+
+<section id="step-1">
+  <h2>1️⃣ Étape 1 : Installer via Accueil Assistant Marketplace (HACS)</h2>
+  <p>Le moyen le plus simple et recommandé d'installer et de recevoir les mises à jour est directement via <strong>Accueil Assistant Marketplace (HACS)</strong>.</p>
+
+  <div class="callout callout-tip">
+    <div class="callout-title">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      <span>Installation en 1 clic sur Marketplace</span>
+    </div>
+    <p>Cliquez sur le bouton ci-dessous pour ouvrir cette intégration dans votre instance Accueil Assistant :</p>
+    <p style="margin-top: 0.75rem;">
+      <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=stevene1919&repository=vidaa&category=integration" target="_blank" rel="noopener noreferrer">
+        <img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open in Marketplace (HACS)" style="height: 32px;" />
+      </a>
+    </p>
+  </div>
+
+  <h3>Installation manuelle dans Marketplace (HACS)</h3>
+  <ol>
+    <li>Dans Accueil Assistant, accédez à <strong>Marketplace (HACS)</strong> dans la barre latérale.</li>
+    <li>Cliquez sur <strong>Intégrations</strong> puis sur <strong>+ Télécharger</strong>.</li>
+    <li>Recherchez <strong>VIDAA Smart TV</strong> et sélectionnez-le.</li>
+    <li>Cliquez sur <strong>Télécharger</strong> en bas à droite.</li>
+    <li>Redémarrez Accueil Assistant : <strong>Paramètres &rarr; Système &rarr; Redémarrer</strong>.</li>
+  </ol>
+</section>
+
+<section id="step-2">
+  <h2>2️⃣ Étape 2 : Télécharger l'application compagnon gratuite</h2>
+  <p>Grab the free official companion app package on your computer or phone browser:</p>
+
+  <ol>
+    <li>Open a trusted public APK mirror (such as <a href="https://www.apkmirror.com/apk/vidaa-usa-inc/vidaa-smart-tv/" target="_blank" rel="noopener noreferrer">APKMirror - VIDAA Smart TV</a> by <em>VIDAA USA, Inc.</em>, package <code>com.universal.remote.multi</code>).</li>
+    <li>Download the standard <strong><code>.apk</code></strong> file (recommended &mdash; make sure the file is <strong>under 100 MB</strong>, as Home Assistant's built-in file uploader caps uploads at <strong>100 MB</strong>).</li>
+    <li><strong>Do not unzip or rename it</strong>—Accueil Assistant inspects and unpacks the archive directly.</li>
+  </ol>
+
+  <div class="callout callout-tip">
+    <div class="callout-title">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      <span>Choosing the Right File &amp; Already Having a Key</span>
+    </div>
+    <ul>
+      <li>If a download page offers both a smaller <code>.apk</code> and a large multi-architecture <code>.xapk</code> / bundle over <strong>100 MB</strong>, choose the smaller <strong><code>.apk</code></strong> (often ~9&ndash;90 MB depending on version).</li>
+      <li>If your file is over <strong>100 MB</strong> (e.g. a large <code>.xapk</code> bundle), you can open it as a <code>.zip</code>, pull out just <code>res/raw/client_mobile_android.p12</code> (or <code>res/El.p12</code>), and upload that tiny <code>.p12</code> file directly instead.</li>
+      <li>If you previously extracted <code>client_mobile_android.p12</code>, <code>El.p12</code>, <code>3R.p12</code>, or a <code>.pem</code> / <code>.crt</code> bundle, you can upload that file directly too—or leave existing certificates in <code>/config/ssl/</code> and Accueil Assistant will detect them automatically.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="step-3">
+  <h2>3️⃣ Étape 3 : Ajouter l'intégration et importer dans Accueil Assistant</h2>
+  <ol>
+    <li>In Accueil Assistant, navigate to <strong>Settings &rarr; Devices &amp; Services</strong>.</li>
+    <li>Click the blue <strong>+ Add Integration</strong> button in the bottom right corner.</li>
+    <li>Search for <strong>VIDAA Smart TV</strong> and select it.</li>
+    <li><strong>Browser Certificate Upload:</strong>
+      <ul>
+        <li>If certificates are not already present on disk, Accueil Assistant prompts: <strong>"Upload VIDAA App or Certificate Archive"</strong>.</li>
+        <li>Click the file selector (or drag and drop) to choose your downloaded <strong><code>.apk</code></strong> (under 100 MB), <code>.p12</code>, <code>.pfx</code>, <code>.pem</code>, or <code>.crt</code> file.</li>
+        <li>Click <strong>Submit</strong>. Accueil Assistant decrypts the keypair in memory, stores isolated PEM files under <code>/config/.storage/vidaa/certs/</code> (included in HA backups), and deletes the temporary upload automatically.</li>
+      </ul>
+    </li>
+  </ol>
+</section>
+
+<section id="step-4">
+  <h2>4️⃣ Étape 4 : Saisir l'IP du TV et le code PIN à 4 chiffres</h2>
+  <ol>
+    <li><strong>Connect to TV</strong>:
+      <ul>
+        <li>Enter your TV's local IP address (e.g. <code>192.168.1.50</code> — found on your TV under <strong>Settings &rarr; Network &rarr; Network Information</strong>).</li>
+        <li>Leave <strong>Auth Profile</strong> and <strong>Brand</strong> set to <strong>Auto Detect (Recommended)</strong>.</li>
+        <li>Click <strong>Submit</strong>. <em>(Legacy static TVs without PIN pairing connect automatically without requiring client certificates.)</em></li>
+      </ul>
+    </li>
+    <li><strong>Type the 4-Digit Screen PIN</strong>:
+      <ul>
+        <li>Look at your TV screen—a clean <strong>4-digit PIN dialog</strong> will appear!</li>
+        <li>Type the 4 numbers into the prompt in Accueil Assistant and click <strong>Submit</strong>.</li>
+      </ul>
+    </li>
+  </ol>
+
+  <div class="callout callout-warning">
+    <div class="callout-title">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <span>Le code PIN à 4 chiffres n'apparaît pas ?</span>
+    </div>
+    <p>1. <strong>Check Terms of Use:</strong> Ensure <strong>Smart / Connected Services</strong> and vendor <strong>Terms &amp; Conditions</strong> are accepted (<code>Settings &rarr; Support / System &rarr; Terms &amp; Conditions / Smart Services &rarr; Accept All</code>). VIDAA OS suppresses the pairing PIN popup if connected services are disabled.</p>
+    <p>2. <strong>Check the TV's Clock (Firewall-Blocked TVs):</strong> If your TV is blocked from the internet, its clock may drift out of sync, causing modern VIDAA brokers to reject pairing challenges. Verify the time under <strong>Settings &rarr; System &rarr; Time/Date</strong> (or redirect <code>UDP 123</code> / NTP to a local NTP server) and reboot the TV. <em>(Once paired, blocking WAN access on your router is 100% supported.)</em></p>
+  </div>
+
+  <p>🎉 <strong>Pairing Complete!</strong> Your TV is now added to Accueil Assistant with full media player controls, interactive Media Browser, volume stepping, app launching, Wake-on-LAN, and remote activity navigation.</p>
+</section>
+
+<section id="next-steps">
+  <h2>⚡ Étapes suivantes &amp; bonnes pratiques</h2>
+  <div class="doc-grid">
+    <a href="/fr/parameters/" class="doc-card">
+      <h3>⚙️ Configuration &amp; options</h3>
+      <p>Configure tabbed options: General &amp; Power, Sources &amp; Media, App Icons, Remote Key Delays, and Security.</p>
+    </a>
+    <a href="/fr/network/" class="doc-card">
+      <h3>🌐 Network &amp; Standby Setup</h3>
+      <p>Set up static DHCP reservations, reliable Wake-on-LAN, and isolated IoT VLAN firewall rules.</p>
+    </a>
+    <a href="/fr/automations/" class="doc-card">
+      <h3>🛠️ Automatisations &amp; cartes</h3>
+      <p>Copier ready-to-use YAML automations for movie modes and build the Australian 12-app Lovelace remote card.</p>
+    </a>
+  </div>
+</section>

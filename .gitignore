@@ -70,3 +70,4 @@ scripts/verify.sh
 scripts/*.local.*
 *.local.*
 scratch/
+website/dist/

@@ -1,0 +1,204 @@
+{
+  "lang_code": "ru",
+  "lang_name": "Русский",
+  "meta": {
+    "title": "Интеграция VIDAA Smart TV для Home Assistant — Marketplace (HACS)",
+    "description": "Нативная локальная интеграция Home Assistant для телевизоров и проекторов на базе VIDAA OS (Hisense, Toshiba, Loewe, Philips, Sharp, JVC, TOPTRO). Загрузка сертификатов в браузере, Media Browser, пульт, приложения и Wake-on-LAN через HACS.",
+    "keywords": "home assistant vidaa, home assistant hisense tv, hacs vidaa, vidaa smart tv, toshiba vidaa, loewe vidaa, проектор toptro, локальное управление"
+  },
+  "nav": {
+    "brand": "VIDAA for Home Assistant",
+    "kofi": "Поддержать на Ko-fi",
+    "github": "GitHub"
+  },
+  "hero": {
+    "title": "Интеграция VIDAA Smart TV для Home Assistant",
+    "subtitle": "100% локальная push-интеграция Smart TV и проекторов — Home Assistant Marketplace (HACS)",
+    "intro": "Нативная, на 100% локальная push-интеграция для Home Assistant для телевизоров и портативных проекторов под управлением <strong>VIDAA OS</strong> (Hisense, Toshiba, Loewe, Philips, Sharp, JVC, TOPTRO и партнёров). Подключается напрямую к встроенному MQTT-брокеру ТВ по TLS (порт <code>36669</code>), предоставляя <strong>9 платформ Home Assistant</strong> с мгновенным обновлением состояний, загрузкой сертификатов через браузер, интерактивным Media Browser, пультом Lovelace и надёжным Wake-on-LAN без облака."
+  },
+  "features": {
+    "heading": "Возможности в Home Assistant",
+    "items": [
+      "<strong>100% локальное управление по LAN (<code>iot_class: local_push</code>)</strong>: Прямая связь с брокером ТВ в локальной сети без облака. Поддерживает изолированные IoT VLAN с заблокированным интернетом.",
+      "<strong>Загрузка сертификатов и приложений прямо в браузере</strong>: Загружайте файлы <code>.apk</code>, <code>.xapk</code>, <code>.p12</code>, <code>.pfx</code>, <code>.pem</code> или <code>.crt</code> прямо в интерфейсе Home Assistant с автоматическим извлечением в памяти и изоляцией для каждого ТВ.",
+      "<strong>Всегда готовый пульт и отслеживание активностей</strong>: Сущность <code>remote</code> включена по умолчанию рядом с <code>media_player</code>, поддерживает <code>current_activity</code>, <code>remote.turn_on(activity=...)</code> и алиасы кнопок.",
+      "<strong>Интерактивный Media Browser и локальные иконки</strong>: Просматривайте установленные приложения и входы в <code>media_player.browse_media</code>. Переключатель <code>enable_app_icons</code> отключает внешние иконки или автоматически заменяет их на Material Design Icons при недоступности CDN.",
+      "<strong>Мгновенное пробуждение и двойной Wake-on-LAN</strong>: Фиксирует включение ТВ менее чем за 500 мс, отправляет WoL одновременно на Ethernet и Wi-Fi MAC, строго учитывает <code>enable_wol = false</code> и надёжно опрашивает проекторы с медленным холодным стартом.",
+      "<strong>Единая кнопка питания</strong>: Чёткое управление питанием без ложных переключений, когда телевизор обесточен или выключен.",
+      "<strong>Платформа Media Player</strong>: Питание, громкость, переключение входов, точные названия приложений, метки <code>HDMI Input</code>/<code>AV Input</code>, deep-linking и поддержка Apple HomeKit.",
+      "<strong>Подключаемые триггеры включения (<code>vidaa.turn_on</code>)</strong>: Перехватывает включение через <code>media_player.turn_on</code>, <code>remote.turn_on</code> и <code>vidaa.launch_app</code> (когда ТВ выключен) для умных розеток или ИК-пультов.",
+      "<strong>Поддержка 22+ брендов и автообнаружение</strong>: Автоматически определяет бренд через SSDP и AirPlay/Zeroconf (<code>_airplay._tcp.local.</code>), включая автоматическую проверку Legacy Static TLS для старых моделей.",
+      "<strong>Чистая криптография на Python</strong>: Все алгоритмы рукопожатия и 64-битные XOR-преобразования работают на чистом Python без бинарных библиотек.",
+      "<strong>Настройка изображения и звука (<code>number</code> и <code>select</code>)</strong>: Дополнительные слайдеры подсветки, яркости, контраста и режимы изображения/звука (отключены по умолчанию; зависят от модели — проверьте кнопкой <strong>Probe Capabilities</strong>).",
+      "<strong>Ввод текста с виртуальной клавиатуры</strong>: Ввод текста в активные поля поиска на экране через <code>vidaa.send_text_input</code> с параллельной отправкой команд для нескольких ТВ.",
+      "<strong>Быстрая реавторизация и единая карточка восстановления</strong>: Обнаруживает сброс сессии после отключения питания за ~40 секунд и показывает одну нативную карточку ремонта с вводом 4-значного PIN."
+    ]
+  },
+  "brands": {
+    "heading": "Поддерживаемые бренды и устройства",
+    "intro": "Интеграция поддерживает <strong>любые Smart TV и портативные проекторы на базе VIDAA OS</strong> с сопряжением по 4-значному PIN. Более 22 OEM-брендов используют общую платформу VIDAA:",
+    "cards": [
+      {
+        "title": "📺 Hisense",
+        "desc": "Серии U6, U7, U8, UX, A6, A7 (VIDAA U4 – U8, 2018–2026+)"
+      },
+      {
+        "title": "📺 Toshiba",
+        "desc": "4K Smart TV серий C350, M550, Z670 на VIDAA OS"
+      },
+      {
+        "title": "📺 Loewe",
+        "desc": "Модели We. SEE, stellar и европейские линейки на VIDAA OS"
+      },
+      {
+        "title": "📺 Philips / TPV",
+        "desc": "Серии OLED, The One и PUS на базе VIDAA OS"
+      },
+      {
+        "title": "📺 Sharp и JVC",
+        "desc": "Региональные версии Aquos и Smart TV на VIDAA OS"
+      },
+      {
+        "title": "📽️ TOPTRO и проекторы",
+        "desc": "Портативные умные проекторы FreeStyle на VIDAA OS"
+      }
+    ],
+    "callout": "💡 <strong>Автонастройка без ручного ввода</strong>: Все устройства VIDAA OS используют общую архитектуру брокера и центр сертификации (<code>RemoteCA</code>). При настройке интеграция опрашивает UPnP (порт 38400), автоматически определяя бренд и профиль безопасности."
+  },
+  "generations": {
+    "heading": "Поддерживаемые поколения прошивок",
+    "headers": [
+      "Поколение / Прошивка",
+      "Профиль",
+      "Модель авторизации",
+      "Способ сопряжения"
+    ],
+    "rows": [
+      [
+        "<strong>Современная VIDAA OS</strong> (2024+ / U6K+, U7, U8 / протокол &ge; 3290)",
+        "<code>modern</code>",
+        "VIDAA 2.0 (64-битная маска XOR + современный salt)",
+        "4-значный PIN на экране"
+      ],
+      [
+        "<strong>Средняя VIDAA OS</strong> (VIDAA 1.5 / протокол 3000&ndash;3285)",
+        "<code>middle</code>",
+        "Middle VIDAA (64-битная маска XOR + стандартный salt)",
+        "4-значный PIN на экране"
+      ],
+      [
+        "<strong>Стандартная VIDAA OS</strong> (2018&ndash;2023 / U4, U5, ранний U6 / протокол &lt; 3000)",
+        "<code>remotenow</code>",
+        "RemoteNOW Dynamic (<code>his$&lt;timestamp&gt;</code> + стандартный salt)",
+        "4-значный PIN на экране"
+      ],
+      [
+        "<strong>Старые модели Hisense</strong> (до 2022 / U2, U3)",
+        "<code>legacy</code>",
+        "Legacy Static (<code>hisenseservice</code> / <code>multimqttservice</code>)",
+        "Мгновенно (без PIN)"
+      ],
+      [
+        "<strong>Автоматический каскад</strong>",
+        "<code>auto</code>",
+        "Определение по UPnP + 4-уровневый каскад",
+        "Автоматически"
+      ]
+    ]
+  },
+  "docs": {
+    "heading": "Документация и руководства",
+    "cards": [
+      {
+        "title": "Быстрый старт для новичков",
+        "url": "/ru/quick-start/",
+        "icon": "zap",
+        "desc": "Настройка за 2 минуты: установка из HACS, загрузка сертификата в браузере и ввод PIN."
+      },
+      {
+        "title": "Конфигурация и параметры",
+        "url": "/ru/parameters/",
+        "icon": "sliders",
+        "desc": "Поля настройки, вкладки параметров, поддерживаемые сущности и ограничения."
+      },
+      {
+        "title": "Сеть и режим ожидания",
+        "url": "/ru/network/",
+        "icon": "shield",
+        "desc": "Правила фаервола IoT VLAN, порты, обновление токенов в standby и Wake-on-LAN."
+      },
+      {
+        "title": "Сервисы и карточки Lovelace",
+        "url": "/ru/automations/",
+        "icon": "code",
+        "desc": "Справочник сервисов, готовые YAML-автоматизации и шаблоны карточек пульта."
+      },
+      {
+        "title": "Диагностика и решение проблем",
+        "url": "/ru/troubleshooting/",
+        "icon": "activity",
+        "desc": "Пошаговая диагностика, таблица ошибок, исправление PIN и CLI-утилиты."
+      },
+      {
+        "title": "Репозиторий GitHub",
+        "url": "https://github.com/stevene1919/vidaa",
+        "icon": "github",
+        "desc": "Исходный код, репозиторий HACS, трекер ошибок и список изменений."
+      }
+    ]
+  },
+  "support": {
+    "title": "Поддержать разработку",
+    "desc": "Обратная разработка протоколов VIDAA, поддержка 4-уровневой авторизации и перевод на 13 языков ведутся независимо. Если интеграция экономит вам время и делает умный дом удобнее, вы можете угостить автора кофе!",
+    "cta": "☕ Угостить кофе на Ko-fi"
+  },
+  "faq": {
+    "heading": "Часто задаваемые вопросы (FAQ)",
+    "items": [
+      {
+        "q": "Что такое интеграция VIDAA Smart TV?",
+        "a": "Это нативная интеграция для Home Assistant, которая общается напрямую с ТВ и проекторами VIDAA OS по локальной сети через MQTT over TLS (порт 36669) без облаков и внешних мостов."
+      },
+      {
+        "q": "Какие бренды и модели поддерживаются?",
+        "a": "Любые Smart TV и портативные проекторы на базе VIDAA OS: Hisense, Toshiba, Loewe, Philips/TPV, Sharp, JVC, TOPTRO и ещё более 22 OEM-брендов."
+      },
+      {
+        "q": "Какие поколения прошивок поддерживаются?",
+        "a": "Поддерживаются все основные поколения: Modern VIDAA 2.0 (2024+), Middle VIDAA 1.5, Standard RemoteNOW Dynamic (2018–2023) и старые модели Legacy Static (до 2022)."
+      },
+      {
+        "q": "Требуется ли интеграции доступ в интернет или облако?",
+        "a": "Нет. Интеграция работает полностью локально (<code>iot_class: local_push</code>). Вы можете заблокировать телевизору выход в интернет на роутере — управление в Home Assistant продолжит работать."
+      },
+      {
+        "q": "Можно ли включать телевизор из режима ожидания?",
+        "a": "Да. Поддерживается Wake-on-LAN по обоим интерфейсам (Ethernet и Wi-Fi), а также обновление токена при активном Fast Power On."
+      },
+      {
+        "q": "Как работает автоопределение бренда?",
+        "a": "При настройке интеграция опрашивает UPnP-дескриптор на порту 38400, автоматически выбирает профиль бренда и заполняет производителя в реестре устройств Home Assistant."
+      },
+      {
+        "q": "Можно ли управлять проекторами на VIDAA OS (например, TOPTRO)?",
+        "a": "Да. Портативные проекторы на VIDAA OS используют тот же протокол MQTT и поддерживают питание, громкость и навигацию с пульта."
+      },
+      {
+        "q": "Нужен ли телефон на Android или эмулятор для извлечения SSL-сертификата?",
+        "a": "Нет. Начиная с v3.6.1 вы можете загрузить бесплатный файл <code>.apk</code>, <code>.xapk</code> или <code>.p12</code> приложения VIDAA Smart TV прямо в мастере настройки Home Assistant в браузере — без ручной распаковки, Samba и терминала. Размещение в <code>/config/ssl/</code> также продолжает работать автоматически."
+      }
+    ]
+  },
+  "footer": {
+    "maintained_by": "Поддерживается",
+    "author": "Steven (stevene1919)",
+    "license_prefix": "Распространяется под лицензией",
+    "license": "MIT License",
+    "kofi_support": "☕ Поддержать на Ko-fi"
+  },
+  "banner": {
+    "text": "Эта документация также доступна на вашем языке:",
+    "switch": "Переключить на",
+    "dismiss": "Скрыть"
+  }
+}

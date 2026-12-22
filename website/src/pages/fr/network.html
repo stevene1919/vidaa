@@ -1,0 +1,157 @@
+<section id="offline-lan">
+  <div class="callout callout-tip">
+    <div class="callout-title">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <span>Contrôle LAN 100% local sans dépendance au cloud</span>
+    </div>
+    <p>The VIDAA Smart TV integration operates entirely over your local network. The 4-digit PIN challenge-response handshake, certificate mutual TLS validation, and subsequent 30-day standby token renewals are calculated and verified <strong>directly on the TV motherboard hardware</strong>. No external cloud servers, vendor APIs, or internet bridges are ever contacted.</p>
+  </div>
+</section>
+
+<section id="port-matrix">
+  <h2>🔌 Matrice des ports et protocoles</h2>
+  <p>The integration communicates across 3 network ports on your local subnet:</p>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Port / Protocol</th>
+          <th>Direction</th>
+          <th>Service Name</th>
+          <th>Function &amp; Architecture</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong><code>36669 / tcp</code></strong></td>
+          <td>HA &rarr; TV</td>
+          <td>Mutual TLS MQTT Broker</td>
+          <td><strong>Primary Control &amp; Telemetry Channel:</strong> Persistent encrypted socket connection. Transmits live power status, volume, source, app launches, and remote key commands. Enforces client-certificate mutual TLS authentication.</td>
+        </tr>
+        <tr>
+          <td><strong><code>38400 / tcp</code></strong><br><small>(or <code>18400</code> on legacy models)</small></td>
+          <td>HA &rarr; TV</td>
+          <td>UPnP MediaRenderer</td>
+          <td><strong>Device Discovery &amp; Clock Sync:</strong> Queries <code>/description.xml</code> during setup to auto-detect the OEM brand profile, extract model descriptors, and synchronize hardware clock drift.</td>
+        </tr>
+        <tr>
+          <td><strong><code>9 / udp</code></strong></td>
+          <td>HA &rarr; Broadcast</td>
+          <td>Wake-on-LAN (WoL)</td>
+          <td><strong>Network Power-On:</strong> Dispatches magic packets (repeated Ethernet/Wi-Fi MAC sequence) to wake supported TVs from deep eco-standby.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="vlan-firewall">
+  <h2>🛡️ Règles de pare-feu et isolation VLAN IoT</h2>
+  <p>If you isolate smart home hardware on a dedicated IoT VLAN or guest subnet, configure your router or gateway (e.g. OpenWrt, pfSense, OPNsense, UniFi) with the following firewall rules:</p>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Source</th>
+          <th>Destination</th>
+          <th>Port / Proto</th>
+          <th>Action</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Accueil Assistant</td>
+          <td>VIDAA TV</td>
+          <td><code>36669/tcp</code></td>
+          <td><strong>ALLOW</strong></td>
+          <td>Mandatory MQTT control stream.</td>
+        </tr>
+        <tr>
+          <td>Accueil Assistant</td>
+          <td>VIDAA TV</td>
+          <td><code>38400/tcp</code></td>
+          <td><strong>ALLOW</strong></td>
+          <td>UPnP brand discovery &amp; clock sync.</td>
+        </tr>
+        <tr>
+          <td>Accueil Assistant</td>
+          <td>Subnet Broadcast</td>
+          <td><code>9/udp</code></td>
+          <td><strong>ALLOW</strong></td>
+          <td>Wake-on-LAN broadcast packets. Enable WoL relay / directed broadcast across VLANs if TV is on a separate subnet.</td>
+        </tr>
+        <tr>
+          <td>VIDAA TV</td>
+          <td>Accueil Assistant</td>
+          <td>Established / Related</td>
+          <td><strong>ALLOW</strong></td>
+          <td>Allows the TV to return TCP ACK packets and MQTT state updates.</td>
+        </tr>
+        <tr>
+          <td>VIDAA TV</td>
+          <td>WAN (Internet)</td>
+          <td>All</td>
+          <td><strong>DROP / REJECT</strong></td>
+          <td><strong>Safe to Block:</strong> Disables telemetry, ACR ad tracking, and firmware auto-updates. Local Accueil Assistant control continues operating 100% offline.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="power-standby">
+  <h2>⚡ Architecture d'alimentation et de veille</h2>
+  <p>VIDAA OS implements a two-tier standby lifecycle to comply with international eco-power consumption standards (&le; 0.5W):</p>
+
+  <div class="doc-grid">
+    <div class="doc-card">
+      <h3>🌙 Tier 1: Light Standby (Screen Off)</h3>
+      <p>When powered off with remote or HA, the display panel shuts off while the SoC maintains a low-power background kernel for ~5–15 minutes. The MQTT broker remains active, allowing instant wake via MQTT <code>KEY_POWER</code>.</p>
+    </div>
+
+    <div class="doc-card">
+      <h3>💤 Tier 2: Deep Standby (Cold Sleep)</h3>
+      <p>After the sleep grace period expires, the TV powers down its main board and Wi-Fi radios. The TCP connection drops and the entity reports <em>unavailable</em> until a Wake-on-LAN packet or HDMI-CEC signal revives the NIC.</p>
+    </div>
+
+    <div class="doc-card">
+      <h3>⚡ Réveil réactif instantané &amp; WoL double interface</h3>
+      <p>VIDAA TVs broadcast a silent status heartbeat (~500ms after boot), letting Accueil Assistant detect wake transitions in under half a second. When WoL is enabled, Accueil Assistant broadcasts simultaneously to both Wi-Fi and Ethernet MACs—and strictly skips WoL if <code>enable_wol</code> is off or the TV is already awake. Note: some firmwares enforce a ~15-minute transitional standby delay before WoL becomes active, and slow cold-booting projectors (e.g. C2 Ultra) are polled across a ~35s startup window.</p>
+    </div>
+  </div>
+
+  <div class="callout callout-note" style="margin-top: 1.25rem;">
+    <div class="callout-title">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+      <span>Découverte auto (SSDP + AirPlay/Zeroconf) &amp; TV Legacy</span>
+    </div>
+    <p>Accueil Assistant discovers VIDAA TVs automatically via both UPnP/SSDP and AirPlay/Zeroconf (<code>_airplay._tcp.local.</code>). If no client certificates are present during discovery, setup automatically probes legacy static TLS authentication on port <code>36669</code> for older Hisense models that do not require client certificates or PIN pairing.</p>
+  </div>
+
+  <div class="callout callout-warning">
+    <div class="callout-title">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <span>Hardware Notice: 2020–2022 Models (A6, A53, A7 Series)</span>
+    </div>
+    <p>On several 2020–2022 models running VIDAA U4 / U5, the mainboard completely depowers the Ethernet PHY chip in deep standby, meaning <strong>hardware Wake-on-LAN cannot wake the TV over Ethernet</strong>.</p>
+    <p><strong>To ensure reliable power control on these models:</strong></p>
+    <ol>
+      <li>Enable <strong>Fast Power On</strong> in the TV menu: <code>Settings &rarr; System &rarr; Advanced Settings &rarr; Fast Power On &rarr; ON</code>.</li>
+      <li>When Fast Power On is active, the TV SoC maintains its network listening state, allowing Accueil Assistant to wake the display instantly via local MQTT without relying on WoL packets.</li>
+      <li>Alternatively, use a <strong>Pluggable Turn-On Automation</strong> in the integration options to toggle a smart plug or send an HDMI-CEC pulse.</li>
+    </ol>
+  </div>
+</section>
+
+<section id="standby-tokens">
+  <h2>🔑 Cycle de vie du jeton de veille et stabilité</h2>
+  <p>During initial PIN pairing, the TV generates an internal 128-bit authentication token (<code>auth_token</code>). To maintain a valid token across deep standby cycles:</p>
+  <ul>
+    <li>The integration periodically sends authenticated keep-alive pings while the TV is in Light Standby to refresh the session token.</li>
+    <li>If the TV experiences a power outage or deep reboot, Accueil Assistant automatically triggers an automatic re-authentication cascade using the stored challenge salt.</li>
+    <li>If token loss ever occurs, Accueil Assistant presents a notification in <strong>Settings &rarr; Repairs</strong> allowing a 1-click re-pair prompt.</li>
+  </ul>
+</section>

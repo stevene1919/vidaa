@@ -1,0 +1,205 @@
+<section id="architecture">
+  <div class="callout callout-note">
+    <div class="callout-title">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+      <span>100% Local Push Architecture (`iot_class: local_push`)</span>
+    </div>
+    <p>The VIDAA Smart TV integration operates with pure local push telemetry. Home Assistant maintains a persistent TLS MQTT socket connection directly to the TV hardware on port <code>36669</code>. No polling loops run for power state, volume, active app, or input sources. The TV broadcasts live state changes over MQTT in real-time as physical remote keys are pressed.</p>
+  </div>
+</section>
+
+<section id="entities-matrix">
+  <h2>📱 Подржани ентитети и платформе</h2>
+  <p>During setup, the integration discovers and registers entities across 9 Home Assistant platforms:</p>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Platform</th>
+          <th>Entity Class</th>
+          <th>Features &amp; Telemetry</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong><code>media_player</code></strong></td>
+          <td><code>MediaPlayerDeviceClass.TV</code></td>
+          <td>Power toggle, volume step/slider, mute, source input switcher, app launcher, interactive <strong>Media Browser</strong> (<code>media_player.browse_media</code> for visual apps &amp; inputs), transport controls, dynamic app artwork (with CDN fallback), track/channel stepping, <code>connected_device</code> attribute, and Apple HomeKit virtual remote mapping.</td>
+        </tr>
+        <tr>
+          <td><strong><code>remote</code></strong></td>
+          <td><code>RemoteEntity</code></td>
+          <td><strong>Always-enabled core platform</strong> (zero options setup required). Discrete key presses, multi-key sequences (<code>vidaa.send_key_sequence</code>), <strong>Remote Activity Tracking</strong> (<code>current_activity</code> &amp; <code>remote.turn_on(activity=...)</code>), repeat burst counts, and custom inter-key delays.</td>
+        </tr>
+        <tr>
+          <td><strong><code>sensor</code></strong></td>
+          <td><code>SensorEntity</code></td>
+          <td><strong>Active Source</strong>, <strong>Active App</strong> (canonical app names plus <code>HDMI Input</code>, <code>AV Input</code>, <code>Live TV</code>, <code>Home Launcher</code>), <strong>Audio Output</strong> (TV Speakers vs ARC/eARC), <strong>Session Status</strong> (translated <code>ENUM</code>: <code>Active</code>, <code>Standby</code>, <code>Re-authentication required</code>), <strong>Auth Profile</strong>, <strong>Reported Name</strong>, and <strong>Hardware Clock Drift</strong> (&gt;60s threshold).</td>
+        </tr>
+        <tr>
+          <td><strong><code>binary_sensor</code></strong></td>
+          <td><code>BinarySensorEntity</code></td>
+          <td>Live MQTT Broker Connection state and In Use indicator.</td>
+        </tr>
+        <tr>
+          <td><strong><code>button</code></strong></td>
+          <td><code>ButtonEntity</code></td>
+          <td><strong>Start Re-authentication</strong>, <strong>Sync TV Clock</strong>, <strong>Force Reconnect</strong>, <strong>Probe Capabilities</strong>, and <strong>Trigger Re-pairing</strong> diagnostic buttons.</td>
+        </tr>
+        <tr>
+          <td><strong><code>switch</code></strong></td>
+          <td><code>SwitchEntity</code></td>
+          <td><strong>Debug Logging</strong> (synchronized across all configured TVs) and <strong>Audio Only</strong> (turn off panel backlight while keeping audio playing).</td>
+        </tr>
+        <tr>
+          <td><strong><code>select</code></strong></td>
+          <td><code>SelectEntity</code></td>
+          <td><strong>Picture Mode</strong> (<code>Standard</code>, <code>Cinema Day</code>, <code>Cinema Night</code>, <code>Dynamic</code>, <code>Sports</code>, <code>Game</code>, <code>Filmmaker Mode</code>) and <strong>Sound Mode</strong> (<code>Standard</code>, <code>Theatre</code>, <code>Music</code>, <code>Speech</code>, <code>Late Night</code>, <code>Sports</code>). Disabled by default; model-dependent.</td>
+        </tr>
+        <tr>
+          <td><strong><code>number</code></strong></td>
+          <td><code>NumberEntity</code></td>
+          <td>Real-time picture calibration sliders for <strong>Backlight</strong>, <strong>Brightness</strong>, and <strong>Contrast</strong> (0–100). Disabled by default; model-dependent.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="limitations">
+  <h2>⚠️ Позната ограничења хардвера и фирмвера</h2>
+  <ul>
+    <li><strong>No ICMP Ping in Deep Standby:</strong> Most VIDAA TVs power down their ICMP ping responder in low-power sleep (<code>fake_sleep_0</code>). Generic ping binary sensors will report the TV as offline even though it can be awakened.</li>
+    <li><strong>Wi-Fi Wake-on-LAN Drops:</strong> Wake-on-LAN over 802.11 Wi-Fi can drop packets when the Wi-Fi card enters power-saving sleep. Connecting via wired Ethernet or enabling multi-burst WoL is strongly recommended.</li>
+    <li><strong>Pre-2018 VIDAA Models (U2 or earlier):</strong> Older models prior to 2018 lack the internal hardware MQTT daemon on port 36669 and cannot be controlled via local TLS.</li>
+    <li><strong>DRM Deep-Linking Restrictions:</strong> Certain proprietary streaming apps (e.g. Netflix, Disney+) enforce DRM restrictions preventing direct launching into specific video titles without user navigation in the app UI.</li>
+    <li><strong>Mouse Cursor Browser Scope:</strong> In VIDAA OS, the mouse cursor is exclusively active inside the native <strong>Web Browser</strong> app. Home screens and media apps utilize standard D-pad navigation.</li>
+    <li><strong>Virtual Keyboard Requirements:</strong> Text sent via <code>vidaa.send_text_input</code> targets the active search bar or input field on screen. The TV OS ignores text if an on-screen input field is not currently open and focused.</li>
+  </ul>
+</section>
+
+<section id="initial-setup">
+  <h2>🚀 Почетни параметри подешавања</h2>
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Field</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Default</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong><code>ip_address</code></strong></td>
+          <td>IPv4 String</td>
+          <td>Yes</td>
+          <td>None</td>
+          <td>Local network IP address of the TV (e.g. <code>192.168.1.50</code>). A static DHCP reservation is strongly recommended.</td>
+        </tr>
+        <tr>
+          <td><strong><code>name</code></strong></td>
+          <td>String</td>
+          <td>Optional</td>
+          <td><code>&lt;Brand&gt; TV (&lt;ip&gt;)</code></td>
+          <td>User-friendly display name used to prefix created entities and device registry entries.</td>
+        </tr>
+        <tr>
+          <td><strong><code>mac_address</code></strong></td>
+          <td>MAC String</td>
+          <td>Optional</td>
+          <td>Auto-discovered</td>
+          <td>Hardware Ethernet or Wi-Fi MAC address used for Wake-on-LAN and entity uniqueness. Discovered via UPnP / ARP.</td>
+        </tr>
+        <tr>
+          <td><strong><code>brand</code></strong></td>
+          <td>Select</td>
+          <td>Optional</td>
+          <td><code>auto</code></td>
+          <td>OEM Brand profile selector. Defaults to <code>Auto Detect (Recommended)</code> which queries UPnP port 38400. Can be manually set to Hisense, Toshiba, Loewe, Philips/TPV, Sharp, JVC, TOPTRO, and 16 other partners.</td>
+        </tr>
+        <tr>
+          <td><strong><code>auth_profile</code></strong></td>
+          <td>Select</td>
+          <td>Yes</td>
+          <td><code>auto</code></td>
+          <td>Authentication tier: <code>auto</code> (4-tier fallback cascade), <code>modern</code> (VIDAA 2.0 / 2024+ models), <code>middle</code> (VIDAA 1.5), <code>remotenow</code> (VIDAA U4/U5), <code>legacy</code> (pre-2022).</td>
+        </tr>
+        <tr>
+          <td><strong><code>pin_code</code></strong></td>
+          <td>4-Digit String</td>
+          <td>Yes (at pairing)</td>
+          <td>None</td>
+          <td>4-digit verification code displayed on the physical TV screen during pairing.</td>
+        </tr>
+        <tr>
+          <td><strong><code>cert_file</code></strong> / <strong><code>certfile</code></strong></td>
+          <td>UI Upload / Path</td>
+          <td>Optional</td>
+          <td>Auto-resolved</td>
+          <td>Native browser upload (<code>.apk</code>, <code>.xapk</code>, <code>.p12</code>, <code>.pfx</code>, <code>.pem</code>, <code>.crt</code>) stored per TV in <code>.storage/vidaa/certs/</code>, prioritized ahead of legacy <code>/config/ssl/</code> paths.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="options-flow">
+  <h2>⚙️ Картице опција подешавања</h2>
+  <p>To modify settings without re-pairing, go to <strong>Settings &rarr; Devices &amp; Services &rarr; VIDAA Smart TV &rarr; Configure</strong>:</p>
+
+  <div class="doc-grid">
+    <div class="doc-card">
+      <h3>⚡ Tab 1: General &amp; Power</h3>
+      <p><strong>Enable Wake-on-LAN:</strong> Toggle WoL magic packet transmission when calling turn-on actions (strictly honored when disabled).<br>
+      <strong>WoL Burst Count:</strong> Number of repeated UDP magic packets (1–10, default 3).<br>
+      <strong>Subnet Broadcast:</strong> Target broadcast address (e.g. <code>192.168.1.255</code>) across subnets and VLANs.<br>
+      <strong>Pluggable Turn-On Action:</strong> Link a custom Home Assistant device trigger (smart plug, relay, IR blaster) executed on turn-on.</p>
+    </div>
+
+    <div class="doc-card">
+      <h3>📺 Tab 2: Sources &amp; Media</h3>
+      <p><strong>Live TV Source Name:</strong> Custom name for the antenna tuner source in the media player dropdown.<br>
+      <strong>Custom Source List:</strong> Filter and order input sources (HDMI 1, HDMI 2, AV) and apps displayed in the UI.<br>
+      <strong>Enable App Icons (<code>enable_app_icons</code>):</strong> Default <code>true</code>. Fetches remote app artwork (<code>img.vidaahub.com</code>) with an hourly reachability probe and automatic Material Design Icon fallback; disable for 100% local icons.<br>
+      <strong>Context-Aware Transport:</strong> Route Prev/Next keys to channel step on Live TV or track skip on apps.</p>
+    </div>
+
+    <div class="doc-card">
+      <h3>🎮 Tab 3: Entities &amp; Remote Controls</h3>
+      <p><strong>Enable Picture / Sound Controls:</strong> Disabled (<code>false</code>) by default; model-dependent.<br>
+      <strong>Enable Audio Only:</strong> Exposes <code>switch.&lt;tv&gt;_audio_only</code> (default <code>true</code>).<br>
+      <strong>Inter-Key Delay &amp; Repeats:</strong> Delay between consecutive key commands and default burst repeat counts.</p>
+    </div>
+
+    <div class="doc-card">
+      <h3>🔒 Tab 4: Security &amp; Brand</h3>
+      <p><strong>Upload Certificate (<code>cert_file</code>):</strong> Replace the TV's certificate bundle right in your browser (isolated per TV).<br>
+      <strong>Manual Certificates (Collapsible):</strong> Optional custom <code>certfile</code> / <code>keyfile</code> paths and TLS toggle.<br>
+      <strong>Brand &amp; Auth Profile Override:</strong> Switch OEM brand or auth profile without resetting entity IDs.</p>
+    </div>
+  </div>
+
+  <div class="callout callout-important" style="margin-top: 1.5rem;">
+    <div class="callout-title">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <span>Picture &amp; Sound Controls Compatibility (Disabled by Default)</span>
+    </div>
+    <p>Picture mode switching, calibration sliders, and sound EQ presets rely on VIDAA's proprietary MQTT menu protocol, which many newer models (including MediaTek MTK9602/MTK9603 boards and VIDAA U6/U7 firmwares) do not expose over MQTT. Press <strong>Probe Capabilities</strong> before enabling these controls—if it reports <code>Unsupported (0 items)</code>, keep them disabled. Internal Phoenix browser APIs (<code>vowOS.tvinfo</code> on TV localhost ports <code>9009</code>/<code>9888</code>) are strictly bound to <code>127.0.0.1</code> inside the TV OS and cannot be called over LAN.</p>
+  </div>
+</section>
+
+<section id="diagnostics">
+  <h2>🩺 Дијагностика и поправка</h2>
+  <p>The integration provides direct repair buttons and diagnostic telemetry to prevent downtime:</p>
+  <ul>
+    <li><strong>Single Native Repair Card &amp; Fast Recovery:</strong> If a TV clears its volatile session after a full power cut, Home Assistant surfaces a single native repair item (<strong>Authentication expired for &lt;TV&gt;</strong>) within ~40 seconds. Opening it launches the 4-digit PIN re-pair flow directly without extra confirmation prompts or duplicate notifications.</li>
+    <li><strong>Start Re-authentication / Trigger Re-pairing Buttons:</strong> Initiates in-place 4-digit PIN re-pairing without deleting entity IDs, automations, or Lovelace cards.</li>
+    <li><strong>Sync TV Clock Button:</strong> Triggers an immediate UPnP hardware clock check and syncs Home Assistant's local timestamp (automatic syncs coalesce with a 5s cooldown).</li>
+    <li><strong>Probe Capabilities Button:</strong> Queries the TV's internal feature table and logs supported picture presets, sound modes, and app IDs (available when connected).</li>
+    <li><strong>Hardware Clock Drift Sensor:</strong> Tracks drift between TV RTC and Home Assistant host, alerting if time skew exceeds 60 seconds.</li>
+  </ul>
+</section>

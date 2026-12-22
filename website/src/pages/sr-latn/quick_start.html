@@ -1,0 +1,77 @@
+<section id="overview">
+  <div class="callout callout-tip">
+    <div class="callout-title">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+      <span>Choosing the Right File &amp; Already Having a Key</span>
+    </div>
+    <ul>
+      <li>If a download page offers both a smaller <code>.apk</code> and a large multi-architecture <code>.xapk</code> / bundle over <strong>100 MB</strong>, choose the smaller <strong><code>.apk</code></strong> (often ~9&ndash;90 MB depending on version).</li>
+      <li>If your file is over <strong>100 MB</strong> (e.g. a large <code>.xapk</code> bundle), you can open it as a <code>.zip</code>, pull out just <code>res/raw/client_mobile_android.p12</code> (or <code>res/El.p12</code>), and upload that tiny <code>.p12</code> file directly instead.</li>
+      <li>If you previously extracted <code>client_mobile_android.p12</code>, <code>El.p12</code>, <code>3R.p12</code>, or a <code>.pem</code> / <code>.crt</code> bundle, you can upload that file directly too—or leave existing certificates in <code>/config/ssl/</code> and Home Assistant will detect them automatically.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="step-3">
+  <h2>3️⃣ Korak 3: Dodajte integraciju i otpremite u Home Assistant</h2>
+  <ol>
+    <li>In Home Assistant, navigate to <strong>Settings &rarr; Devices &amp; Services</strong>.</li>
+    <li>Click the blue <strong>+ Add Integration</strong> button in the bottom right corner.</li>
+    <li>Search for <strong>VIDAA Smart TV</strong> and select it.</li>
+    <li><strong>Browser Certificate Upload:</strong>
+      <ul>
+        <li>If certificates are not already present on disk, Home Assistant prompts: <strong>"Upload VIDAA App or Certificate Archive"</strong>.</li>
+        <li>Click the file selector (or drag and drop) to choose your downloaded <strong><code>.apk</code></strong> (under 100 MB), <code>.p12</code>, <code>.pfx</code>, <code>.pem</code>, or <code>.crt</code> file.</li>
+        <li>Click <strong>Submit</strong>. Home Assistant decrypts the keypair in memory, stores isolated PEM files under <code>/config/.storage/vidaa/certs/</code> (included in HA backups), and deletes the temporary upload automatically.</li>
+      </ul>
+    </li>
+  </ol>
+</section>
+
+<section id="step-4">
+  <h2>4️⃣ Korak 4: Unesite IP TV-a i 4-cifreni PIN</h2>
+  <ol>
+    <li><strong>Connect to TV</strong>:
+      <ul>
+        <li>Enter your TV's local IP address (e.g. <code>192.168.1.50</code> — found on your TV under <strong>Settings &rarr; Network &rarr; Network Information</strong>).</li>
+        <li>Leave <strong>Auth Profile</strong> and <strong>Brand</strong> set to <strong>Auto Detect (Recommended)</strong>.</li>
+        <li>Click <strong>Submit</strong>. <em>(Legacy static TVs without PIN pairing connect automatically without requiring client certificates.)</em></li>
+      </ul>
+    </li>
+    <li><strong>Type the 4-Digit Screen PIN</strong>:
+      <ul>
+        <li>Look at your TV screen—a clean <strong>4-digit PIN dialog</strong> will appear!</li>
+        <li>Type the 4 numbers into the prompt in Home Assistant and click <strong>Submit</strong>.</li>
+      </ul>
+    </li>
+  </ol>
+
+  <div class="callout callout-warning">
+    <div class="callout-title">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <span>4-cifreni PIN se ne pojavljuje na ekranu?</span>
+    </div>
+    <p>1. <strong>Check Terms of Use:</strong> Ensure <strong>Smart / Connected Services</strong> and vendor <strong>Terms &amp; Conditions</strong> are accepted (<code>Settings &rarr; Support / System &rarr; Terms &amp; Conditions / Smart Services &rarr; Accept All</code>). VIDAA OS suppresses the pairing PIN popup if connected services are disabled.</p>
+    <p>2. <strong>Check the TV's Clock (Firewall-Blocked TVs):</strong> If your TV is blocked from the internet, its clock may drift out of sync, causing modern VIDAA brokers to reject pairing challenges. Verify the time under <strong>Settings &rarr; System &rarr; Time/Date</strong> (or redirect <code>UDP 123</code> / NTP to a local NTP server) and reboot the TV. <em>(Once paired, blocking WAN access on your router is 100% supported.)</em></p>
+  </div>
+
+  <p>🎉 <strong>Pairing Complete!</strong> Your TV is now added to Home Assistant with full media player controls, interactive Media Browser, volume stepping, app launching, Wake-on-LAN, and remote activity navigation.</p>
+</section>
+
+<section id="next-steps">
+  <h2>⚡ Sledeći koraci i preporuke</h2>
+  <div class="doc-grid">
+    <a href="/sr-latn/parameters/" class="doc-card">
+      <h3>⚙️ Konfiguracija i opcije</h3>
+      <p>Configure tabbed options: General &amp; Power, Sources &amp; Media, App Icons, Remote Key Delays, and Security.</p>
+    </a>
+    <a href="/sr-latn/network/" class="doc-card">
+      <h3>🌐 Mreža i režim pripravnosti</h3>
+      <p>Set up static DHCP reservations, reliable Wake-on-LAN, and isolated IoT VLAN firewall rules.</p>
+    </a>
+    <a href="/sr-latn/automations/" class="doc-card">
+      <h3>🛠️ Automatizacije i kartice daljinskog</h3>
+      <p>Kopiraj ready-to-use YAML automations for movie modes and build the Australian 12-app Lovelace remote card.</p>
+    </a>
+  </div>
+</section>

@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="{{ LANG_CODE }}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+
+  <!-- Google Search Console Verification Tag -->
+  <meta name="google-site-verification" content="-3XOo5GYNS7xnXHNkNRTZ9-sW5gsbl9_ZgdGlCahYg4" />
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-6EKJYN77C3"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-6EKJYN77C3', {
+      doc_language: '{{ LANG_CODE }}',
+      doc_page_type: 'landing',
+      doc_slug: '{{ PAGE_SLUG }}'
+    });
+  </script>
+
+  <!-- Canonical URL -->
+  <link rel="canonical" href="{{ CANONICAL_URL }}" />
+
+  <!-- Hreflang Alternates -->
+{{ HREFLANG_TAGS }}
+
+  <!-- Primary Meta Tags -->
+  <title>{{ META_TITLE }}</title>
+  <meta name="title" content="{{ META_TITLE }}" />
+  <meta name="description" content="{{ META_DESCRIPTION }}" />
+  <meta name="keywords" content="{{ META_KEYWORDS }}" />
+  <meta name="author" content="Steven (stevene1919)" />
+
+  <!-- Open Graph / Facebook -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="{{ CANONICAL_URL }}" />
+  <meta property="og:title" content="{{ META_TITLE }}" />
+  <meta property="og:description" content="{{ META_DESCRIPTION }}" />
+  <meta property="og:image" content="https://raw.githubusercontent.com/stevene1919/vidaa/main/assets/screenshots/integration_device.png" />
+
+  <!-- Twitter -->
+  <meta property="twitter:card" content="summary_large_image" />
+  <meta property="twitter:url" content="{{ CANONICAL_URL }}" />
+  <meta property="twitter:title" content="{{ META_TITLE }}" />
+  <meta property="twitter:description" content="{{ META_DESCRIPTION }}" />
+  <meta property="twitter:image" content="https://raw.githubusercontent.com/stevene1919/vidaa/main/assets/screenshots/integration_device.png" />
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/stevene1919/vidaa/main/brand/icon.png" />
+
+  <!-- Schema.org Structured Data: SoftwareApplication & FAQPage -->
+{{ SCHEMA_JSON_LD }}
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --bg-surface: #111827;
+      --card-bg: rgba(17, 24, 39, 0.7);
+      --card-bg-hover: rgba(31, 41, 55, 0.85);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-focus: rgba(99, 102, 241, 0.5);
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-subtle: #64748b;
+      --primary: #0284c7;
+      --primary-hover: #0369a1;
+      --accent: #38bdf8;
+      --accent-gradient: linear-gradient(135deg, #0284c7 0%, #38bdf8 100%);
+      --kofi: #ff5e5b;
+      --kofi-hover: #e04b48;
+      --radius: 0.75rem;
+      --radius-sm: 0.5rem;
+      --header-height: 64px;
+      --sidebar-width: 280px;
+      --toc-width: 240px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Glassmorphic Navbar */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      height: var(--header-height);
+      background: rgba(11, 15, 25, 0.88);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 1.5rem;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      min-width: 0;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      text-decoration: none;
+      color: var(--text);
+      white-space: nowrap;
+      flex-shrink: 0;
+      line-height: 1;
+    }
+
+    .brand-icons {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      flex-shrink: 0;
+    }
+
+    .brand-icon-ha {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      display: block;
+    }
+
+    .brand-icon-vidaa {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      display: block;
+    }
+
+    .brand-text {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.35rem;
+      font-size: 1.15rem;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      color: #ffffff;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: #38bdf8;
+    }
+
+    .badge-pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: rgba(245, 158, 11, 0.15);
+      color: #f59e0b;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      padding: 0.2rem 0.55rem;
+      border-radius: 9999px;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn-marketplace-nav {
+      display: inline-flex;
+      align-items: center;
+      transition: transform 0.2s;
+    }
+    .btn-marketplace-nav:hover {
+      transform: translateY(-1px);
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-shrink: 0;
+    }
+
+    .btn-github, .btn-kofi {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 0.45rem 0.85rem;
+      border-radius: var(--radius-sm);
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+
+    .btn-github {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-github:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-kofi {
+      background: var(--kofi);
+      color: #fff;
+    }
+
+    .btn-kofi:hover {
+      background: var(--kofi-hover);
+      box-shadow: 0 4px 12px rgba(255, 94, 91, 0.3);
+    }
+
+    /* Language Switcher Dropdown */
+    .lang-switcher {
+      position: relative;
+    }
+
+    .lang-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0.45rem 0.75rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.2s, border-color 0.2s;
+    }
+
+    .lang-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: var(--border-focus);
+    }
+
+    .lang-btn svg.chevron {
+      transition: transform 0.2s;
+    }
+
+    .lang-switcher.open .lang-btn svg.chevron {
+      transform: rotate(180deg);
+    }
+
+    .lang-dropdown {
+      display: none;
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      min-width: 180px;
+      z-index: 100;
+      max-height: 70vh;
+      overflow-y: auto;
+      padding: 0.35rem 0;
+    }
+
+    .lang-switcher.open .lang-dropdown {
+      display: block;
+    }
+
+    .lang-dropdown a {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.55rem 0.9rem;
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.86rem;
+      transition: background 0.15s;
+    }
+
+    .lang-dropdown a:hover {
+      background: rgba(255, 255, 255, 0.06);
+      color: #38bdf8;
+    }
+
+    .lang-dropdown a.active {
+      font-weight: 700;
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.1);
+    }
+
+    .menu-toggle {
+      display: none;
+      background: none;
+      border: none;
+      color: var(--text);
+      padding: 0.5rem;
+      cursor: pointer;
+      border-radius: var(--radius-sm);
+    }
+
+    /* Main Container & Grid */
+    .doc-container {
+      display: flex;
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+      flex: 1;
+      position: relative;
+    }
+
+    /* Sidebar Navigation */
+    .doc-sidebar {
+      width: var(--sidebar-width);
+      position: sticky;
+      top: var(--header-height);
+      height: calc(100vh - var(--header-height));
+      overflow-y: auto;
+      padding: 1.75rem 1rem 2rem 1.5rem;
+      border-right: 1px solid var(--border);
+      flex-shrink: 0;
+      background: rgba(11, 15, 25, 0.5);
+    }
+
+    .sidebar-group {
+      margin-bottom: 1.75rem;
+    }
+
+    .sidebar-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-subtle);
+      margin-bottom: 0.5rem;
+      padding-left: 0.75rem;
+    }
+
+    .sidebar-nav {
+      list-style: none;
+    }
+
+    .sidebar-nav li {
+      margin-bottom: 0.15rem;
+    }
+
+    .sidebar-nav a {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.45rem 0.75rem;
+      border-radius: var(--radius-sm);
+      text-decoration: none;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      font-weight: 500;
+      transition: all 0.15s ease;
+    }
+
+    .sidebar-nav a svg {
+      width: 16px;
+      height: 16px;
+      color: var(--text-subtle);
+      flex-shrink: 0;
+      transition: color 0.15s;
+    }
+
+    .sidebar-nav a:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .sidebar-nav a:hover svg {
+      color: var(--text);
+    }
+
+    .sidebar-nav a.active {
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.1);
+      font-weight: 600;
+    }
+
+    .sidebar-nav a.active svg {
+      color: #38bdf8;
+    }
+
+    /* Content Area */
+    .doc-content {
+      flex: 1;
+      min-width: 0;
+      padding: 2.25rem 3.5rem 4rem;
+      max-width: 900px;
+    }
+
+    .breadcrumbs {
+      font-size: 0.82rem;
+      color: var(--text-subtle);
+      margin-bottom: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .badges-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      align-items: center;
+    }
+
+    .hero-doc-header h1 {
+      font-size: 2.35rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.25;
+      color: #f8fafc;
+      margin-bottom: 0.75rem;
+    }
+
+    .hero-doc-header p.lead {
+      font-size: 1.15rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+      margin-bottom: 1.5rem;
+    }
+
+    .hero-cta-box {
+      background: linear-gradient(135deg, rgba(2, 132, 199, 0.12), rgba(245, 158, 11, 0.08));
+      border: 1px solid rgba(2, 132, 199, 0.3);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.5rem;
+      margin: 1.5rem 0 2.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .btn-marketplace-large {
+      display: inline-flex;
+      align-items: center;
+      transition: transform 0.2s;
+    }
+
+    .btn-marketplace-large:hover {
+      transform: translateY(-2px);
+    }
+
+    .btn-marketplace-large img {
+      height: 38px;
+      display: block;
+    }
+
+    .hero-cta-desc {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .showcase-card {
+      position: relative;
+      border-radius: var(--radius);
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 40px rgba(2, 132, 199, 0.15);
+      margin-bottom: 2rem;
+      background: #000;
+    }
+
+    .showcase-card img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .intro-lead {
+      font-size: 1.05rem;
+      color: #cbd5e1;
+      line-height: 1.7;
+      margin-bottom: 2.5rem;
+    }
+
+    .section-heading {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: #fff;
+      margin: 2.75rem 0 1rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .section-intro {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      margin-bottom: 1.25rem;
+    }
+
+    /* Doc Cards Grid (Quick Guides) */
+    .doc-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .link-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.85rem;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.15rem 1.25rem;
+      text-decoration: none;
+      color: var(--text);
+      transition: all 0.2s ease;
+    }
+
+    .link-card:hover {
+      border-color: var(--accent);
+      background: var(--card-bg-hover);
+      transform: translateY(-2px);
+    }
+
+    .link-card svg {
+      width: 22px;
+      height: 22px;
+      color: #38bdf8;
+      flex-shrink: 0;
+      margin-top: 0.15rem;
+    }
+
+    .link-card strong {
+      font-size: 1rem;
+      color: #f8fafc;
+      display: block;
+    }
+
+    /* Highlights List */
+    .highlights-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .highlights-list li {
+      position: relative;
+      padding-left: 1.75rem;
+      color: var(--text);
+      font-size: 0.98rem;
+      line-height: 1.6;
+    }
+
+    .highlights-list li::before {
+      content: "✓";
+      position: absolute;
+      left: 0;
+      color: #38bdf8;
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+
+    /* Brands Grid */
+    .brands-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .brand-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.15rem;
+      transition: all 0.2s ease;
+    }
+
+    .brand-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .brand-card-header {
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: #fff;
+      margin-bottom: 0.35rem;
+    }
+
+    .brand-card-desc {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* Callout */
+    .callout {
+      margin: 1.5rem 0 2rem;
+      padding: 1.15rem 1.35rem;
+      border-radius: var(--radius);
+      border-left: 4px solid var(--accent);
+      background: rgba(2, 132, 199, 0.08);
+      border-top: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .callout-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: #38bdf8;
+      margin-bottom: 0.35rem;
+    }
+
+    .callout p {
+      font-size: 0.92rem;
+      color: #e0f2fe;
+      line-height: 1.6;
+      margin: 0;
+    }
+
+    /* Table Wrapper */
+    .table-wrapper {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      margin: 1.5rem 0 2.5rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--card-bg);
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.92rem;
+    }
+
+    th, td {
+      padding: 0.85rem 1.15rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: rgba(255, 255, 255, 0.04);
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* FAQ List */
+    .faq-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .faq-item {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.35rem;
+    }
+
+    .faq-question {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #fff;
+      margin-bottom: 0.5rem;
+    }
+
+    .faq-answer {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    /* Support Card */
+    .support-card {
+      background: linear-gradient(135deg, rgba(255, 94, 91, 0.12), rgba(2, 132, 199, 0.08));
+      border: 1.5px solid rgba(255, 94, 91, 0.35);
+      border-radius: var(--radius);
+      padding: 1.75rem;
+      margin: 2.5rem 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+    }
+
+    .support-card-content {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      flex: 1 1 340px;
+    }
+
+    .support-icon {
+      font-size: 2.2rem;
+      line-height: 1;
+      padding: 0.75rem;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .support-text h3 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-bottom: 0.35rem;
+      color: #fff;
+    }
+
+    .support-text p {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      margin: 0;
+    }
+
+    .btn-kofi-large {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      background: var(--kofi);
+      color: #ffffff !important;
+      border: 1px solid var(--kofi);
+      text-decoration: none;
+      font-weight: 700;
+      padding: 0.85rem 1.6rem;
+      border-radius: 0.6rem;
+      font-size: 1rem;
+      box-shadow: 0 4px 14px rgba(255, 94, 91, 0.38);
+      transition: background 0.2s, transform 0.2s, box-shadow 0.2s;
+      white-space: nowrap;
+    }
+
+    .btn-kofi-large:hover {
+      background: var(--kofi-hover);
+      border-color: var(--kofi-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(255, 94, 91, 0.5);
+    }
+
+    /* Floating Right TOC */
+    .doc-toc {
+      width: var(--toc-width);
+      position: sticky;
+      top: var(--header-height);
+      height: calc(100vh - var(--header-height));
+      overflow-y: auto;
+      padding: 2.25rem 1.5rem 2rem 1rem;
+      flex-shrink: 0;
+      display: block;
+    }
+
+    .toc-title {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-subtle);
+      margin-bottom: 0.75rem;
+    }
+
+    .toc-nav {
+      list-style: none;
+      border-left: 1px solid var(--border);
+    }
+
+    .toc-nav li {
+      margin: 0;
+    }
+
+    .toc-nav a {
+      display: block;
+      padding: 0.35rem 0 0.35rem 1rem;
+      margin-left: -1px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.82rem;
+      border-left: 2px solid transparent;
+      transition: all 0.15s ease;
+      line-height: 1.4;
+    }
+
+    .toc-nav a:hover {
+      color: var(--text);
+    }
+
+    .toc-nav a.active {
+      color: #38bdf8;
+      border-left-color: #38bdf8;
+      font-weight: 600;
+    }
+
+    /* Footer */
+    footer.site-footer {
+      border-top: 1px solid var(--border);
+      background: #080c14;
+      padding: 2.5rem 1.5rem;
+      text-align: center;
+      font-size: 0.86rem;
+      color: var(--text-subtle);
+    }
+
+    footer.site-footer a {
+      color: var(--text-muted);
+      text-decoration: none;
+    }
+
+    footer.site-footer a:hover {
+      color: #38bdf8;
+    }
+
+    /* Responsive */
+    @media (max-width: 1120px) {
+      .doc-toc { display: none; }
+      .doc-content { padding: 2rem 2rem 3rem; }
+    }
+
+    @media (max-width: 860px) {
+      .menu-toggle { display: flex; }
+      .btn-github, .btn-kofi { display: none; }
+      .doc-sidebar {
+        position: fixed;
+        left: -100%;
+        top: var(--header-height);
+        height: calc(100vh - var(--header-height));
+        z-index: 40;
+        background: rgba(11, 15, 25, 0.98);
+        backdrop-filter: blur(20px);
+        transition: left 0.25s ease;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      }
+      .doc-sidebar.open {
+        left: 0;
+      }
+      .doc-backdrop {
+        display: none;
+        position: fixed;
+        top: var(--header-height);
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.65);
+        backdrop-filter: blur(4px);
+        z-index: 35;
+      }
+      .doc-backdrop.show {
+        display: block;
+      }
+      .doc-content {
+        padding: 1.5rem 1.25rem 3rem;
+      }
+      .mobile-only-sidebar-links {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        margin-top: 1.5rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--border);
+      }
+    }
+
+    @media (min-width: 861px) {
+      .mobile-only-sidebar-links {
+        display: none;
+      }
+      .doc-backdrop {
+        display: none !important;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .navbar {
+        padding: 0 1rem;
+      }
+      .brand-sub {
+        display: none;
+      }
+      .brand .badge-pill {
+        display: none;
+      }
+      .btn-marketplace-nav {
+        display: none;
+      }
+      .hero-doc-header h1 {
+        font-size: 1.75rem;
+      }
+      .hero-doc-header p.lead {
+        font-size: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Header Navbar -->
+  <header class="navbar">
+    <div class="nav-left">
+      <button class="menu-toggle" id="menu-toggle" aria-label="Toggle Navigation Menu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+
+      <a href="{{ LANG_ROOT }}" class="brand">
+        <div class="brand-icons">
+          <img src="https://brands.home-assistant.io/_/homeassistant/icon.png" alt="Home Assistant" class="brand-icon-ha" />
+          <img src="https://raw.githubusercontent.com/stevene1919/vidaa/main/brand/icon.png" alt="VIDAA Logo" class="brand-icon-vidaa" />
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">VIDAA</span>
+          <span class="brand-sub">for Home Assistant</span>
+        </div>
+        <span class="badge-pill">Marketplace</span>
+      </a>
+    </div>
+
+    <div class="nav-right">
+      <div class="lang-switcher" id="lang-switcher">
+        <button class="lang-btn" id="lang-menu-btn" aria-expanded="false" aria-haspopup="true">
+          <span>🌐</span><span>{{ CURRENT_LANG_NAME }}</span>
+          <svg class="chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="lang-dropdown" id="lang-dropdown" role="menu">
+          {{ LANG_OPTIONS_HTML }}
+        </div>
+      </div>
+
+      <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=stevene1919&repository=vidaa&category=integration" target="_blank" rel="noopener noreferrer" class="btn-marketplace-nav" title="Install in Home Assistant Marketplace (HACS)">
+        <img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Marketplace" style="height: 24px;" />
+      </a>
+      <a href="https://github.com/stevene1919/vidaa" target="_blank" rel="noopener noreferrer" class="btn-github">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/>
+        </svg>
+        <span>GitHub</span>
+      </a>
+      <a href="https://ko-fi.com/stevene_" target="_blank" rel="noopener noreferrer" class="btn-kofi">
+        <span>☕ Support</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Container -->
+  <div class="doc-container">
+    <!-- Mobile Drawer Backdrop -->
+    <div class="doc-backdrop" id="doc-backdrop"></div>
+
+    <!-- Left Sidebar -->
+    <aside class="doc-sidebar" id="doc-sidebar">
+      <div class="sidebar-group">
+        <div class="sidebar-title">{{ UI_SIDEBAR_GETTING_STARTED }}</div>
+        <ul class="sidebar-nav">
+          <li>
+            <a href="{{ LANG_ROOT }}" {{ SIDEBAR_OVERVIEW }}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+              <span>{{ UI_SIDEBAR_OVERVIEW }}</span>
+            </a>
+          </li>
+          <li>
+            <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=stevene1919&repository=vidaa&category=integration" target="_blank" rel="noopener noreferrer" style="color: #f59e0b; font-weight: 600;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Marketplace (HACS) ↗</span>
+            </a>
+          </li>
+          <li>
+            <a href="{{ LANG_ROOT }}quick-start/" {{ SIDEBAR_QUICK_START }}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              <span>{{ UI_SIDEBAR_QUICK_START }}</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <div class="sidebar-group">
+        <div class="sidebar-title">{{ UI_SIDEBAR_CONFIG }}</div>
+        <ul class="sidebar-nav">
+          <li>
+            <a href="{{ LANG_ROOT }}parameters/" {{ SIDEBAR_PARAMETERS }}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+              <span>{{ UI_SIDEBAR_PARAMETERS }}</span>
+            </a>
+          </li>
+          <li>
+            <a href="{{ LANG_ROOT }}network/" {{ SIDEBAR_NETWORK }}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+              <span>{{ UI_SIDEBAR_NETWORK }}</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <div class="sidebar-group">
+        <div class="sidebar-title">{{ UI_SIDEBAR_AUTOMATIONS_GROUP }}</div>
+        <ul class="sidebar-nav">
+          <li>
+            <a href="{{ LANG_ROOT }}automations/" {{ SIDEBAR_AUTOMATIONS }}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+              <span>{{ UI_SIDEBAR_SERVICES_CARDS }}</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <div class="sidebar-group">
+        <div class="sidebar-title">{{ UI_SIDEBAR_HELP }}</div>
+        <ul class="sidebar-nav">
+          <li>
+            <a href="{{ LANG_ROOT }}troubleshooting/" {{ SIDEBAR_TROUBLESHOOTING }}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+              <span>{{ UI_SIDEBAR_TROUBLESHOOTING }}</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <div class="sidebar-group">
+        <div class="sidebar-title">{{ UI_SIDEBAR_EXTERNAL }}</div>
+        <ul class="sidebar-nav">
+          <li>
+            <a href="https://github.com/stevene1919/vidaa" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+              <span>{{ UI_SIDEBAR_GITHUB }}</span>
+            </a>
+          </li>
+          <li>
+            <a href="https://github.com/stevene1919/vidaa/releases" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <span>{{ UI_SIDEBAR_RELEASES }}</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Ko-fi support banner in sidebar -->
+      <div style="margin-top: 1.5rem; padding: 1rem; border-radius: var(--radius); background: rgba(255, 94, 91, 0.08); border: 1px solid rgba(255, 94, 91, 0.2);">
+        <div style="font-size: 0.82rem; font-weight: 600; color: #ff8583; margin-bottom: 0.35rem;">Community Driven</div>
+        <div style="font-size: 0.76rem; color: var(--text-muted); line-height: 1.4; margin-bottom: 0.75rem;">Support ongoing maintenance and reverse-engineering.</div>
+        <a href="https://ko-fi.com/stevene_" target="_blank" rel="noopener noreferrer" style="display: inline-flex; align-items: center; justify-content: center; width: 100%; padding: 0.45rem; background: var(--kofi); color: #fff; font-size: 0.8rem; font-weight: 600; border-radius: var(--radius-sm); text-decoration: none;">☕ Buy me a coffee</a>
+      </div>
+
+      <!-- Mobile-only quick actions inside drawer -->
+      <div class="mobile-only-sidebar-links">
+        <a href="https://github.com/stevene1919/vidaa" target="_blank" rel="noopener noreferrer" class="btn-github" style="display:flex; justify-content:center;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+          <span>GitHub</span>
+        </a>
+        <a href="https://ko-fi.com/stevene_" target="_blank" rel="noopener noreferrer" class="btn-kofi" style="display:flex; justify-content:center;">
+          <span>☕ Support on Ko-fi</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Center Content -->
+    <main class="doc-content">
+      <div class="breadcrumbs">
+        <span>Home Assistant Custom Integration</span> &bull; <span>100% Local Push Telemetry</span> &bull; <span style="color:#f59e0b; font-weight:600;">Marketplace (HACS)</span>
+      </div>
+
+      <header class="doc-header hero-doc-header">
+        <div class="badges-row">
+          <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=stevene1919&repository=vidaa&category=integration" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/Marketplace_(HACS)-Install-orange.svg" alt="Marketplace (HACS)" /></a>
+          <a href="https://github.com/stevene1919/vidaa/releases"><img src="https://img.shields.io/github/v/release/stevene1919/vidaa?label=release" alt="GitHub Release" /></a>
+          <a href="https://github.com/stevene1919/vidaa/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License" /></a>
+          <a href="https://ko-fi.com/stevene_" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/Ko--fi-Support%20Project-FF5E5B?style=flat&logo=ko-fi&logoColor=white" alt="Ko-fi" /></a>
+        </div>
+
+        <h1 id="overview">{{ HERO_TITLE }}</h1>
+        <p class="lead">{{ HERO_SUBTITLE }}</p>
+
+        <!-- Big 1-Click Install CTA -->
+        <div class="hero-cta-box">
+          <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=stevene1919&repository=vidaa&category=integration" target="_blank" rel="noopener noreferrer" class="btn-marketplace-large" title="Install directly in Home Assistant Marketplace (HACS)">
+            <img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open in Home Assistant Marketplace (HACS)" />
+          </a>
+          <div class="hero-cta-desc">
+            <span>Instant 1-Click install into Home Assistant</span> &bull; <span>100% Local MQTT TLS Push (port 36669)</span> &bull; <span>Zero cloud dependency</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Dashboard Preview -->
+      <section id="device-preview">
+        <div class="showcase-card">
+          <img src="https://raw.githubusercontent.com/stevene1919/vidaa/main/assets/screenshots/integration_device.png" alt="VIDAA Smart TV Integration Dashboard in Home Assistant" />
+        </div>
+        <p class="intro-lead">{{ HERO_INTRO }}</p>
+      </section>
+
+      <!-- 4 Quick Guides Matrix -->
+      <section id="quick-start">
+        <h2 class="section-heading">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span>{{ DOCS_HEADING }}</span>
+        </h2>
+        <div class="doc-cards-grid">
+          {{ DOCS_CARDS_HTML }}
+        </div>
+      </section>
+
+      <!-- Key Highlights / Features -->
+      <section id="features">
+        <h2 class="section-heading">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          <span>{{ FEATURES_HEADING }}</span>
+        </h2>
+        <ul class="highlights-list">
+          {{ FEATURES_ITEMS_HTML }}
+        </ul>
+      </section>
+
+      <!-- Supported Brands -->
+      <section id="brands">
+        <h2 class="section-heading">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="15" rx="2" ry="2"/><polyline points="17 2 12 7 7 2"/></svg>
+          <span>{{ BRANDS_HEADING }}</span>
+        </h2>
+        <p class="section-intro">{{ BRANDS_INTRO }}</p>
+        <div class="brands-grid">
+          {{ BRANDS_CARDS_HTML }}
+        </div>
+        <div class="callout">
+          <div class="callout-title">Hardware Compatibility Note</div>
+          <p>{{ BRANDS_CALLOUT }}</p>
+        </div>
+      </section>
+
+      <!-- OS Generations Matrix -->
+      <section id="compatibility">
+        <h2 class="section-heading">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          <span>{{ GENERATIONS_HEADING }}</span>
+        </h2>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                {{ GENERATIONS_HEADERS_HTML }}
+              </tr>
+            </thead>
+            <tbody>
+              {{ GENERATIONS_ROWS_HTML }}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- FAQ Section -->
+      <section id="faq">
+        <h2 class="section-heading">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <span>{{ FAQ_HEADING }}</span>
+        </h2>
+        <div class="faq-list">
+          {{ FAQ_ITEMS_HTML }}
+        </div>
+      </section>
+
+      <!-- Ko-fi Support Section -->
+      <section id="support">
+        <div class="support-card">
+          <div class="support-card-content">
+            <div class="support-icon">☕</div>
+            <div class="support-text">
+              <h3>{{ SUPPORT_TITLE }}</h3>
+              <p>{{ SUPPORT_DESC }}</p>
+            </div>
+          </div>
+          <a href="https://ko-fi.com/stevene_" target="_blank" rel="noopener noreferrer" class="btn-kofi-large">
+            {{ SUPPORT_CTA }}
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <!-- Right Floating TOC -->
+    <aside class="doc-toc">
+      <div class="toc-title">{{ UI_TOC_TITLE }}</div>
+      <ul class="toc-nav" id="toc-nav">
+        {{ TOC_ITEMS_HTML }}
+      </ul>
+    </aside>
+  </div>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <p>
+      {{ FOOTER_MAINTAINED_BY }} <a href="https://github.com/stevene1919">{{ FOOTER_AUTHOR }}</a>. {{ FOOTER_LICENSE_PREFIX }} <a href="https://github.com/stevene1919/vidaa/blob/main/LICENSE">{{ FOOTER_LICENSE }}</a>.
+    </p>
+    <p style="margin-top: 0.5rem;">
+      <a href="https://stevene.enuff.com/">stevene.enuff.com</a> &bull; <a href="https://ko-fi.com/stevene_">{{ FOOTER_KOFI }}</a>
+    </p>
+  </footer>
+
+  <script>
+    // 0. Language Dropdown Toggle & Accessibility
+    const langSwitcher = document.getElementById('lang-switcher');
+    const langBtn = document.getElementById('lang-menu-btn');
+    if (langSwitcher && langBtn) {
+      langBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = langSwitcher.classList.toggle('open');
+        langBtn.setAttribute('aria-expanded', isOpen);
+      });
+      document.addEventListener('click', () => {
+        if (langSwitcher.classList.contains('open')) {
+          langSwitcher.classList.remove('open');
+          langBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && langSwitcher.classList.contains('open')) {
+          langSwitcher.classList.remove('open');
+          langBtn.setAttribute('aria-expanded', 'false');
+          langBtn.focus();
+        }
+      });
+    }
+
+    // 1. Mobile Menu Drawer
+    const toggleBtn = document.getElementById('menu-toggle');
+    const sidebar = document.getElementById('doc-sidebar');
+    const backdrop = document.getElementById('doc-backdrop');
+    if (toggleBtn && sidebar) {
+      function toggleMenu(show) {
+        const isOpen = typeof show === 'boolean' ? show : !sidebar.classList.contains('open');
+        sidebar.classList.toggle('open', isOpen);
+        if (backdrop) backdrop.classList.toggle('show', isOpen);
+        document.body.style.overflow = isOpen ? 'hidden' : '';
+      }
+      toggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleMenu();
+      });
+      if (backdrop) {
+        backdrop.addEventListener('click', () => toggleMenu(false));
+      }
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && sidebar.classList.contains('open')) {
+          toggleMenu(false);
+        }
+      });
+    }
+
+    // 2. Scroll-spy for Right TOC
+    const tocLinks = document.querySelectorAll('#toc-nav a');
+    const sections = Array.from(tocLinks).map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+
+    function onScroll() {
+      const scrollPos = window.scrollY + 100;
+      let currentSection = sections[0];
+      for (const section of sections) {
+        if (section.offsetTop <= scrollPos) {
+          currentSection = section;
+        }
+      }
+      if (currentSection) {
+        tocLinks.forEach(link => {
+          if (link.getAttribute('href') === '#' + currentSection.id) {
+            link.classList.add('active');
+          } else {
+            link.classList.remove('active');
+          }
+        });
+      }
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+
+    // 3. GA4 Custom Event & Scroll Milestone Tracking
+    function trackEvent(name, params) {
+      if (typeof gtag === 'function') {
+        gtag('event', name, Object.assign({
+          doc_language: '{{ LANG_CODE }}',
+          doc_page_type: 'landing',
+          doc_slug: '{{ PAGE_SLUG }}'
+        }, params || {}));
+      }
+    }
+
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest('a[href]');
+      if (!a) return;
+      const href = a.getAttribute('href') || '';
+      if (href.includes('my.home-assistant.io')) {
+        const loc = a.closest('header, nav') ? 'nav' : (a.closest('#overview, .hero') ? 'hero' : 'body');
+        trackEvent('hacs_install_click', { location: loc });
+      } else if (href.includes('ko-fi.com/stevene_')) {
+        const loc = a.closest('header, nav') ? 'nav' : (a.closest('footer') ? 'footer' : (a.closest('#support') ? 'support_card' : 'body'));
+        trackEvent('kofi_click', { location: loc });
+      } else if (href.includes('github.com/stevene1919/vidaa')) {
+        const linkType = href.includes('/issues') ? 'issues' : (href.includes('/releases') ? 'releases' : (href.includes('diag.sh') ? 'raw_diag' : 'repo'));
+        trackEvent('github_click', { link_type: linkType });
+      } else if (a.closest('#lang-dropdown')) {
+        const m = href.match(/^\/([^/]+)\//);
+        const toLang = m ? m[1] : 'en';
+        trackEvent('language_switch', { from_lang: '{{ LANG_CODE }}', to_lang: toLang });
+      }
+    });
+
+    const milestones = [25, 50, 75, 100];
+    const firedMilestones = new Set();
+    window.addEventListener('scroll', () => {
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      if (docHeight <= 0) return;
+      const pct = Math.round((window.scrollY / docHeight) * 100);
+      for (const m of milestones) {
+        if (pct >= m && !firedMilestones.has(m)) {
+          firedMilestones.add(m);
+          trackEvent('scroll_milestone', { percent_scrolled: m });
+        }
+      }
+    }, { passive: true });
+  </script>
+</body>
+</html>

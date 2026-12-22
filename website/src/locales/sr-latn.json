@@ -1,0 +1,204 @@
+{
+  "lang_code": "sr-latn",
+  "lang_name": "Srpski (Latinica)",
+  "meta": {
+    "title": "VIDAA Smart TV integracija za Home Assistant — Marketplace (HACS)",
+    "description": "Zvanična Home Assistant integracija za pametne televizore i projektore sa VIDAA OS (Hisense, Toshiba, Loewe, Philips, Sharp, JVC, TOPTRO). 100% lokalna kontrola, otpremanje sertifikata u pregledaču, Media Browser, daljinski i Wake-on-LAN.",
+    "keywords": "home assistant vidaa, hisense vidaa, hacs vidaa, vidaa smart tv, toshiba vidaa, loewe vidaa, toptro projektor, lokalna kontrola"
+  },
+  "nav": {
+    "brand": "VIDAA for Home Assistant",
+    "kofi": "Podržite na Ko-fi",
+    "github": "GitHub"
+  },
+  "hero": {
+    "title": "VIDAA Smart TV integracija za Home Assistant",
+    "subtitle": "100% lokalna push integracija za Smart TV i projektore — Home Assistant Marketplace (HACS)",
+    "intro": "Izvorna, 100% lokalna push integracija za Home Assistant namenjena pametnim televizorima i prenosivim projektorima sa sistemom <strong>VIDAA OS</strong> (Hisense, Toshiba, Loewe, Philips, Sharp, JVC, TOPTRO i partneri). Povezuje se direktno na ugrađeni MQTT broker TV-a preko TLS-a (port <code>36669</code>), izlažući <strong>9 Home Assistant platformi</strong> uz trenutno stanje, otpremanje sertifikata iz pregledača, Media Browser, Lovelace daljinski i Wake-on-LAN bez klauda."
+  },
+  "features": {
+    "heading": "Funkcije i mogućnosti u Home Assistant-u",
+    "items": [
+      "<strong>100% lokalna LAN kontrola (<code>iot_class: local_push</code>)</strong>: Direktna komunikacija sa brokerom TV-a u lokalnoj mreži bez klauda. Podržava izolovane IoT VLAN mreže sa blokiranim internetom.",
+      "<strong>Jednostavno otpremanje sertifikata u pregledaču</strong>: Otpremite <code>.apk</code>, <code>.xapk</code>, <code>.p12</code>, <code>.pfx</code>, <code>.pem</code> ili <code>.crt</code> datoteke direktno kroz Home Assistant interfejs uz automatsko izdvajanje u memoriji i izolaciju po TV-u.",
+      "<strong>Uvek spreman daljinski i praćenje aktivnosti</strong>: Entitet <code>remote</code> je podrazumevano omogućen uz <code>media_player</code>, sa podrškom za <code>current_activity</code>, <code>remote.turn_on(activity=...)</code> i prečice tastera.",
+      "<strong>Interaktivni Media Browser i lokalne ikone</strong>: Pregledajte instalirane aplikacije i ulaze vizuelno preko <code>media_player.browse_media</code>. Opcija <code>enable_app_icons</code> omogućava isključivanje udaljenih ikona ili automatski rezervni prikaz Material Design ikona.",
+      "<strong>Trenutno buđenje i dvostruki Wake-on-LAN</strong>: Prepoznaje uključenje TV-a za manje od 500 ms, šalje WoL istovremeno na Ethernet i Wi-Fi MAC, strogo poštuje <code>enable_wol = false</code> i pouzdano prati sporije projektore pri hladnom startu.",
+      "<strong>Jedinstvena kontrola napajanja</strong>: Jedno čisto dugme za napajanje bez lažnih stanja kada je TV isključen iz struje.",
+      "<strong>Media Player platforma</strong>: Napajanje, jačina zvuka, ulazi, tačni nazivi aplikacija, oznake <code>HDMI Input</code>/<code>AV Input</code>, deep-linking i Apple HomeKit podrška.",
+      "<strong>Prilagodljivi okidači za uključenje (<code>vidaa.turn_on</code>)</strong>: Presreće uključenje preko <code>media_player.turn_on</code>, <code>remote.turn_on</code> i <code>vidaa.launch_app</code> za pametne utičnice ili IC predajnike.",
+      "<strong>Automatsko otkrivanje preko 22 brenda</strong>: Prepoznaje brendove preko SSDP i AirPlay/Zeroconf (<code>_airplay._tcp.local.</code>), uključujući automatsku proveru Legacy Static TLS za starije modele.",
+      "<strong>Čista Python kriptografija</strong>: Svi algoritmi rukovanja rade u čistom Python-u bez binarnih zavisnosti.",
+      "<strong>Kalibracija slike i zvuka (<code>number</code> i <code>select</code>)</strong>: Opcioni klizači za pozadinsko osvetljenje, osvetljenost, kontrast i izbor režima (podrazumevano isključeno; zavisi od modela — proverite pomoću <strong>Probe Capabilities</strong>).",
+      "<strong>Direktan unos teksta</strong>: Unos teksta u polja za pretragu na ekranu putem <code>vidaa.send_text_input</code> uz paralelno izvršavanje za više TV-a.",
+      "<strong>Brza ponovna autentifikacija i jedna kartica popravke</strong>: Detektuje isteklu sesiju nakon nestanka struje za ~40 sekundi i prikazuje jednu izvornu karticu popravke za unos 4-cifrenog PIN-a."
+    ]
+  },
+  "brands": {
+    "heading": "Podržani brendovi i uređaji",
+    "intro": "Integracija podržava <strong>svaki Smart TV ili prenosivi projektor sa VIDAA OS</strong> i 4-cifrenim PIN uparivanjem. Preko 22 OEM brenda dele zajedničko VIDAA jezgro:",
+    "cards": [
+      {
+        "title": "📺 Hisense",
+        "desc": "U6, U7, U8, UX, A6, A7 serije (VIDAA U4 do U8, 2018–2026+)"
+      },
+      {
+        "title": "📺 Toshiba",
+        "desc": "C350, M550, Z670 i VIDAA OS 4K Smart TV modeli"
+      },
+      {
+        "title": "📺 Loewe",
+        "desc": "We. SEE, stellar i evropski VIDAA OS modeli"
+      },
+      {
+        "title": "📺 Philips / TPV",
+        "desc": "OLED, The One i PUS serije sa VIDAA OS"
+      },
+      {
+        "title": "📺 Sharp i JVC",
+        "desc": "Aquos i regionalna Smart TV VIDAA OS izdanja"
+      },
+      {
+        "title": "📽️ TOPTRO i projektori",
+        "desc": "FreeStyle i prenosivi pametni projektori sa VIDAA OS"
+      }
+    ],
+    "callout": "💡 <strong>Automatsko prepoznavanje bez podešavanja</strong>: Svi VIDAA OS uređaji dele istu arhitekturu brokera i sertifikaciono telo (<code>RemoteCA</code>). Tokom podešavanja integracija upituje UPnP (port 38400) i automatski bira profil brenda."
+  },
+  "generations": {
+    "heading": "Podržane generacije firmvera",
+    "headers": [
+      "Generacija / Firmver",
+      "Profil",
+      "Model autentifikacije",
+      "Način uparivanja"
+    ],
+    "rows": [
+      [
+        "<strong>Moderan VIDAA OS</strong> (2024+ / U6K+, U7, U8 / protokol &ge; 3290)",
+        "<code>modern</code>",
+        "VIDAA 2.0 (64-bitna XOR maska + moderan salt)",
+        "4-cifreni PIN na ekranu"
+      ],
+      [
+        "<strong>Srednji VIDAA OS</strong> (VIDAA 1.5 / protokol 3000&ndash;3285)",
+        "<code>middle</code>",
+        "Middle VIDAA (64-bitna XOR maska + standardni salt)",
+        "4-cifreni PIN na ekranu"
+      ],
+      [
+        "<strong>Standardni VIDAA OS</strong> (2018&ndash;2023 / U4, U5, rani U6 / protokol &lt; 3000)",
+        "<code>remotenow</code>",
+        "RemoteNOW Dynamic (<code>his$&lt;timestamp&gt;</code> + standardni salt)",
+        "4-cifreni PIN na ekranu"
+      ],
+      [
+        "<strong>Stariji Hisense modeli</strong> (pre 2022 / U2, U3)",
+        "<code>legacy</code>",
+        "Legacy Static (<code>hisenseservice</code> / <code>multimqttservice</code>)",
+        "Trenutno (bez PIN-a)"
+      ],
+      [
+        "<strong>Automatska kaskada</strong>",
+        "<code>auto</code>",
+        "UPnP detekcija + 4-stepena kaskada",
+        "Automatski"
+      ]
+    ]
+  },
+  "docs": {
+    "heading": "Dokumentacija i vodiči",
+    "cards": [
+      {
+        "title": "Brzi početak za početnike",
+        "url": "/sr-latn/quick-start/",
+        "icon": "zap",
+        "desc": "Podešavanje za 2 minuta: HACS instalacija, otpremanje sertifikata u pregledaču i PIN uparivanje."
+      },
+      {
+        "title": "Konfiguracija i parametri",
+        "url": "/sr-latn/parameters/",
+        "icon": "sliders",
+        "desc": "Polja podešavanja, kartice opcija, podržani entiteti i ograničenja."
+      },
+      {
+        "title": "Mreža i režim pripravnosti",
+        "url": "/sr-latn/network/",
+        "icon": "shield",
+        "desc": "IoT VLAN pravila zaštitnog zida, portovi, obnova tokena i Wake-on-LAN."
+      },
+      {
+        "title": "Servisi i Lovelace kartice",
+        "url": "/sr-latn/automations/",
+        "icon": "code",
+        "desc": "Referenca servisa, YAML automatizacije i šabloni kartica daljinskog."
+      },
+      {
+        "title": "Rešavanje problema i dijagnostika",
+        "url": "/sr-latn/troubleshooting/",
+        "icon": "activity",
+        "desc": "Korak-po-korak dijagnostika, tabela grešaka, popravka PIN-a i CLI alati."
+      },
+      {
+        "title": "GitHub repozitorijum",
+        "url": "https://github.com/stevene1919/vidaa",
+        "icon": "github",
+        "desc": "Zvanični izvorni kod, HACS repozitorijum, prijava grešaka i lista izmena."
+      }
+    ]
+  },
+  "support": {
+    "title": "Podržite dalji razvoj",
+    "desc": "Reverzni inženjering VIDAA protokola, održavanje 4-stepene autentifikacije i podrška za 13 jezika su samostalan projekat. Ako vam ova integracija štedi vreme, podržite razvoj kafom!",
+    "cta": "☕ Počastite kafom na Ko-fi"
+  },
+  "faq": {
+    "heading": "Često postavljana pitanja (FAQ)",
+    "items": [
+      {
+        "q": "Šta je VIDAA Smart TV integracija?",
+        "a": "To je izvorna integracija za Home Assistant koja direktno komunicira sa VIDAA OS televizorima i projektorima u lokalnoj mreži preko MQTT preko TLS-a (port 36669), bez klauda."
+      },
+      {
+        "q": "Koji brendovi i modeli su podržani?",
+        "a": "Svi pametni televizori i prenosivi projektori sa VIDAA OS: Hisense, Toshiba, Loewe, Philips/TPV, Sharp, JVC, TOPTRO i preko 22 OEM brenda."
+      },
+      {
+        "q": "Koje generacije firmvera su podržane?",
+        "a": "Sve glavne generacije: Modern VIDAA 2.0 (2024+), Middle VIDAA 1.5, Standard RemoteNOW Dynamic (2018–2023) i stariji Legacy Static modeli (pre 2022)."
+      },
+      {
+        "q": "Da li je potreban pristup internetu ili klaudu?",
+        "a": "Ne. Integracija radi 100% lokalno (<code>iot_class: local_push</code>). Možete blokirati pristup internetu za TV na ruteru i kontrola u Home Assistant-u će raditi bez prekida."
+      },
+      {
+        "q": "Da li može da uključi TV iz režima pripravnosti?",
+        "a": "Da. Podržava Wake-on-LAN preko oba interfejsa (Ethernet i Wi-Fi) i osvežavanje tokena uz Fast Power On."
+      },
+      {
+        "q": "Kako radi automatsko otkrivanje brenda?",
+        "a": "Tokom podešavanja integracija upituje UPnP opis na portu 38400, automatski bira profil brenda i popunjava proizvođača u Home Assistant registru uređaja."
+      },
+      {
+        "q": "Mogu li da kontrolišem VIDAA OS projektore poput TOPTRO?",
+        "a": "Da. Prenosivi projektori sa VIDAA OS koriste istu MQTT arhitekturu i podržavaju napajanje, jačinu zvuka i daljinsku navigaciju."
+      },
+      {
+        "q": "Da li mi je potreban Android telefon ili emulator za izdvajanje SSL sertifikata?",
+        "a": "Ne. Od verzije v3.6.1 možete otpremiti besplatnu <code>.apk</code>, <code>.xapk</code> ili <code>.p12</code> datoteku aplikacije VIDAA Smart TV direktno u čarobnjaku Home Assistant-a u pregledaču — bez ručnog raspakivanja, Sambe ili terminala. Postojeće datoteke u <code>/config/ssl/</code> takođe nastavljaju da rade."
+      }
+    ]
+  },
+  "footer": {
+    "maintained_by": "Održava",
+    "author": "Steven (stevene1919)",
+    "license_prefix": "Objavljeno pod licencom",
+    "license": "MIT License",
+    "kofi_support": "☕ Podržite na Ko-fi"
+  },
+  "banner": {
+    "text": "Ova dokumentacija je dostupna i na vašem jeziku:",
+    "switch": "Prebaci na",
+    "dismiss": "Odbaci"
+  }
+}

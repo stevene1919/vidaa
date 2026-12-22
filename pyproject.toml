@@ -24,6 +24,7 @@ dev = [
 [tool.ruff]
 target-version = "py312"
 line-length = 120
+extend-exclude = ["website/"]
 
 [tool.ruff.lint]
 select = [
@@ -108,7 +109,7 @@ combine-as-imports = true
 
 [tool.codespell]
 quiet-level = 2
-skip = "./.git/*,./.pytest_cache/*,./.ruff_cache/*,*.png,*.p12,*.pem,*.key,credentials.json,./custom_components/vidaa/translations/*,./docs/i18n/*"
+skip = "./.git/*,./.pytest_cache/*,./.ruff_cache/*,*.png,*.p12,*.pem,*.key,credentials.json,./custom_components/vidaa/translations/*,./docs/i18n/*,./website/*"
 ignore-words-list = "hass,vidaa,remotenow"
 
 [tool.mypy]

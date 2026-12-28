@@ -2,94 +2,94 @@
   "config": {
     "step": {
       "user": {
-        "title": "Konfiguriši VIDAA Smart TV",
-        "description": "Unesite IP adresu vašeg VIDAA TV-a.",
+        "title": "Konfigurisanje VIDAA Smart TV-a",
+        "description": "Unesite IP adresu svog VIDAA televizora.",
         "data": {
           "ip_address": "IP adresa",
           "auth_profile": "Profil autentifikacije / sertifikata",
-          "brand": "Brend TV-a (VIDAA OS ekosistem)"
+          "brand": "Brend televizora (VIDAA OS ekosistem)"
         },
         "sections": {
           "advanced_options": {
             "name": "Napredno povezivanje i OEM brend",
-            "description": "Opciono: zamenite automatsko prilagođavanje profila i otkrivanje OEM proizvođača."
+            "description": "Opciono: zamenite automatsko usaglašavanje profila i otkrivanje OEM brenda proizvođača."
           }
         }
       },
       "discovery_confirm": {
-        "title": "Otkriven VIDAA Smart TV",
-        "description": "Da li želite da podesite {name} na adresi {ip_address}?"
+        "title": "Otkriven je VIDAA Smart TV",
+        "description": "Želite li da podesite {name} na adresi {ip_address}?"
       },
       "auth": {
-        "title": "Unesite PIN kod TV-a",
-        "description": "Četvorocifreni PIN kod bi sada trebalo da bude prikazan na {name} ({ip_address}). Unesite ga ispod.",
+        "title": "Unesite PIN kôd televizora",
+        "description": "Na uređaju {name} ({ip_address}) sada bi trebalo da bude prikazan četvorocifreni PIN kôd. Unesite ga ispod.",
         "data": {
-          "pin_code": "PIN kod"
+          "pin_code": "PIN kôd"
         }
       },
       "reauth_confirm": {
-        "title": "Ponovna autentifikacija VIDAA TV-a",
-        "description": "Home Assistant mora ponovo da se upari sa vašim VIDAA TV-om ({ip_address}). Pritisnite Potvrdi: ako je TV u režimu pripravnosti, Home Assistant će pokušati da ga probudi, a zatim će se na ekranu TV-a pojaviti PIN."
+        "title": "Ponovna autentifikacija VIDAA televizora",
+        "description": "Home Assistant treba ponovo da se upari sa vašim VIDAA televizorom ({ip_address}). Pritisnite „Pošalji”: ako je televizor u pripravnosti, Home Assistant će pokušati da ga probudi, a zatim će se na ekranu televizora pojaviti PIN."
       },
       "reconfigure": {
         "title": "Ponovno konfigurisanje VIDAA Smart TV-a",
-        "description": "Ažurirajte podešavanja veze ili se ponovo uparite sa vašim VIDAA TV-om.",
+        "description": "Ažurirajte podešavanja veze ili ponovo uparite svoj VIDAA televizor.",
         "data": {
           "ip_address": "IP adresa",
           "auth_profile": "Profil autentifikacije / sertifikata",
-          "brand": "Brend TV-a (VIDAA OS ekosistem)"
+          "brand": "Brend televizora (VIDAA OS ekosistem)"
         }
       },
       "upload": {
-        "title": "Otpremi klijentski sertifikat ili aplikaciju",
-        "description": "VIDAA televizori zahtevaju TLS klijentske sertifikate za bezbednu komunikaciju. Otpremite zvanični paket Android aplikacije VIDAA / RemoteNOW (.apk / .xapk) ili izdvojeno skladište ključeva (.p12 / .pfx / .pem / .crt). Home Assistant će automatski izdvojiti i obezbediti sertifikate.",
+        "title": "Otpremanje klijentskog sertifikata ili aplikacije",
+        "description": "VIDAA televizori zahtevaju TLS klijentske sertifikate za bezbednu komunikaciju. Otpremite zvanični paket Android aplikacije VIDAA / RemoteNOW (.apk / .xapk) ili izdvojeno skladište ključeva (.p12 / .pfx / .pem / .crt). Home Assistant će automatski izdvojiti i zaštititi sertifikate.",
         "data": {
           "cert_file": "Paket aplikacije ili datoteka skladišta ključeva",
-          "manual_paths": "Unesite putanje do datoteka ručno"
+          "manual_paths": "Umesto toga ručno unesi putanje datoteka"
         }
       },
       "certs": {
         "title": "Klijentski sertifikati",
-        "description": "Konfigurišite TLS/SSL klijentske sertifikate za komunikaciju sa vašim VIDAA Smart TV-om. Postavite sertifikate u {cert_dir} ({cert_file} i {key_file}).",
+        "description": "Konfigurišite TLS/SSL klijentske sertifikate za komunikaciju sa svojim VIDAA Smart TV-om. Smestite sertifikate u {cert_dir} ({cert_file} i {key_file}).",
         "data": {
           "use_ssl": "Koristi šifrovanu SSL/TLS vezu",
-          "certfile": "Putanja do datoteke sertifikata (.crt / .pem)",
-          "keyfile": "Putanja do datoteke privatnog ključa (.key / .pem)"
+          "certfile": "Putanja datoteke sertifikata (.crt / .pem)",
+          "keyfile": "Putanja datoteke privatnog ključa (.key / .pem)"
         }
       }
     },
     "error": {
-      "cannot_connect": "Povezivanje sa TV-om nije uspelo.",
+      "cannot_connect": "Povezivanje sa televizorom nije uspelo.",
       "invalid_ip": "Unesite važeću IP adresu (DNS imena hostova nisu podržana).",
-      "tv_not_awake": "TV nije odgovorio. Uključite ga daljinskim upravljačem, sačekajte da se pojavi slika, a zatim ponovo pritisnite Potvrdi.",
-      "invalid_auth": "Neispravan PIN kod. Pokušajte ponovo.",
+      "tv_not_awake": "Televizor nije odgovorio. Uključite ga daljinskim upravljačem, sačekajte da se pojavi slika, pa ponovo pritisnite „Pošalji”.",
+      "invalid_auth": "Neispravan PIN kôd. Pokušajte ponovo.",
       "certs_not_found": "Datoteka sertifikata ili privatnog ključa nije pronađena na navedenoj putanji. Proverite lokaciju datoteke i dozvole.",
       "unknown": "Došlo je do nepoznate greške.",
-      "invalid_ssl_cert": "Provera SSL sertifikata ili privatnog ključa nije uspela. Uverite se da su datoteke u važećem nešifrovanom PEM ili podržanom PKCS#12 formatu i da se međusobno podudaraju.",
+      "invalid_ssl_cert": "Provera SSL sertifikata ili privatnog ključa nije uspela. Proverite da li su datoteke u ispravnom nešifrovanom PEM formatu ili podržanom PKCS#12 formatu i da li odgovaraju jedna drugoj.",
       "invalid_cert_archive": "Nije moguće izdvojiti važeće VIDAA skladište sertifikata iz otpremljene datoteke. Proverite APK ili P12 datoteku.",
       "file_too_large": "Otpremljena datoteka premašuje ograničenje veličine od 150 MB.",
       "no_p12_found": "U otpremljenoj arhivi nije pronađeno kompatibilno VIDAA PKCS#12 skladište ključeva.",
-      "p12_decrypt_failed": "Dešifrovanje skladišta sertifikata nije uspelo. Lozinka arhive nije mogla biti potvrđena.",
+      "p12_decrypt_failed": "Dešifrovanje skladišta sertifikata nije uspelo. Lozinka arhive nije mogla da se potvrdi.",
       "invalid_pem_bundle": "Otpremljena PEM/CRT datoteka mora da sadrži i sertifikat i nešifrovani privatni ključ."
     },
     "abort": {
-      "reauth_successful": "Ponovna autentifikacija je bila uspešna.",
-      "reconfigure_successful": "Ponovno konfigurisanje je bilo uspešno.",
+      "reauth_successful": "Ponovna autentifikacija je uspela.",
+      "reconfigure_successful": "Ponovna konfiguracija je uspela.",
       "already_configured": "Ovaj uređaj je već konfigurisan.",
       "not_vidaa_tv": "Otkriveni uređaj nije kompatibilan VIDAA Smart TV.",
-      "unique_id_mismatch": "TV na ovoj IP adresi se ne podudara sa uređajem konfigurisanim za ovu stavku."
+      "unique_id_mismatch": "Televizor na ovoj IP adresi ne odgovara uređaju koji je konfigurisan za ovaj unos."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Opcije za VIDAA Smart TV",
-        "description": "Izaberite kategoriju opcija za konfigurisanje:",
+        "description": "Izaberite kategoriju opcija koju želite da konfigurišete:",
         "menu_options": {
           "power_network": "⚡ Napajanje i mreža",
           "playback_sources": "📺 Reprodukcija i izvori",
-          "features_remote": "🎛️ Entiteti i daljinski upravljač",
-          "security": "🔒 Povezivanje i bezbednost",
+          "features_remote": "🎛️ Entiteti i daljinsko upravljanje",
+          "security": "🔒 Veza i bezbednost",
           "mqtt": "📡 MQTT most"
         }
       },
@@ -101,102 +101,102 @@
           "secondary_mac_address": "Sekundarna MAC adresa (Wi-Fi ili Ethernet)"
         },
         "data_description": {
-          "enable_wol": "Šalje „magične pakete“ za buđenje TV-a iz dubokog sna ili pripravnosti kada se mrežni interfejsi isključe.",
-          "secondary_mac_address": "Unesite MAC adresu drugog fizičkog mrežnog interfejsa TV-a (npr. Ethernet MAC ako je povezan putem Wi-Fi mreže, ili obrnuto). WoL paketi će se slati istovremeno na obe MAC adrese."
+          "enable_wol": "Emituje „magične” pakete koji bude televizor iz dubokog sna ili pripravnosti kada se mrežni interfejsi isključe.",
+          "secondary_mac_address": "Unesite MAC adresu drugog fizičkog mrežnog interfejsa televizora (npr. Ethernet MAC ako je povezan preko Wi-Fi mreže, ili obrnuto). WoL „magični” paketi emitovaće se istovremeno na obe MAC adrese."
         }
       },
       "playback_sources": {
         "title": "Reprodukcija i izvori",
         "description": "Konfigurišite ulazne izvore, listu aplikacija i kontrole reprodukcije medija.",
         "data": {
-          "include_apps_in_sources": "Uključi striming aplikacije u listu izvora",
+          "include_apps_in_sources": "Uključi aplikacije za strimovanje u listu izvora",
           "sources": "Omogućeni izvori i aplikacije",
           "enable_media_controls": "Omogući kontrole reprodukcije medija",
           "enable_cec_names": "Prikaži nazive povezanih HDMI-CEC uređaja",
-          "enable_app_icons": "Prikaži onlajn ikonice aplikacija (img.vidaahub.com)",
-          "playback_debounce": "Vreme stabilizacije stanja reprodukcije / debounce (sekunde)",
-          "channel_presets": "Unapred podešeni TV kanali (Pregledač medija)"
+          "enable_app_icons": "Prikaži slike aplikacija sa interneta (img.vidaahub.com)",
+          "playback_debounce": "Vreme smirivanja stanja reprodukcije / debounce (sekunde)",
+          "channel_presets": "Memorisani TV kanali uživo (pregledač medija)"
         },
         "data_description": {
-          "include_apps_in_sources": "Prikazuje instalirane striming aplikacije (Netflix, YouTube, Prime Video itd.) pored fizičkih HDMI ulaza u padajućem meniju izvora medija plejera.",
-          "sources": "Izaberite koji ulazi i aplikacije se prikazuju u biraču izvora. Ostavite prazno ili izaberite sve da bi se prikazao svaki otkriveni izvor.",
-          "enable_media_controls": "Prikazuje kontrole reprodukcije (Pusti, Pauziraj, Zaustavi, Prethodno, Sledeće) na kartici medija plejera za podržane aplikacije i sadržaj.",
-          "enable_cec_names": "Zamenjuje generičke oznake ulaza poput 'HDMI 2' nazivima aktivnih uređaja prijavljenih putem HDMI-CEC-a (npr. 'PlayStation 5', 'Apple TV').",
-          "enable_app_icons": "Prikazuje logotipe aplikacija sa VIDAA CDN-a na medija plejeru, senzoru aktivne aplikacije i pregledaču medija. Automatski prelazi na Material Design ikonice ako nije dostupno; onemogućite za 100% lokalni rad.",
-          "playback_debounce": "Trajanje u sekundama za filtriranje brzih prolaznih promena stanja prilikom pokretanja ili baferovanja striming aplikacija.",
-          "channel_presets": "Opciona lista TV kanala uživo (jedan po redu, npr. '7: RTS 1' ili '10.1 = RTS 2') za prikaz u Pregledaču medija uz nedavno gledane kanale."
+          "include_apps_in_sources": "Prikazuje instalirane aplikacije za strimovanje (Netflix, YouTube, Prime Video itd.) zajedno sa fizičkim HDMI ulazima u padajućoj listi izvora medija plejera.",
+          "sources": "Izaberite koji se ulazi i aplikacije pojavljuju u biraču izvora. Ostavite prazno ili izaberite sve da bi se prikazao svaki otkriveni izvor.",
+          "enable_media_controls": "Prikazuje kontrole reprodukcije (pusti, pauziraj, zaustavi, prethodno, sledeće) na kartici medija plejera za podržane aplikacije i reprodukciju medija.",
+          "enable_cec_names": "Zamenjuje opšte oznake ulaza kao što je „HDMI 2” nazivima aktivnih uređaja prijavljenim preko HDMI-CEC-a (npr. „PlayStation 5”, „Apple TV”).",
+          "enable_app_icons": "Prikazuje logotipe aplikacija sa VIDAA CDN-a u medija plejeru, senzoru aktivne aplikacije i pregledaču medija. Automatski prelazi na Material Design Icons ako CDN nije dostupan; onemogućite da bi sve ostalo 100% lokalno.",
+          "playback_debounce": "Trajanje u sekundama za filtriranje brzih prolaznih promena stanja kada se aplikacije za strimovanje pokreću ili učitavaju sadržaj.",
+          "channel_presets": "Opciona lista TV kanala uživo (jedan po redu, npr. „7: Seven HD” ili „10.1 = Ten HD”) koja se prikazuje u pregledaču medija zajedno sa nedavno gledanim kanalima."
         }
       },
       "features_remote": {
-        "title": "Entiteti i daljinski upravljač",
-        "description": "Konfigurišite prekidače entiteta, kalibraciju slike, podešavanja zvuka i tajminge tastera daljinskog upravljača.",
+        "title": "Entiteti i daljinsko upravljanje",
+        "description": "Konfigurišite uključivanje entiteta, kalibraciju slike, unapred podešene zvuke i vremenske parametre tastera daljinskog upravljača.",
         "data": {
           "enable_sound_controls": "Omogući birač režima zvuka",
-          "enable_audio_only": "Omogući prekidač Samo zvuk (isključen ekran)",
-          "key_delay": "Odlaganje između pritisaka tastera (sekunde)",
-          "key_repeat": "Broj ponavljanja tastera"
+          "enable_audio_only": "Omogući prekidač „Samo zvuk” (isključen ekran)",
+          "key_delay": "Kašnjenje pritiska tastera daljinskog upravljača (sekunde)",
+          "key_repeat": "Broj ponavljanja tastera daljinskog upravljača"
         },
         "data_description": {
-          "enable_sound_controls": "Kreira entitet za izbor zvučnih profila ekvilajzera (Standard, Bioskop, Muzika, Govor, Kasno uveče, Sport). Podrazumevano je onemogućeno; zavisi od modela.",
-          "enable_audio_only": "Kreira prekidač za isključivanje ekrana dok reprodukcija zvuka ostaje aktivna (idealno za muziku, radio i podkaste).",
-          "key_delay": "Pauza između uzastopnih pritisaka tastera prilikom slanja sekvenci komandi ili automatizacija.",
-          "key_repeat": "Broj puta koliko se pritisak tastera šalje po komandi kada nije naveden izričit broj ponavljanja."
+          "enable_sound_controls": "Pravi entitet za izbor unapred podešenog ekvilajzera (Standard, Theatre, Music, Speech, Late Night, Sports). Podrazumevano je onemogućeno; zavisi od modela.",
+          "enable_audio_only": "Pravi entitet prekidača koji isključuje ekran dok zvuk nastavlja da se reprodukuje (idealno za muziku, radio i podkaste).",
+          "key_delay": "Kašnjenje između uzastopnih pritisaka pri slanju nizova tastera daljinskog upravljača ili automatizovanih komandi.",
+          "key_repeat": "Koliko se puta pritisak tastera šalje po komandi kada broj ponavljanja nije izričito naveden."
         }
       },
       "security": {
-        "title": "Povezivanje i bezbednost",
-        "description": "Izaberite proizvođača TV-a, profil autentifikacije, šifrovanje i opcione klijentske sertifikate.",
+        "title": "Veza i bezbednost",
+        "description": "Izaberite OEM brend televizora, profil autentifikacije, šifrovanje i opcione klijentske sertifikate.",
         "data": {
           "auth_profile": "Profil autentifikacije i sertifikata",
-          "brand": "Proizvođač / brend TV-a",
+          "brand": "Proizvođač / brend televizora",
           "use_ssl": "Koristi šifrovanu SSL/TLS vezu",
           "cert_file": "Otpremi novi sertifikat ili aplikaciju (.apk / .p12 / .pem)",
-          "certfile": "Putanja do datoteke sertifikata (.crt / .pem / .p12)",
-          "keyfile": "Putanja do datoteke privatnog ključa (.key / .pem)"
+          "certfile": "Putanja datoteke sertifikata (.crt / .pem / .p12)",
+          "keyfile": "Putanja datoteke privatnog ključa (.key / .pem)"
         },
         "data_description": {
-          "auth_profile": "Izaberite protokol šifrovanja i uparivanja. 'Automatsko otkrivanje' automatski prilagođava protokol na osnovu modela TV-a i verzije firmvera.",
-          "brand": "Izaberite brend proizvođača TV-a za učitavanje specifičnih MQTT tema i ID-jeva klijenta. Koristite 'Automatsko otkrivanje' osim ako uparivanje ne uspe.",
-          "use_ssl": "Omogućava TLS/SSL šifrovanje na portu 36669. Obavezno za sve moderne VIDAA televizore (VIDAA U4+). Onemogućite samo za stariji firmver pre 2022. godine (protokol 3160).",
+          "auth_profile": "Izaberite protokol za šifrovanje i uparivanje. „Automatsko otkrivanje” ga samostalno usaglašava prema modelu televizora i verziji firmvera.",
+          "brand": "Izaberite brend proizvođača televizora da bi se učitale MQTT teme i ID-jevi klijenta specifični za OEM. Koristite „Automatsko otkrivanje” osim ako uparivanje ne uspe.",
+          "use_ssl": "Omogućava TLS/SSL šifrovanje na portu 36669. Obavezno za sve savremene VIDAA televizore (VIDAA U4+). Onemogućite samo za stariji firmver od pre 2022. godine (protokol 3160).",
           "cert_file": "Otpremite ažurirani VIDAA APK, XAPK ili .p12 skladište ključeva da biste izdvojili i instalirali nove sertifikate u skladište Home Assistant-a."
         },
         "sections": {
           "manual_certificates": {
             "name": "Ručne putanje sertifikata (napredno)",
-            "description": "Unesite prilagođene putanje sistema datoteka za klijentski sertifikat i privatni ključ."
+            "description": "Unesite prilagođene putanje u sistemu datoteka za datoteke klijentskog sertifikata i privatnog ključa."
           }
         }
       },
       "mqtt": {
         "title": "Home Assistant MQTT most",
-        "description": "Opciono objavljuje normalizovano stanje TV-a na Home Assistant MQTT broker i prihvata MQTT komande za upravljanje. {mqtt_status}",
+        "description": "Opciono objavljujte normalizovano stanje televizora na MQTT brokeru Home Assistant-a i prihvatajte MQTT upravljačke komande. {mqtt_status}",
         "data": {
           "enable_mqtt": "Omogući MQTT most",
-          "mqtt_topic_prefix": "Osnovni prefiks teme",
+          "mqtt_topic_prefix": "Prefiks osnovne teme",
           "mqtt_allow_commands": "Dozvoli daljinsko upravljanje putem MQTT-a",
           "mqtt_individual_topics": "Objavljuj pojedinačne teme stanja",
-          "mqtt_discovery": "Objavi Home Assistant MQTT auto-otkrivanje"
+          "mqtt_discovery": "Objavljuj Home Assistant MQTT Discovery"
         },
         "data_description": {
-          "enable_mqtt": "Objavljuje dostupnost TV-a, normalizovani JSON status i mogućnosti uređaja na vaš Home Assistant MQTT broker.",
-          "mqtt_topic_prefix": "Osnovna putanja teme za ovaj TV (npr. vidaa/living_room_tv). Ne sme sadržati MQTT džokere (+ ili #).",
-          "mqtt_allow_commands": "Pretplaćuje se na teme prefix/set i prefix/set/action kako bi spoljni alati (kao što su Node-RED ili skripte) mogli da upravljaju TV-om.",
-          "mqtt_individual_topics": "Pored JSON teme stanja, objavljuje pojedinačne sačuvane teme za power, volume, muted, source, app, channel i sound_mode.",
-          "mqtt_discovery": "Objavljuje zadržane MQTT Discovery konfiguracije pod homeassistant/component/node_id/config kako bi druge Home Assistant instance ili kompatibilni habovi automatski otkrili TV."
+          "enable_mqtt": "Objavljuje dostupnost televizora, normalizovani JSON stanja i mogućnosti uređaja na vašem Home Assistant MQTT brokeru.",
+          "mqtt_topic_prefix": "Putanja osnovne teme za ovaj televizor (npr. vidaa/living_room_tv). Ne sme da sadrži MQTT džoker znakove (+ ili #).",
+          "mqtt_allow_commands": "Pretplaćuje se na teme prefix/set i prefix/set/action kako bi spoljni alati (kao što su Node-RED ili skripte) mogli da upravljaju televizorom.",
+          "mqtt_individual_topics": "Pored JSON teme stanja, objavljuje i pojedinačne zadržane teme za power, volume, muted, source, app, channel i sound_mode.",
+          "mqtt_discovery": "Objavljuje zadržane Home Assistant MQTT Discovery konfiguracije u okviru homeassistant/component/node_id/config kako bi sekundarne Home Assistant instance ili kompatibilna čvorišta mogli automatski da otkriju televizor."
         }
       }
     },
     "error": {
+      "invalid_mqtt_topic": "Neispravan prefiks MQTT teme. Koristite nepraznu putanju teme bez razmaka, „//” ili džoker znakova (+ ili #).",
+      "duplicate_mqtt_topic": "Ovaj prefiks MQTT teme već koristi drugi VIDAA TV unos. Izaberite jedinstven prefiks za svaki televizor.",
       "certs_not_found": "Datoteka sertifikata ili privatnog ključa nije pronađena na navedenoj putanji. Proverite lokaciju datoteke i dozvole.",
-      "invalid_ssl_cert": "Provera SSL sertifikata ili privatnog ključa nije uspela. Uverite se da su datoteke u važećem nešifrovanom PEM ili podržanom PKCS#12 formatu i da se međusobno podudaraju.",
-      "invalid_mac": "Neispravna MAC adresa. Mora biti 12-cifrena heksadecimalna adresa (npr. AA:BB:CC:DD:EE:FF).",
+      "invalid_ssl_cert": "Provera SSL sertifikata ili privatnog ključa nije uspela. Proverite da li su datoteke u ispravnom nešifrovanom PEM formatu ili podržanom PKCS#12 formatu i da li odgovaraju jedna drugoj.",
+      "invalid_mac": "Neispravna MAC adresa. Mora da bude heksadecimalna adresa od 12 cifara (npr. AA:BB:CC:DD:EE:FF).",
       "invalid_cert_archive": "Nije moguće izdvojiti važeće VIDAA skladište sertifikata iz otpremljene datoteke. Proverite APK ili P12 datoteku.",
       "file_too_large": "Otpremljena datoteka premašuje ograničenje veličine od 150 MB.",
       "no_p12_found": "U otpremljenoj arhivi nije pronađeno kompatibilno VIDAA PKCS#12 skladište ključeva.",
-      "p12_decrypt_failed": "Dešifrovanje skladišta sertifikata nije uspelo. Lozinka arhive nije mogla biti potvrđena.",
-      "invalid_pem_bundle": "Otpremljena PEM/CRT datoteka mora da sadrži i sertifikat i nešifrovani privatni ključ.",
-      "invalid_mqtt_topic": "Neispravan prefiks MQTT teme. Koristite nepraznu putanju bez razmaka, \"//\" ili džokera (+ ili #).",
-      "duplicate_mqtt_topic": "Ovaj prefiks MQTT teme već koristi drugi VIDAA TV unos. Izaberite jedinstven prefiks za svaki TV."
+      "p12_decrypt_failed": "Dešifrovanje skladišta sertifikata nije uspelo. Lozinka arhive nije mogla da se potvrdi.",
+      "invalid_pem_bundle": "Otpremljena PEM/CRT datoteka mora da sadrži i sertifikat i nešifrovani privatni ključ."
     }
   },
   "entity": {
@@ -213,7 +213,7 @@
         "name": "Aktivna aplikacija"
       },
       "active_source": {
-        "name": "Aktivan izvor"
+        "name": "Aktivni izvor"
       },
       "reported_name": {
         "name": "Prijavljeni naziv"
@@ -244,7 +244,7 @@
         "name": "Sinhronizuj sat"
       },
       "probe_capabilities": {
-        "name": "Proveri mogućnosti"
+        "name": "Ispitaj mogućnosti"
       },
       "trigger_reauth": {
         "name": "Pokreni ponovnu autentifikaciju"
@@ -257,7 +257,7 @@
     },
     "number": {
       "bass": {
-        "name": "Duboki tonovi"
+        "name": "Niski tonovi"
       },
       "treble": {
         "name": "Visoki tonovi"
@@ -268,54 +268,54 @@
         "name": "Samo zvuk"
       },
       "debug_logging": {
-        "name": "Evidentiranje za otklanjanje grešaka (Debug)"
+        "name": "Evidentiranje za otklanjanje grešaka"
       }
     }
   },
   "services": {
     "send_key": {
       "name": "Pošalji taster",
-      "description": "Pošaljite pritisak na taster ili sekvencu pritisaka na tastere televizoru.",
+      "description": "Šalje pritisak tastera ili niz pritisaka na televizor.",
       "fields": {
         "key": {
           "name": "Taster",
-          "description": "Kod tastera za slanje (npr. KEY_POWER, KEY_HOME, KEY_VOLUMEUP)."
+          "description": "Kôd tastera koji se šalje (npr. KEY_POWER, KEY_HOME, KEY_VOLUMEUP)."
         },
         "repeat": {
-          "name": "Ponovi",
-          "description": "Broj ponavljanja pritiska na taster."
+          "name": "Ponavljanje",
+          "description": "Koliko puta treba ponoviti pritisak tastera."
         },
         "delay": {
           "name": "Kašnjenje",
-          "description": "Kašnjenje u sekundama između ponovljenih pritisaka na tastere."
+          "description": "Kašnjenje u sekundama između ponovljenih pritisaka tastera."
         }
       }
     },
     "send_key_sequence": {
-      "name": "Pošalji sekvencu tastera",
-      "description": "Pošaljite sekvencu komandi daljinskog upravljača sa prilagodljivim kašnjenjem između tastera.",
+      "name": "Pošalji niz tastera",
+      "description": "Šalje niz komandi tastera daljinskog upravljača sa podesivim kašnjenjem između tastera.",
       "fields": {
         "sequence": {
-          "name": "Sekvenca tastera",
-          "description": "Lista kodova tastera ili tasteri razdvojeni zarezima koje treba poslati redom (npr. [\"home\", \"down\", \"ok\"])."
+          "name": "Niz tastera",
+          "description": "Lista kodova tastera ili tasteri razdvojeni zarezima koji se šalju redom (npr. [\"home\", \"down\", \"ok\"])."
         },
         "delay": {
           "name": "Kašnjenje",
-          "description": "Kašnjenje u sekundama između svakog sledećeg pritiska na taster."
+          "description": "Kašnjenje u sekundama između uzastopnih pritisaka tastera."
         }
       }
     },
     "change_channel": {
       "name": "Promeni kanal",
-      "description": "Direktno prebacite na brojčani TV kanal slanjem rednog niza tastera sa brojevima.",
+      "description": "Direktno prelazi na TV kanal po broju slanjem uzastopnih numeričkih tastera.",
       "fields": {
         "channel": {
           "name": "Broj kanala",
-          "description": "Broj kanala na koji želite da prebacite (npr. 701, 10, 7)."
+          "description": "Broj kanala na koji treba preći (npr. 701, 10, 7)."
         },
         "confirm": {
           "name": "Potvrdi",
-          "description": "Pošaljite OK/Enter odmah nakon cifara da biste promenili kanal bez čekanja na istek vremena televizora."
+          "description": "Šalje OK/Enter odmah nakon cifara da bi se kanal promenio bez čekanja da televizoru istekne vreme."
         },
         "delay": {
           "name": "Kašnjenje",
@@ -325,33 +325,33 @@
     },
     "launch_app": {
       "name": "Pokreni aplikaciju",
-      "description": "Pokrenite Smart TV aplikaciju prema nazivu ili direktnom URL-u.",
+      "description": "Pokreće aplikaciju na Smart TV-u po nazivu ili direktnom URL-u.",
       "fields": {
         "app": {
-          "name": "Naziv aplikacije ili URL",
-          "description": "Naziv aplikacije ili URL za duboko povezivanje (deep link). Opciono kada je naveden ID aplikacije."
+          "name": "Naziv ili URL aplikacije",
+          "description": "Naziv aplikacije ili URL direktne veze. Opciono kada je naveden ID aplikacije."
         },
         "app_id": {
           "name": "ID aplikacije",
-          "description": "Opcioni ID TV aplikacije koji se koristi umesto ID-a iz liste aplikacija."
+          "description": "Opcioni ID TV aplikacije koji se koristi umesto ID-ja sa liste aplikacija."
         },
         "app_name": {
-          "name": "Preklapanje naziva aplikacije",
-          "description": "Opcioni naziv aplikacije koji će biti uključen u zahtev za pokretanje."
+          "name": "Zamenski naziv aplikacije",
+          "description": "Opcioni naziv aplikacije koji se uključuje u zahtev za pokretanje."
         },
         "url": {
           "name": "URL za pokretanje",
-          "description": "Opcioni URL ili duboka veza koja se prosleđuje aplikaciji."
+          "description": "Opcioni URL ili direktna veza koja se prosleđuje aplikaciji."
         }
       }
     },
     "set_sound_setting": {
-      "name": "Postavi podešavanje zvuka",
-      "description": "Promenite određenu stavku menija za zvuk ili unapred podešeni režim ekvilajzera televizora.",
+      "name": "Zadaj podešavanje zvuka",
+      "description": "Menja određeno podešavanje u meniju zvuka televizora ili unapred podešeni ekvilajzer.",
       "fields": {
         "menu_id": {
           "name": "ID menija",
-          "description": "Brojčani ID menija (npr. 1 za režim zvuka)."
+          "description": "Numerički ID menija (npr. 1 za režim zvuka)."
         },
         "menu_value": {
           "name": "Vrednost menija",
@@ -361,46 +361,46 @@
     },
     "send_text_input": {
       "name": "Pošalji unos teksta",
-      "description": "Pošaljite tekst virtuelne tastature u aktivno polje za unos na ekranu ili u traku za pretragu pregledača.",
+      "description": "Šalje tekst sa virtuelne tastature u aktivno polje za unos na ekranu ili traku za pretragu pregledača.",
       "fields": {
         "text": {
           "name": "Tekst",
-          "description": "Tekstualni niz za unos."
+          "description": "Tekst koji treba uneti."
         },
         "action": {
-          "name": "Akcija",
-          "description": "Tip akcije unosa (umetni, zameni, obriši)."
+          "name": "Radnja",
+          "description": "Vrsta radnje unosa (insert, replace, clear)."
         }
       }
     }
   },
   "exceptions": {
     "ambiguous_target": {
-      "message": "Konfigurisano je više VIDAA Smart TV uređaja. Navedite ciljni TV ili koristite 'all' da biste ciljali sve televizore."
+      "message": "Konfigurisano je više VIDAA Smart TV uređaja. Navedite ciljni televizor ili koristite 'all' da obuhvatite sve televizore."
     },
     "no_target_device": {
-      "message": "Nije pronađen nijedan odgovarajući VIDAA Smart TV za navedeno odredište poziva servisa."
+      "message": "Nije pronađen odgovarajući VIDAA Smart TV za navedeni cilj poziva usluge."
     },
     "auth_required": {
-      "message": "Potrebna je autentifikacija: Ponovo uparite TV u Podešavanja > Integracije."
+      "message": "Potrebna je autentifikacija: ponovo uparite televizor u Podešavanja > Integracije."
     },
     "token_refresh_in_progress": {
-      "message": "TV je odbio token sesije; osvežavanje akreditiva u pozadini (možda će biti potrebna ponovna autentifikacija nakon nestanka struje)."
+      "message": "Televizor je odbio token sesije; podaci za prijavu se osvežavaju u pozadini (možda će biti potrebna ponovna autentifikacija ako je televizoru bilo prekinuto napajanje)."
     },
     "turn_on_failed": {
-      "message": "Uključivanje TV-a nije uspelo: nije se probudio."
+      "message": "Uključivanje televizora nije uspelo: nije se probudio."
     },
     "not_connected": {
-      "message": "TV je van mreže: Uređaj je nedostupan."
+      "message": "Televizor je van mreže: uređaj nije dostupan."
     },
     "send_key_failed": {
       "message": "Slanje tastera {key} nije uspelo: {error}"
     },
     "empty_key_sequence": {
-      "message": "Sekvenca mora sadržati najmanje jedan taster."
+      "message": "Niz mora da sadrži najmanje jedan taster."
     },
     "send_key_sequence_failed": {
-      "message": "Slanje tastera {key} iz sekvence nije uspelo: {error}"
+      "message": "Slanje tastera {key} iz niza nije uspelo: {error}"
     },
     "invalid_channel_digits": {
       "message": "Kanal {channel} ne sadrži važeće cifre."
@@ -415,7 +415,7 @@
       "message": "Pokretanje aplikacije {app_name} nije uspelo: {error}"
     },
     "set_sound_setting_failed": {
-      "message": "Postavljanje podešavanja zvuka (menu_id={menu_id}) nije uspelo: {error}"
+      "message": "Zadavanje podešavanja zvuka (menu_id={menu_id}) nije uspelo: {error}"
     },
     "send_text_input_failed": {
       "message": "Slanje unosa teksta nije uspelo: {error}"
@@ -430,26 +430,26 @@
       "message": "Entitet {entity_id} nije važeći VIDAA entitet."
     },
     "unhandled_trigger_type": {
-      "message": "Tip okidača {trigger_type} nije podržan."
+      "message": "Vrsta okidača {trigger_type} nije podržana."
     },
     "device_off": {
-      "message": "Nije moguće izvršiti radnju: TV je trenutno isključen."
+      "message": "Radnja se ne može izvršiti: televizor je trenutno isključen."
     },
     "cannot_connect": {
-      "message": "Povezivanje sa VIDAA TV-om na adresi {ip} nije uspelo: {error}"
+      "message": "Povezivanje sa VIDAA televizorom na adresi {ip} nije moguće: {error}"
     },
     "missing_credentials": {
-      "message": "Nedostaju podaci za autentifikaciju ili tokeni. Ponovo izvršite autentifikaciju vašeg TV-a."
+      "message": "Nedostaju podaci za autentifikaciju ili tokeni. Ponovo autentifikujte svoj televizor."
     }
   },
   "selector": {
     "auth_profile": {
       "options": {
         "auto": "Automatsko otkrivanje (preporučeno)",
-        "modern": "VIDAA 2.0 / 2024+ (Moderni)",
-        "middle": "VIDAA 1.5 / Srednji (3000–3285)",
-        "remotenow": "RemoteNOW / 2018–2023 (Standardni)",
-        "legacy": "Stariji statični (pre 2022. / statični podaci)"
+        "modern": "VIDAA 2.0 / 2024+ (vidaa_2024)",
+        "middle": "VIDAA 1.5 / srednji (3000–3285)",
+        "remotenow": "RemoteNOW / 2018–2023 (standardni)",
+        "legacy": "Zastareli statički (pre 2022. / statički podaci za prijavu)"
       }
     },
     "brand": {
@@ -482,12 +482,12 @@
   },
   "issues": {
     "legacy_folder_detected": {
-      "title": "Otkriven je stari folder integracije",
-      "description": "Integracija je uspešno nadograđena na VIDAA Smart TV (`{new_domain}`). Stari folder `custom_components/{legacy_domain}` je i dalje prisutan na vašem skladištu. Uklonite `custom_components/{legacy_domain}` i ponovo pokrenite Home Assistant kako biste izbegli moguće konflikte komponenti."
+      "title": "Otkrivena je stara fascikla integracije",
+      "description": "Integracija je uspešno nadograđena na VIDAA Smart TV (`{new_domain}`). Stara fascikla `custom_components/{legacy_domain}` i dalje postoji u vašem skladištu. Uklonite `custom_components/{legacy_domain}` i ponovo pokrenite Home Assistant da biste izbegli moguće sukobe komponenti."
     },
     "hostname_not_supported": {
-      "title": "Podešeno je ime hosta umesto IP adrese ({name})",
-      "description": "Stavka za VIDAA Smart TV `{name}` podešena je sa `{ip_address}`, što nije IP adresa. DNS imena hostova nisu podržana i mogu narušiti ARP otkrivanje MAC adrese, Wake-on-LAN i uparivanje pri automatskom otkrivanju. Koristite **Ponovo konfiguriši** na ovoj stavci integracije da biste prešli na IP adresu televizora."
+      "title": "Konfigurisano je ime hosta umesto IP adrese ({name})",
+      "description": "VIDAA Smart TV unos `{name}` je konfigurisan sa `{ip_address}`, što nije IP adresa. DNS imena hostova nisu podržana i mogu da onemoguće ARP otkrivanje MAC adrese, Wake-on-LAN i prepoznavanje pri automatskom otkrivanju. Upotrebite **Ponovo konfiguriši** na ovom unosu integracije da biste prešli na IP adresu televizora."
     },
     "certificate_missing": {
       "title": "Nedostaju VIDAA klijentski sertifikati ({name})",
@@ -495,29 +495,29 @@
         "step": {
           "confirm": {
             "title": "Provera klijentskih sertifikata",
-            "description": "Otpremite ili proverite klijentske sertifikate za {name} ({ip_address}). Kada sertifikati budu instalirani, potvrdite ovaj obrazac radi provere.",
+            "description": "Otpremite ili proverite klijentske sertifikate za {name} ({ip_address}). Kada sertifikati budu instalirani, pošaljite ovaj obrazac radi provere.",
             "data": {
               "cert_file": "Paket aplikacije ili datoteka skladišta ključeva (.apk / .p12 / .pem)"
             }
           }
         },
         "error": {
-          "certificates_still_missing": "Sertifikati i dalje nedostaju. Uverite se da postoje datoteke hisense.crt i hisense.key.",
+          "certificates_still_missing": "Sertifikati i dalje nedostaju. Proverite da li postoje hisense.crt i hisense.key.",
           "file_too_large": "Otpremljena datoteka premašuje ograničenje veličine od 150 MB.",
           "invalid_cert_archive": "Nije moguće izdvojiti važeće VIDAA skladište sertifikata iz otpremljene datoteke.",
           "no_p12_found": "U otpremljenoj arhivi nije pronađeno kompatibilno VIDAA PKCS#12 skladište ključeva.",
-          "p12_decrypt_failed": "Dešifrovanje skladišta sertifikata nije uspelo. Lozinka arhive nije mogla biti potvrđena.",
+          "p12_decrypt_failed": "Dešifrovanje skladišta sertifikata nije uspelo. Lozinka arhive nije mogla da se potvrdi.",
           "invalid_pem_bundle": "Otpremljena PEM/CRT datoteka mora da sadrži i sertifikat i nešifrovani privatni ključ."
         }
       }
     },
     "auth_token_invalidated": {
-      "title": "VIDAA TV: Potrebna je ponovna autentifikacija ({name})",
+      "title": "VIDAA TV: potrebna je ponovna autentifikacija ({name})",
       "fix_flow": {
         "step": {
           "confirm": {
-            "title": "Ponovno uparivanje sa VIDAA TV-om",
-            "description": "Home Assistant više ne može da izvrši autentifikaciju sa vašim VIDAA TV-om ({ip_address}). Broker televizora je odbio sačuvane tokene za pristup i osvežavanje (ovo se obično dešava nakon ažuriranja firmvera ili potpunog isključivanja iz struje).\n\nKliknite na **Potvrdi** da biste pokrenuli proces uparivanja. Uverite se da je vaš TV **uključen** (nije u režimu pripravnosti) — na ekranu će se pojaviti PIN kod."
+            "title": "Ponovno uparivanje sa VIDAA televizorom",
+            "description": "Home Assistant više ne može da se autentifikuje na vašem VIDAA televizoru ({ip_address}). Broker televizora je odbio sačuvane tokene za pristup i osvežavanje (to se obično dešava nakon ažuriranja firmvera ili potpunog prekida napajanja).\n\nKliknite na **Pošalji** da biste započeli uparivanje. Televizor mora da bude **uključen** (ne u pripravnosti) — PIN kôd će se pojaviti na ekranu."
           }
         }
       }
@@ -528,7 +528,7 @@
       "vidaa.turn_on": "Zatraženo je uključivanje uređaja",
       "active_app_changed": "Aktivna aplikacija je promenjena",
       "input_source_changed": "Ulazni izvor je promenjen",
-      "mqtt_connection_lost": "MQTT veza je prekinuta",
+      "mqtt_connection_lost": "MQTT veza je izgubljena",
       "mqtt_connection_restored": "MQTT veza je ponovo uspostavljena"
     },
     "extra_fields": {
@@ -537,7 +537,7 @@
   },
   "triggers": {
     "turn_on": {
-      "description": "Pokreće se kada se zatraži uključivanje jednog ili više VIDAA Smart TV uređaja.",
+      "description": "Aktivira se kada se zatraži uključivanje jednog ili više VIDAA Smart TV uređaja.",
       "fields": {
         "device_id": {
           "description": "Televizori koje treba pratiti. Potreban je najmanje jedan uređaj ili entitet.",
@@ -548,7 +548,7 @@
           "name": "Entiteti"
         }
       },
-      "name": "Uključi"
+      "name": "Uključivanje"
     }
   }
 }
